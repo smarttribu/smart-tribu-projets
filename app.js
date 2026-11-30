@@ -159,6 +159,7 @@ async function charger(){
     S.moi = p[0]; S.role = p[0].role;
   }
   S.projets = (await req('/rest/v1/projets?select=' + SELECT + ORDRE)).map(versModele);
+  if (S.role === 'architecte'){ try { S.activites = await req('/rest/v1/activites?select=id,client_id,projet_id,type,titre,texte,cree_le&order=id.desc&limit=300'); } catch(e){ S.activites = []; } }
   if (S.role === 'architecte'){ try { S.jauges = await req('/rest/v1/rpc/jauges', { method:'POST', body:{} }); } catch(e){ S.jauges = null; } }
   S.pret = true;
 }
@@ -413,7 +414,44 @@ const ech = (p, id) => p.echeances.find(e => e.id === id);
 const libre = (p, d) => !d.e || !!(ech(p, d.e) || {}).paye;
 function anneau(pc, t){ const r = t/2 - 6, c = 2 * Math.PI * r; return `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}"><circle cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/><circle class="av" cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="#ffffc3" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c*pc/100} ${c}" transform="rotate(-90 ${t/2} ${t/2})"/></svg>`; }
 function pile(p){ const T = tot(p) || 1, pr = p.echeances.find(e => !e.paye); return `<div class="stack"><i style="width:${paye(p)/T*100}%;background:var(--rev)"></i><i style="width:${(pr ? pr.montant : 0)/T*100}%;background:var(--epa)"></i></div>`; }
-function choisir(id){ S.sel = id; LS.set('st_sel', id); render(); }
+function choisir(id){ S.sel = id; S.vueArchi = 'projet'; LS.set('st_sel', id); render(); window.scrollTo(0, 0); }
+
+/* ---------- Historique des activités des clients (connexions, PDF ouverts) ---------- */
+const ICO_ACT = { connexion: '👤', telechargement: '⬇️' };
+const nonLues = () => (S.activites || []).filter(a => a.id > (LS.get('st_act_vue') || 0)).length;
+function ouvrirActivite(client){
+  S.vueArchi = 'activite'; S.filtreAct = { type: '', client: client || '' };
+  const max = (S.activites || []).reduce((m, a) => Math.max(m, a.id), 0); if (max) LS.set('st_act_vue', max);   // vu : la pastille disparaît
+  render(); window.scrollTo(0, 0);
+}
+function filtrerAct(cle, val){ S.filtreAct = Object.assign({ type: '', client: '' }, S.filtreAct, { [cle]: val }); render(); }
+const heureAct = d => new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function jourAct(d){
+  const j = new Date(d), a = new Date(); a.setHours(0, 0, 0, 0); const k = new Date(j); k.setHours(0, 0, 0, 0);
+  const ecart = Math.round((a - k) / 864e5);
+  return ecart === 0 ? 'AUJOURD’HUI' : ecart === 1 ? 'HIER' : j.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
+}
+const ligneAct = (a, avecJour) => `<div class="ligne"><div class="icone act-${a.type}">${ICO_ACT[a.type] || '•'}</div><div class="grow"><div class="titre">${esc(a.titre)}</div><div class="dim">${esc(a.texte)}</div></div><span class="dim num" style="white-space:nowrap">${avecJour && jourAct(a.cree_le) !== 'AUJOURD’HUI' ? jourAct(a.cree_le).toLowerCase() + ', ' : ''}${heureAct(a.cree_le)}</span></div>`;
+function rActivite(){
+  const f = S.filtreAct || { type: '', client: '' }, toutes = S.activites || [];
+  const clients = []; S.projets.forEach(p => { if (p.client.id && !clients.some(c => c.id === p.client.id)) clients.push(p.client); });
+  const liste = toutes.filter(a => (!f.type || a.type === f.type) && (!f.client || a.client_id === f.client));
+  let html = '', jour = '';
+  liste.forEach(a => { const j = jourAct(a.cree_le); if (j !== jour){ if (jour) html += '</div>'; html += `<div class="jour-act">${j}</div><div class="card">`; jour = j; } html += ligneAct(a); });
+  if (jour) html += '</div>';
+  const puce = (cle, val, txt) => `<button class="puce ${(f[cle] || '') === val ? 'on' : ''}" onclick="filtrerAct('${cle}','${val}')">${txt}</button>`;
+  return `<main class="view">
+    <div class="entete"><div><span class="badge"><i></i>CLIENTS</span><h1 class="grad">Activité des clients</h1><div class="muted">Connexions et PDF ouverts, tous projets confondus · ${toutes.length} événement(s)</div></div></div>
+    <div class="filtres-act">${puce('type', '', 'Tout')}${puce('type', 'connexion', '👤 Connexions')}${puce('type', 'telechargement', '⬇️ PDF ouverts')}
+      <select onchange="filtrerAct('client', this.value)"><option value="">Tous les clients</option>${clients.map(c => `<option value="${c.id}" ${f.client === c.id ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}</select></div>
+    ${html || '<div class="card vide">Aucune activité pour l’instant.<br>Elle apparaîtra dès qu’un client se connecte ou ouvre un PDF.</div>'}
+  </main>`;
+}
+function rActiviteProjet(p){
+  const l = (S.activites || []).filter(a => a.client_id === p.client.id).slice(0, 4);
+  return `<div class="card"><h3>Dernière activité du client <button class="lien" onclick="ouvrirActivite('${p.client.id}')">tout voir</button></h3>
+    ${l.length ? l.map(a => ligneAct(a, true)).join('') : '<p class="dim">Le client ne s’est pas encore connecté.</p>'}</div>`;
+}
 
 function rConnexion(){
   return `<div class="auth">
@@ -513,10 +551,12 @@ function rArchi(){
   const aside = `<aside>
     <div class="marque">${tuile(40)}<div style="flex:1"><b>Smart Tribu</b><span class="muted">Espace architecte</span></div><button class="mini" title="Changer mon mot de passe" onclick="changerMdp()">${I.key}</button><button class="mini" title="Se déconnecter" onclick="deconnexion()">${I.out}</button></div>
     <div class="card hero tot"><div class="k">Reste à encaisser · ${S.projets.length} projet(s)</div><div class="v num">${F(gT - gP)}</div><div class="muted">Encaissé : ${F(gP)}</div></div>
+    <button class="pj ${S.vueArchi === 'activite' ? 'on' : ''}" style="display:flex;align-items:center;gap:10px" onclick="ouvrirActivite()"><span style="font-size:18px">🔔</span><span class="n" style="flex:1">Activité des clients</span>${nonLues() ? `<span class="pastille-act">${nonLues()}</span>` : ''}</button>
     ${rJauges()}
     ${S.projets.map(x => `<button class="pj ${p && x.id === p.id ? 'on' : ''}" onclick="choisir('${x.id}')"><div class="n">${esc(x.nom)}</div><div class="dim">${esc(x.client.nom)}${x.lieu ? ' · ' + esc(x.lieu) : ''}</div>${pile(x)}<div class="dim" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span>${av(x)} % fait</span><span class="num">${F(paye(x))} / ${F(tot(x))}</span></div></button>`).join('')}
     <button class="bt large shine" style="margin-top:10px" onclick="nouveauProjet()">+ Nouveau projet</button>
   </aside>`;
+  if (S.vueArchi === 'activite') return `<div class="archi">${aside}${rActivite()}</div>`;
   if (!p) return `<div class="archi">${aside}<main><div class="card vide">Aucun projet pour l’instant.<br>Créez le premier avec « + Nouveau projet ».</div></main></div>`;
   const T = tot(p), Pa = paye(p);
   return `<div class="archi">${aside}<main class="view">
@@ -528,6 +568,7 @@ function rArchi(){
     <div class="kpi"><span class="muted">Reste dû</span><b class="num" style="color:var(--epa)">${F(T - Pa)}</b></div>
     <div class="kpi"><span class="muted">Avancement</span><b class="num" style="color:var(--cream)">${av(p)} %</b></div>
   </div>
+  ${rActiviteProjet(p)}
   <div class="card"><h3>Échéances <small>« Marquer payé » débloque les documents liés</small></h3>
     ${p.echeances.map(e => { const nd = p.docs.filter(d => d.e === e.id).length; return `<div class="ligne"><div class="grow"><div class="titre">${esc(e.lib)} <button class="mini" style="display:inline-grid;vertical-align:-3px" title="Modifier" onclick="editerEcheance('${e.id}')">${I.edit}</button></div><div class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : 'Prévu ' + (e.date ? 'le ' + D(e.date) : ': à définir')}${nd ? ' · ' + nd + ' document(s) lié(s)' : ''}</div></div><div class="montant" style="font-weight:600">${F(e.montant)}</div>
       ${e.paye ? `<span class="chip ok">${I.ok} Payé</span><button class="bt ghost petit" onclick="annuler('${e.id}')">Annuler</button>`
@@ -619,7 +660,15 @@ function proposerApk(){
 (async function demarrer(){
   intro();
   proposerApk();
-  if (DEMO){ S.role = 'architecte'; S.projets = LS.get('st_demo') || demo(); S.jauges = { stockage: 41e6, telecharge_mois: 236e6, nb_mois: 31 }; render(); return; }
+  if (DEMO){ S.role = 'architecte'; S.projets = LS.get('st_demo') || demo(); S.jauges = { stockage: 41e6, telecharge_mois: 236e6, nb_mois: 31 };
+    const il = (j, h, m) => { const d = new Date(); d.setDate(d.getDate() - j); d.setHours(h, m, 0, 0); return d.toISOString(); };
+    S.activites = [
+      { id: 6, client_id: 'c1', type: 'telechargement', titre: 'M. & Mme Ebongue ont ouvert un PDF', texte: 'APS – plans, coupes, façades (Villa R+1)', cree_le: il(0, 10, 15) },
+      { id: 5, client_id: 'c1', type: 'connexion', titre: 'M. & Mme Ebongue se sont connectés', texte: 'Projet : Villa R+1', cree_le: il(0, 10, 12) },
+      { id: 4, client_id: 'c2', type: 'telechargement', titre: 'SCI Les Palmiers a ouvert un PDF', texte: 'Permis de construire – dossier complet (Immeuble R+3)', cree_le: il(1, 18, 40) },
+      { id: 3, client_id: 'c2', type: 'connexion', titre: 'SCI Les Palmiers s’est connectée', texte: 'Projet : Immeuble R+3', cree_le: il(1, 18, 38) },
+      { id: 2, client_id: 'c1', type: 'connexion', titre: 'M. & Mme Ebongue se sont connectés', texte: 'Projet : Villa R+1', cree_le: il(3, 9, 14) } ];
+    render(); if (QS.get('archi') === 'activite') ouvrirActivite(); return; }   // ?archi=activite : captures
   render();
   if (session){
     try { await charger(); }

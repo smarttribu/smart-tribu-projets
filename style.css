@@ -211,3 +211,12 @@ input[type=range]{width:130px;accent-color:#ffffc3}
 /* Zone sensible (suppression de projet) */
 .card.danger{border-color:rgba(251,113,133,.25);margin-top:4px}
 .bt.supp{background:rgba(244,63,94,.16);color:#fda4af;border:1px solid rgba(244,63,94,.4);box-shadow:none}
+
+/* Historique des activités des clients */
+.pastille-act{background:#fb7185;color:#fff;font-size:11px;font-weight:700;border-radius:10px;padding:1px 7px}
+.filtres-act{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.puce{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:#9fb0b2;border-radius:99px;padding:7px 13px;font-size:12.5px;font-weight:600}
+.puce.on{background:rgba(255,255,195,.1);border-color:rgba(255,255,195,.45);color:#ffffc3}
+.jour-act{font-size:11px;font-weight:700;letter-spacing:.12em;color:#5e7276;margin:14px 4px 6px}
+.ligne .icone.act-connexion,.ligne .icone.act-telechargement{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:15px}
+.icone.act-connexion{background:rgba(45,212,191,.14)}.icone.act-telechargement{background:rgba(245,176,65,.14)}
