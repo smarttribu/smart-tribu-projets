@@ -154,10 +154,15 @@ input[type=range]{width:130px;accent-color:#ffffc3}
 
 /* ---------- Animation d'ouverture v3 (famille Smart Tribu Finance : tuile, cadre tracé, lettres, anneaux, iris) ---------- */
 #intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(120% 80% at 50% 42%,#0e5363 0%,#073640 45%,#041e24 100%)}
-#intro.out{animation:iris .8s cubic-bezier(.7,0,.3,1) forwards;pointer-events:none}
-@keyframes iris{from{clip-path:circle(150% at 50% 42%)}to{clip-path:circle(0% at 50% 42%)}}
-#intro .cq{position:absolute;bottom:-60px;border:1.5px solid rgba(255,255,195,.22);border-radius:18%;background:linear-gradient(135deg,rgba(255,255,195,.10),transparent 70%);opacity:0;will-change:transform,opacity;animation:cqMonte linear infinite}
-@keyframes cqMonte{0%{transform:translateY(0) rotate(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-115vh) rotate(160deg) scale(1.05);opacity:0}}
+/* sortie : le contenu recule en s'effaçant, puis le fond se fond dans l'appli (plus d'iris : il laissait des morceaux du logo sur l'écran suivant) */
+#intro.out{animation:ipFondu .7s ease .2s forwards;pointer-events:none}
+@keyframes ipFondu{to{opacity:0}}
+#intro .ip-contenu{display:flex;flex-direction:column;align-items:center}
+#intro.out .ip-contenu{animation:ipRecul .45s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes ipRecul{to{opacity:0;transform:translateY(-16px) scale(.94)}}
+/* bulles douces (comme Smart Tribu Finance) : les petits carrés ressemblaient à des défauts d'affichage */
+#intro .cq{position:absolute;bottom:-60px;border-radius:50%;border:1.5px solid rgba(255,255,195,.25);background:radial-gradient(circle at 30% 30%,rgba(255,255,195,.22),transparent 65%);opacity:0;will-change:transform,opacity;animation:cqMonte linear infinite}
+@keyframes cqMonte{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-115vh) scale(1.1);opacity:0}}
 #intro .ip-wrap{position:relative;width:170px;height:170px}
 #intro .tile{width:170px;height:170px;overflow:hidden;opacity:0;transform:scale(.3) rotate(-14deg);will-change:transform,opacity;animation:ipTuile .9s cubic-bezier(.2,1.5,.4,1) .15s forwards}
 @keyframes ipTuile{to{opacity:1;transform:none}}

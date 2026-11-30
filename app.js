@@ -54,15 +54,15 @@ function intro(force){
   const ancien = document.getElementById('intro'); if (ancien) ancien.remove();
   let g = 7, cq = '';                                   // positions fixes (pseudo-aléatoire à graine) : rendu identique à chaque fois
   const alea = () => (g = (g * 9301 + 49297) % 233280) / 233280;
-  for (let k = 0; k < 14; k++){ const t = 10 + alea() * 30;
+  for (let k = 0; k < 16; k++){ const t = 8 + alea() * 34;
     cq += `<i class="cq" style="left:${(alea() * 100).toFixed(1)}%;width:${t.toFixed(0)}px;height:${t.toFixed(0)}px;animation-duration:${(3.5 + alea() * 4).toFixed(1)}s;animation-delay:${(alea() * 2.5).toFixed(1)}s"></i>`; }
   const nom = 'SMART TRIBU'.split('').map((c, k) => `<span class="ch" style="--i:${k}">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
   document.body.insertAdjacentHTML('beforeend', `<div id="intro">${cq}
-    <div class="ip-wrap"><div class="tile"><div class="fr"><i class="sd t"></i><i class="sd r"></i><i class="sd b"></i><i class="sd l"></i><img class="l1" src="${LOGO}" alt=""><img class="l2" src="${LOGO}" alt=""></div></div><div class="ip-anneau"></div><div class="ip-anneau a2"></div></div>
-    <div class="ip-nom">${nom}</div><div class="ip-sous">PROJETS</div><div class="ip-dev">Votre projet, en toute clarté</div>
+    <div class="ip-contenu"><div class="ip-wrap"><div class="tile"><div class="fr"><i class="sd t"></i><i class="sd r"></i><i class="sd b"></i><i class="sd l"></i><img class="l1" src="${LOGO}" alt=""><img class="l2" src="${LOGO}" alt=""></div></div><div class="ip-anneau"></div><div class="ip-anneau a2"></div></div>
+    <div class="ip-nom">${nom}</div><div class="ip-sous">PROJETS</div><div class="ip-dev">Votre projet, en toute clarté</div></div>
     <div class="ip-barre"><i></i></div><div class="passer">Touchez pour passer</div></div>`);
   const el = $('#intro');
-  const fin = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 820); };
+  const fin = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 950); };
   el.onclick = fin; if (!QS.has('introfixe')) setTimeout(fin, 3900);   // ?introfixe : pour les captures
 }
 
@@ -433,13 +433,17 @@ function rConnexion(){
 }
 /* Notifications Android : l'APK vérifie toutes les ~15 min les événements du client (jeton secret, sans mot de passe) */
 async function activerNotifs(){
-  if (DEMO || !window.Android || !Android.notifications) return;
+  if (DEMO) return;
+  // le client signale sa connexion (l'architecte en est prévenu ; au plus une fois par 30 min côté serveur)
+  if (S.role === 'client') req('/rest/v1/rpc/noter_connexion', { method:'POST', body:{} }).catch(() => {});
+  if (!window.Android || !Android.notifications) return;
   try {
-    if (S.role !== 'client'){ Android.notifications(''); return; }
+    const archi = S.role === 'architecte';
     const moi = await req('/rest/v1/profils?select=jeton_notif&id=eq.' + session.uid);
-    const der = await req('/rest/v1/evenements?select=id&order=id.desc&limit=1');
+    const der = await req(archi ? '/rest/v1/activites?select=id&order=id.desc&limit=1' : '/rest/v1/evenements?select=id&order=id.desc&limit=1');
     if (moi.length && moi[0].jeton_notif)
-      Android.notifications(JSON.stringify({ url: BASE, cle: C.cle, jeton: moi[0].jeton_notif, dernier: der.length ? der[0].id : 0 }));
+      Android.notifications(JSON.stringify({ url: BASE, cle: C.cle, jeton: moi[0].jeton_notif, dernier: der.length ? der[0].id : 0,
+        rpc: archi ? 'activites_architecte' : 'mes_evenements' }));
   } catch(e){ console.warn('notifications', e); }
 }
 async function seConnecter(){
