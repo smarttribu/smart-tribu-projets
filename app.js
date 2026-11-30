@@ -1,0 +1,598 @@
+'use strict';
+/* =====================================================================
+   Smart Tribu Projets – v1
+   Mode réel : Supabase (Auth + REST + Storage) par fetch, sans bibliothèque.
+   Mode démo : CONFIG.url vide ou ?demo dans l'adresse (données fictives en mémoire).
+   ===================================================================== */
+const C = window.CONFIG || {};
+const QS = new URLSearchParams(location.search);
+const DEMO = !C.url || !C.cle || QS.has('demo');
+const BASE = (C.url || '').replace(/\/+$/, '');
+const $ = s => document.querySelector(s);
+
+/* ---------- utilitaires ---------- */
+const LS = {
+  get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const F = n => Math.round(+n || 0).toLocaleString('fr-FR').replace(/[  ]/g, ' ') + ' F';
+const D = s => s ? new Date(String(s).slice(0,10) + 'T12:00').toLocaleDateString('fr-FR', {day:'numeric', month:'short', year:'numeric'}) : 'à définir';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const aujourdhui = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+const chiffres = t => { let d = String(t || '').replace(/\D/g, ''); if (d.length === 9) d = '237' + d; return d; };
+const telAff = d => (d = chiffres(d)).length === 12 ? `+${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6,8)} ${d.slice(8,10)} ${d.slice(10)}` : (d ? '+' + d : '');
+const taille = o => !o ? '—' : (o / 1048576).toFixed(1).replace('.', ',') + ' Mo';
+const mdpProvisoire = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(8)); r.forEach(x => s += a[x % a.length]); return s; };
+function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
+function attente(on){ let e = $('#charge'); if (on && !e){ e = document.createElement('div'); e.id = 'charge'; e.className = 'charge'; e.innerHTML = '<i></i>'; document.body.appendChild(e); } if (!on && e) e.remove(); }
+function ouvrirLien(url){ if (window.Android && Android.ouvrir) Android.ouvrir(url); else window.open(url, '_blank'); }
+const waLien = (tel, txt) => 'https://wa.me/' + chiffres(tel) + '?text=' + encodeURIComponent(txt);
+
+/* ---------- Paiement Orange Money : ouvre le composeur avec le code USSD de transfert pré-rempli ---------- */
+const codeOM = montant => (C.ussdOrangeMoney || '#150*1*1*{numero}*{montant}#')
+  .replace('{numero}', chiffres(C.numeroOrangeMoney || '').replace(/^237/, '')).replace('{montant}', Math.round(montant));
+async function payerOM(id){
+  const p = P(), e = ech(p, id); if (!e) return;
+  const code = codeOM(e.montant), num = telAff(C.numeroOrangeMoney || '');
+  const ok = await confirmer(`Payer « ${e.lib} » : ${F(e.montant)} par Orange Money au ${num}.\n\nLe téléphone va composer ${code}. Vérifiez le nom du bénéficiaire puis validez avec votre code secret Orange Money.`, 'Composer le code');
+  if (!ok) return;
+  if (window.Android && Android.composer) Android.composer(code);
+  else location.href = 'tel:' + code.replace(/#/g, '%23');
+  setTimeout(() => fenetre('Après le paiement',
+    `<p style="font-size:14px;line-height:1.5">Une fois le paiement fait, prévenez l’architecte avec la référence du SMS Orange Money. Il validera le paiement et vos documents seront débloqués.</p>`,
+    [{ t:'Plus tard', c:'ghost' }, { t: I.wa + ' Prévenir l’architecte', c:'rev', f: () => ouvrirLien(waLien(C.whatsappArchitecte || '',
+      `Bonjour, je viens de payer « ${e.lib} » (${F(e.montant)}) par Orange Money pour le projet ${p.nom}. Référence : `)) }]), 1500);
+}
+
+/* ---------- Animation d'ouverture ---------- */
+function intro(){
+  if (QS.has('sansintro')) return;
+  const gr = []; let k = 0;
+  for (let x = 20; x <= 380; x += 40) gr.push(`<line class="gr" pathLength="1" x1="${x}" y1="0" x2="${x}" y2="800" style="animation-delay:${(k++ * .03).toFixed(2)}s"/>`);
+  for (let y = 20; y <= 780; y += 40) gr.push(`<line class="gr" pathLength="1" x1="0" y1="${y}" x2="400" y2="${y}" style="animation-delay:${(k++ * .02).toFixed(2)}s"/>`);
+  const plan = `<svg class="plan" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">${gr.join('')}
+    <path class="mur" pathLength="1" d="M185 540 H80 V260 H320 V540 H215"/>
+    <path class="mur" pathLength="1" d="M80 410 H165 M195 410 H320 M230 260 V350 M230 380 V410"/>
+    <path class="fin" pathLength="1" d="M185 540 V510 A30 30 0 0 1 215 540 M120 255 H170 M120 265 H170 M260 255 H300 M260 265 H300 M325 300 V360 M335 300 V360"/>
+    <path class="fin" pathLength="1" d="M80 228 H320 M80 222 V234 M320 222 V234 M74 260 V540 M68 260 H80 M68 540 H80"/>
+    <text x="200" y="220" text-anchor="middle">12,00</text><text x="60" y="404" text-anchor="middle" transform="rotate(-90 60 400)">14,00</text></svg>`;
+  const cadre = '<svg viewBox="0 0 100 100"><rect pathLength="1" x="2.78" y="2.78" width="94.44" height="94.44" fill="none" stroke="#073640" stroke-width="5.56"/></svg>';
+  document.body.insertAdjacentHTML('beforeend', `<div id="intro">${plan}
+    <div class="tile"><div class="fr">${cadre}<img src="${LOGO}" alt=""></div></div>
+    <div class="nom"><b>Smart Tribu</b><span>PROJETS</span>
+      <svg class="cote" viewBox="0 0 170 12"><line pathLength="1" x1="0" y1="6" x2="170" y2="6"/><line pathLength="1" x1="1" y1="0" x2="1" y2="12"/><line pathLength="1" x1="169" y1="0" x2="169" y2="12"/></svg></div></div>`);
+  const el = $('#intro');
+  const fin = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 650); };
+  el.onclick = fin; if (!QS.has('introfixe')) setTimeout(fin, 3700);   // ?introfixe : pour les captures
+}
+
+const FRAME_SVG = '<svg viewBox="0 0 100 100"><rect x="2.78" y="2.78" width="94.44" height="94.44" fill="none" stroke="#073640" stroke-width="5.56"/></svg>';
+const tuile = t => `<div class="tile" style="width:${t}px;height:${t}px"><div class="fr">${FRAME_SVG}<img src="${LOGO}" alt="Smart Tribu"></div></div>`;
+const I = {
+  lock:'<svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  dl:'<svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  ok:'<svg class="ico" viewBox="0 0 24 24" style="width:13px;height:13px;stroke-width:3"><path d="M5 12l5 5 9-10"/></svg>',
+  pdf:'<svg class="ico" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>',
+  wa:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.6-2-1-1 .8a4 4 0 0 1-1.7-1.7l.8-1-1-2z"/></svg>',
+  out:'<svg class="ico" viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+  home:'<svg class="ico" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>',
+  cash:'<svg class="ico" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></svg>',
+  file:'<svg class="ico" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+  steps:'<svg class="ico" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><path d="M6 8v8M11 6h9M11 18h9M11 12h6"/></svg>',
+  edit:'<svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  del:'<svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M5 7h14M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  key:'<svg class="ico" viewBox="0 0 24 24" style="width:15px;height:15px"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2M15 8l2 2"/></svg>'
+};
+const PHASES = ['Esquisse','Avant-projet sommaire (APS)','Avant-projet détaillé (APD)','Permis de construire','Dossier de consultation (DCE)','Suivi de chantier'];
+const ECHEANCIER = [[20,'Acompte à la signature'],[15,'Remise de l’esquisse'],[10,'Remise de l’APS'],[20,'Remise de l’APD'],[15,'Dossier de permis de construire'],[10,'Remise du DCE'],[10,'Suivi de chantier (solde)']];
+
+/* ---------- état ---------- */
+let S = { role: null, moi: null, projets: [], sel: LS.get('st_sel'), pret: false };
+let session = DEMO ? null : LS.get('st_session');
+
+/* =====================================================================
+   Accès Supabase
+   ===================================================================== */
+const TRAD = [
+  [/invalid login credentials/i, 'Identifiant ou mot de passe incorrect.'],
+  [/already registered|already exists/i, 'Ce numéro a déjà un compte.'],
+  [/password should be at least/i, 'Mot de passe trop court (6 caractères minimum).'],
+  [/email.*invalid|invalid.*email/i, 'Adresse refusée par Supabase : voir « modeleEmailClient » dans config.js.'],
+  [/signups not allowed/i, 'Inscriptions désactivées dans Supabase (Authentication > Sign In / Providers).'],
+  [/email not confirmed/i, 'Compte non confirmé : désactiver « Confirm email » dans Supabase.'],
+  [/violates foreign key.*documents/i, 'Des documents sont liés à cette échéance : liez-les ailleurs avant de la supprimer.'],
+  [/failed to fetch|networkerror|load failed/i, 'Pas de connexion internet (ou serveur en pause).'],
+  [/jwt expired/i, 'Session expirée, reconnectez-vous.']
+];
+function traduire(m){ for (const [r, t] of TRAD) if (r.test(m)) return t; return m; }
+
+async function req(chemin, o = {}){
+  const auth = o.auth !== false;
+  if (auth) await rafraichir();
+  const h = Object.assign({ apikey: C.cle }, o.headers || {});
+  if (auth && session) h.Authorization = 'Bearer ' + session.access_token;
+  let body = o.body;
+  if (body !== undefined && !(body instanceof Blob)){ h['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
+  let r;
+  try { r = await fetch(BASE + chemin, { method: o.method || 'GET', headers: h, body }); }
+  catch(e){ throw new Error(traduire(String(e.message || e))); }
+  const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch(e){}
+  if (!r.ok){
+    const m = j ? (j.msg || j.message || j.error_description || j.error || txt) : ('Erreur ' + r.status);
+    if (r.status === 401 && auth && /jwt|token/i.test(m)){ deconnexion(true); }
+    throw new Error(traduire(String(m)));
+  }
+  return j;
+}
+function garderSession(j){
+  session = { access_token: j.access_token, refresh_token: j.refresh_token,
+              expires_at: Math.floor(Date.now()/1000) + (j.expires_in || 3600), uid: (j.user || {}).id };
+  LS.set('st_session', session);
+}
+async function rafraichir(){
+  if (!session || session.expires_at - Date.now()/1000 > 90) return;
+  try { garderSession(await req('/auth/v1/token?grant_type=refresh_token', { method:'POST', body:{ refresh_token: session.refresh_token }, auth:false })); }
+  catch(e){ deconnexion(true); throw new Error('Session expirée, reconnectez-vous.'); }
+}
+const versEmail = ident => ident.includes('@') ? ident.trim().toLowerCase() : (C.modeleEmailClient || 'client{tel}@smarttribu.app').replace('{tel}', chiffres(ident));
+
+const SELECT = 'id,nom,lieu,programme,client_id,cree_le,client:profils(id,nom,telephone),' +
+  'phases(id,ordre,nom,avancement),echeances(id,ordre,libelle,montant,date_prevue,paye_le,mode),' +
+  'documents(id,titre,echeance_id,chemin,taille,cree_le),actualites(id,texte,cree_le)';
+const ORDRE = '&order=cree_le.desc&phases.order=ordre&echeances.order=ordre&documents.order=cree_le&actualites.order=cree_le.desc';
+
+function versModele(r){
+  const cl = r.client || {};
+  return { id: r.id, nom: r.nom, lieu: r.lieu || '', programme: r.programme || '',
+    client: { id: r.client_id, nom: cl.nom || '', tel: cl.telephone || '' },
+    phases: (r.phases || []).map(f => ({ id: f.id, n: f.nom, av: f.avancement, ordre: f.ordre })),
+    echeances: (r.echeances || []).map(e => ({ id: e.id, lib: e.libelle, montant: +e.montant, date: e.date_prevue || '', paye: e.paye_le, mode: e.mode || '', ordre: e.ordre })),
+    docs: (r.documents || []).map(d => ({ id: d.id, t: d.titre, e: d.echeance_id || '', taille: taille(d.taille), chemin: d.chemin })),
+    actus: (r.actualites || []).map(a => ({ id: a.id, d: a.cree_le, t: a.texte })) };
+}
+
+async function charger(){
+  if (DEMO) return;
+  if (!S.moi){
+    const p = await req('/rest/v1/profils?select=id,nom,telephone,role&id=eq.' + session.uid);
+    if (!p.length) throw new Error('Profil introuvable : relancer schema.sql dans Supabase.');
+    S.moi = p[0]; S.role = p[0].role;
+  }
+  S.projets = (await req('/rest/v1/projets?select=' + SELECT + ORDRE)).map(versModele);
+  if (S.role === 'architecte'){ try { S.jauges = await req('/rest/v1/rpc/jauges', { method:'POST', body:{} }); } catch(e){ S.jauges = null; } }
+  S.pret = true;
+}
+
+/* =====================================================================
+   Actions (mode démo : en mémoire ; mode réel : Supabase puis rechargement)
+   ===================================================================== */
+const P = () => S.projets.find(p => p.id === S.sel) || S.projets[0];
+const trouverEch = id => { for (const p of S.projets){ const e = p.echeances.find(x => x.id === id); if (e) return e; } };
+const trouverDoc = id => { for (const p of S.projets){ const d = p.docs.find(x => x.id === id); if (d) return [p, d]; } return []; };
+
+async function agir(demo, reel, msg){
+  try {
+    attente(true);
+    if (DEMO){ demo(); LS.set('st_demo', S.projets); } else { await reel(); await charger(); }
+    render(); if (msg) toast(typeof msg === 'function' ? msg() : msg);
+  } catch(e){ toast(e.message); console.error(e); }
+  finally { attente(false); }
+}
+const patch = (table, id, corps) => req(`/rest/v1/${table}?id=eq.${id}`, { method:'PATCH', body: corps });
+
+function avancement(id, v){
+  agir(() => { for (const p of S.projets) p.phases.forEach(f => { if (f.id === id) f.av = v; }); },
+       () => patch('phases', id, { avancement: v }), 'Avancement enregistré');
+}
+function marquer(id){
+  const mode = ($('#mode-' + id) || {}).value || '';
+  const p = P(), e = trouverEch(id), n = p.docs.filter(d => d.e === id).length;
+  agir(() => { e.paye = aujourdhui(); e.mode = mode; },
+       () => patch('echeances', id, { paye_le: aujourdhui(), mode }),
+       '« ' + e.lib + ' » marqué payé' + (n ? ' – ' + n + ' document(s) débloqué(s)' : ''));
+}
+async function annuler(id){
+  if (!await confirmer('Annuler ce paiement ? Les documents liés seront de nouveau verrouillés.')) return;
+  const e = trouverEch(id);
+  agir(() => { e.paye = null; e.mode = ''; }, () => patch('echeances', id, { paye_le: null, mode: '' }), 'Paiement annulé');
+}
+async function editerEcheance(id){
+  const e = id ? trouverEch(id) : null, p = P();
+  const v = await formulaire(e ? 'Modifier l’échéance' : 'Nouvelle échéance', [
+    { k:'lib', l:'Libellé', v: e ? e.lib : '' },
+    { k:'montant', l:'Montant (F CFA)', type:'number', v: e ? e.montant : '' },
+    { k:'date', l:'Date prévue', type:'date', v: e ? e.date : '' }], e ? 'Enregistrer' : 'Ajouter',
+    e ? `<button class="lien" style="color:#fda4af" onclick="fermer();supprimerEcheance('${e.id}')">Supprimer cette échéance</button>` : '');
+  if (!v || !v.lib) return;
+  const corps = { libelle: v.lib, montant: Math.max(0, Math.round(+v.montant || 0)), date_prevue: v.date || null };
+  if (e) agir(() => Object.assign(e, { lib: corps.libelle, montant: corps.montant, date: v.date }), () => patch('echeances', id, corps), 'Échéance enregistrée');
+  else {
+    const ordre = p.echeances.reduce((m, x) => Math.max(m, x.ordre || 0), 0) + 1;
+    agir(() => p.echeances.push({ id: 'e' + Date.now(), lib: corps.libelle, montant: corps.montant, date: v.date, paye: null, mode: '', ordre }),
+         () => req('/rest/v1/echeances', { method:'POST', body: Object.assign({ projet_id: p.id, ordre }, corps) }), 'Échéance ajoutée');
+  }
+}
+async function supprimerEcheance(id){
+  const p = P();
+  if (p.docs.some(d => d.e === id)){ toast('Des documents sont liés à cette échéance : liez-les ailleurs d’abord.'); return; }
+  if (!await confirmer('Supprimer cette échéance ?')) return;
+  agir(() => { p.echeances = p.echeances.filter(e => e.id !== id); }, () => req('/rest/v1/echeances?id=eq.' + id, { method:'DELETE' }), 'Échéance supprimée');
+}
+function lierDoc(id, ech){
+  const [, d] = trouverDoc(id);
+  agir(() => { d.e = ech; }, () => patch('documents', id, { echeance_id: ech || null }), ech ? 'Document lié à l’échéance' : 'Document libre (toujours visible)');
+}
+function deposer(inp){
+  const p = P(), fichiers = [...inp.files]; inp.value = '';
+  const ech = (p.echeances.find(e => !e.paye) || {}).id || '';
+  const trop = fichiers.find(f => f.size > 50 * 1048576);
+  if (trop){ toast('« ' + trop.name + ' » dépasse 50 Mo : compressez-le.'); return; }
+  agir(() => fichiers.forEach(f => p.docs.push({ id: 'd' + Date.now() + Math.random(), t: f.name.replace(/\.pdf$/i, ''), e: ech, taille: taille(f.size) })),
+       async () => {
+         for (const f of fichiers){
+           const nom = f.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(-80);
+           const chemin = `${p.id}/${Date.now()}_${nom}`;
+           await req('/storage/v1/object/documents/' + chemin, { method:'POST', body: f, headers: { 'Content-Type': 'application/pdf', 'x-upsert': 'false' } });
+           await req('/rest/v1/documents', { method:'POST', body: { projet_id: p.id, titre: f.name.replace(/\.pdf$/i, ''), echeance_id: ech || null, chemin, taille: f.size } });
+         }
+       }, fichiers.length + ' PDF déposé(s), lié(s) à la prochaine échéance');
+}
+async function supprimerDoc(id){
+  const [p, d] = trouverDoc(id);
+  if (!await confirmer('Supprimer définitivement « ' + d.t + ' » ?')) return;
+  agir(() => { p.docs = p.docs.filter(x => x.id !== id); },
+       async () => { await req('/storage/v1/object/documents/' + d.chemin, { method:'DELETE' }); await req('/rest/v1/documents?id=eq.' + id, { method:'DELETE' }); },
+       'Document supprimé');
+}
+async function ouvrirDoc(id){
+  const [, d] = trouverDoc(id);
+  if (DEMO){ toast('Démo : le PDF « ' + d.t + ' » s’ouvrirait ici'); return; }
+  try {
+    attente(true);
+    const j = await req('/storage/v1/object/sign/documents/' + d.chemin, { method:'POST', body: { expiresIn: 600 } });
+    ouvrirLien(BASE + '/storage/v1' + (j.signedURL || j.signedUrl));
+    req('/rest/v1/rpc/noter_telechargement', { method:'POST', body:{ p_doc: id } }).catch(() => {});   // jauge des téléchargements
+  } catch(e){ toast(/not found|not_found|unauthorized|403|400/i.test(e.message) ? 'Ce document n’est pas encore débloqué.' : e.message); }
+  finally { attente(false); }
+}
+function publier(){
+  const t = ($('#actu').value || '').trim(), p = P(); if (!t) return;
+  agir(() => p.actus.unshift({ id: 'a' + Date.now(), d: aujourdhui(), t }),
+       () => req('/rest/v1/actualites', { method:'POST', body: { projet_id: p.id, texte: t } }), 'Publié dans l’espace du client');
+}
+async function supprimerActu(id){
+  if (!await confirmer('Supprimer cette nouvelle ?')) return;
+  const p = P();
+  agir(() => { p.actus = p.actus.filter(a => a.id !== id); }, () => req('/rest/v1/actualites?id=eq.' + id, { method:'DELETE' }), 'Nouvelle supprimée');
+}
+async function editerProjet(){
+  const p = P();
+  const v = await formulaire('Modifier le projet', [
+    { k:'nom', l:'Nom du projet', v:p.nom }, { k:'lieu', l:'Lieu', v:p.lieu }, { k:'programme', l:'Programme', v:p.programme }], 'Enregistrer');
+  if (!v || !v.nom) return;
+  agir(() => Object.assign(p, v), () => patch('projets', p.id, v), 'Projet enregistré');
+}
+async function nouveauProjet(){
+  const v = await formulaire('Nouveau projet', [
+    { k:'nom', l:'Nom du projet', ph:'Villa R+1' },
+    { k:'lieu', l:'Lieu', ph:'Bonamoussadi, Douala' },
+    { k:'programme', l:'Programme', ph:'Maison individuelle R+1 · 250 m²' },
+    { k:'client', l:'Client', ph:'M. Nom Prénom' },
+    { k:'tel', l:'Téléphone du client (son identifiant)', type:'tel', ph:'699 00 00 00' },
+    { k:'hon', l:'Honoraires (F CFA)', type:'number', v:'5000000' }], 'Créer le projet',
+    'Échéancier proposé d’office (20 / 15 / 10 / 20 / 15 / 10 / 10 %), modifiable ensuite. Si le client a déjà un compte, le projet lui est ajouté.');
+  if (!v) return;
+  const tel = chiffres(v.tel);
+  if (!v.nom || !v.client || tel.length < 11){ toast('Nom du projet, client et téléphone valides obligatoires'); return; }
+  const h = +v.hon || 0, mdp = mdpProvisoire();
+  const phases = PHASES.map((n, i) => ({ nom: n, ordre: i + 1, avancement: 0 }));
+  const echs = ECHEANCIER.map(([pc, lib], i) => ({ libelle: lib, ordre: i + 1, montant: Math.round(h * pc / 100 / 5000) * 5000 }));
+  let nouveau = true;
+  try {
+    attente(true);
+    if (DEMO){
+      const id = 'p' + Date.now();
+      S.projets.unshift({ id, nom: v.nom, lieu: v.lieu, programme: v.programme, client: { id: 'c' + tel, nom: v.client, tel },
+        phases: phases.map((f, i) => ({ id: id + 'f' + i, n: f.nom, av: 0 })),
+        echeances: echs.map((e, i) => ({ id: id + 'e' + i, lib: e.libelle, montant: e.montant, date: '', paye: null, mode: '' })), docs: [], actus: [] });
+      S.sel = id; LS.set('st_demo', S.projets);
+    } else {
+      let uid;
+      try {
+        const j = await req('/auth/v1/signup', { method:'POST', auth:false, body: { email: versEmail(tel), password: mdp, data: { nom: v.client, telephone: tel } } });
+        uid = (j.user || j).id;
+        if (!uid) throw new Error('Compte client non créé (vérifier « Confirm email » désactivé).');
+      } catch(e){
+        if (!/déjà un compte/.test(e.message)) throw e;
+        const ex = await req('/rest/v1/profils?select=id&telephone=eq.' + tel);
+        if (!ex.length) throw new Error('Ce numéro a déjà un compte mais son profil est introuvable.');
+        uid = ex[0].id; nouveau = false;
+      }
+      const [pr] = await req('/rest/v1/projets', { method:'POST', headers: { Prefer: 'return=representation' },
+        body: { client_id: uid, nom: v.nom, lieu: v.lieu, programme: v.programme } });
+      await req('/rest/v1/phases', { method:'POST', body: phases.map(f => Object.assign({ projet_id: pr.id }, f)) });
+      await req('/rest/v1/echeances', { method:'POST', body: echs.map(e => Object.assign({ projet_id: pr.id }, e)) });
+      S.sel = pr.id; LS.set('st_sel', S.sel);
+      await charger();
+    }
+    render();
+  } catch(e){ toast(e.message); return; }
+  finally { attente(false); }
+  if (nouveau) montrerAcces(v.client, tel, mdp, 'Projet créé. Voici les accès du client :');
+  else toast('Projet ajouté au compte existant du client');
+}
+function montrerAcces(nom, tel, mdp, titre){
+  const msg = `Bonjour ${nom}, voici vos accès à votre espace projet Smart Tribu.\nIdentifiant : ${telAff(tel)}\nMot de passe provisoire : ${mdp}\nVous pourrez le changer après connexion.`;
+  fenetre(titre, `<div class="muted">Identifiant</div><div style="font-weight:700;margin:4px 0 10px">${esc(telAff(tel))}</div>
+    <div class="muted">Mot de passe provisoire</div><div class="secret">${esc(mdp)}</div>
+    <p class="dim">Notez-le ou envoyez-le maintenant : il ne sera plus affiché.</p>`,
+    [{ t:'Fermer', c:'ghost' }, { t: I.wa + ' Envoyer par WhatsApp', c:'rev', f: () => ouvrirLien(waLien(tel, msg)) }]);
+}
+async function modifierClient(){
+  const p = P(), cl = p.client;
+  const v = await formulaire('Modifier le client', [
+    { k:'nom', l:'Nom du client', v: cl.nom },
+    { k:'tel', l:'Téléphone (son identifiant de connexion)', type:'tel', v: telAff(cl.tel) }], 'Enregistrer',
+    'Si le numéro change, le client se connecte ensuite avec le nouveau numéro (même mot de passe). Valable pour tous ses projets.');
+  if (!v) return;
+  const tel = chiffres(v.tel);
+  if (!v.nom || tel.length < 11){ toast('Nom et téléphone valides obligatoires'); return; }
+  agir(() => S.projets.forEach(x => { if (x.client.id === cl.id) Object.assign(x.client, { nom: v.nom, tel }); }),
+       () => req('/rest/v1/rpc/modifier_client', { method:'POST', body: { p_client: cl.id, p_nom: v.nom, p_tel: tel, p_email: versEmail(tel) } }),
+       tel !== chiffres(cl.tel) ? 'Client modifié – nouvel identifiant : ' + telAff(tel) : 'Client modifié');
+}
+async function reinitialiser(){
+  const p = P();
+  if (!await confirmer('Créer un nouveau mot de passe provisoire pour ' + p.client.nom + ' ?')) return;
+  const mdp = mdpProvisoire();
+  (async () => {
+    try { attente(true); if (!DEMO) await req('/rest/v1/rpc/reinitialiser_mdp', { method:'POST', body: { p_client: p.client.id, p_mdp: mdp } }); }
+    catch(e){ toast(e.message); return; } finally { attente(false); }
+    montrerAcces(p.client.nom, p.client.tel, mdp, 'Nouveau mot de passe provisoire');
+  })();
+}
+async function changerMdp(){
+  const v = await formulaire('Changer mon mot de passe', [
+    { k:'a', l:'Nouveau mot de passe', type:'password' }, { k:'b', l:'Confirmer', type:'password' }], 'Enregistrer');
+  if (!v) return;
+  if (v.a.length < 6){ toast('6 caractères minimum'); return; }
+  if (v.a !== v.b){ toast('Les deux mots de passe sont différents'); return; }
+  if (DEMO){ toast('Démo : mot de passe changé'); return; }
+  try { attente(true); await req('/auth/v1/user', { method:'PUT', body: { password: v.a } }); toast('Mot de passe changé'); }
+  catch(e){ toast(e.message); } finally { attente(false); }
+}
+
+/* ---------- fenêtres ---------- */
+function confirmer(texte, oui){
+  return new Promise(res => fenetre('Confirmer', `<p style="font-size:14px;line-height:1.5;white-space:pre-line">${esc(texte)}</p>`,
+    [{ t:'Non', c:'ghost', f: () => res(false) }, { t: oui || 'Oui', f: () => res(true) }]));
+}
+function fermer(){ $('#modal').classList.remove('on'); }
+function formulaire(titre, champs, bouton, note){
+  return new Promise(res => {
+    const m = $('#modal');
+    m.innerHTML = `<div class="card"><h3>${titre}</h3>${champs.map(c => `<label>${c.l}<input id="f-${c.k}" type="${c.type || 'text'}" value="${esc(c.v)}" placeholder="${esc(c.ph)}"></label>`).join('')}
+      ${note ? `<p class="dim" style="margin-top:10px">${note}</p>` : ''}
+      <div class="actions"><button class="bt ghost" id="f-non">Annuler</button><button class="bt" id="f-oui">${bouton}</button></div></div>`;
+    m.classList.add('on');
+    const fin = ok => { const v = {}; champs.forEach(c => v[c.k] = $('#f-' + c.k).value.trim()); fermer(); res(ok ? v : null); };
+    $('#f-non').onclick = () => fin(false); $('#f-oui').onclick = () => fin(true);
+    m.querySelectorAll('input').forEach(i => i.onkeydown = e => { if (e.key === 'Enter') fin(true); });
+    const premier = m.querySelector('input'); if (premier) setTimeout(() => premier.focus(), 50);
+  });
+}
+function fenetre(titre, html, boutons){
+  const m = $('#modal');
+  m.innerHTML = `<div class="card"><h3>${titre}</h3>${html}<div class="actions">${boutons.map((b, i) => `<button class="bt ${b.c || ''}" data-i="${i}">${b.t}</button>`).join('')}</div></div>`;
+  m.classList.add('on');
+  m.querySelectorAll('.actions button').forEach(b => b.onclick = () => { const x = boutons[+b.dataset.i]; if (x.f) x.f(); if (!x.garder) fermer(); });
+}
+
+/* =====================================================================
+   Écrans
+   ===================================================================== */
+const av = p => p.phases.length ? Math.round(p.phases.reduce((a, b) => a + b.av, 0) / p.phases.length) : 0;
+const tot = p => p.echeances.reduce((a, e) => a + e.montant, 0);
+const paye = p => p.echeances.reduce((a, e) => a + (e.paye ? e.montant : 0), 0);
+const ech = (p, id) => p.echeances.find(e => e.id === id);
+const libre = (p, d) => !d.e || !!(ech(p, d.e) || {}).paye;
+function anneau(pc, t){ const r = t/2 - 6, c = 2 * Math.PI * r; return `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}"><circle cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/><circle class="av" cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="#ffffc3" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c*pc/100} ${c}" transform="rotate(-90 ${t/2} ${t/2})"/></svg>`; }
+function pile(p){ const T = tot(p) || 1, pr = p.echeances.find(e => !e.paye); return `<div class="stack"><i style="width:${paye(p)/T*100}%;background:var(--rev)"></i><i style="width:${(pr ? pr.montant : 0)/T*100}%;background:var(--epa)"></i></div>`; }
+function choisir(id){ S.sel = id; LS.set('st_sel', id); render(); }
+
+function rConnexion(){
+  return `<div class="auth">
+    ${tuile(76)}
+    <span class="badge" style="align-self:flex-start"><i></i>ESPACE PROJET</span>
+    <h1>Votre projet,<br><span class="grad">en toute clarté.</span></h1>
+    <p class="lead">Suivez l’avancement, les paiements et les plans de votre projet d’architecture.</p>
+    <label class="lbl">Numéro de téléphone (ou email pour l’architecte)</label>
+    <input class="inp" id="c-id" type="text" inputmode="tel" autocomplete="username" placeholder="699 00 00 00" value="${esc(LS.get('st_ident') || '')}">
+    <label class="lbl">Mot de passe</label>
+    <input class="inp" id="c-mdp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')seConnecter()">
+    <div class="err" id="c-err"></div>
+    <button class="bt large shine" onclick="seConnecter()">Se connecter</button>
+    <p class="dim" style="margin-top:18px;text-align:center">Mot de passe oublié ? Demandez-en un nouveau à votre architecte.<br>
+    <button class="lien" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, j’ai besoin d’aide pour me connecter à mon espace projet.'))">Écrire sur WhatsApp</button></p>
+  </div>`;
+}
+async function seConnecter(){
+  const id = $('#c-id').value.trim(), mdp = $('#c-mdp').value;
+  if (!id || !mdp){ $('#c-err').textContent = 'Renseignez l’identifiant et le mot de passe.'; return; }
+  try {
+    attente(true); $('#c-err').textContent = '';
+    garderSession(await req('/auth/v1/token?grant_type=password', { method:'POST', auth:false, body: { email: versEmail(id), password: mdp } }));
+    LS.set('st_ident', id);
+    await charger(); render();
+  } catch(e){ $('#c-err').textContent = e.message; }
+  finally { attente(false); }
+}
+function deconnexion(silence){
+  if (!DEMO && session && !silence) fetch(BASE + '/auth/v1/logout', { method:'POST', headers: { apikey: C.cle, Authorization: 'Bearer ' + session.access_token } }).catch(() => {});
+  session = null; LS.del('st_session'); S = { role: null, moi: null, projets: [], sel: null, pret: false };
+  if (DEMO){ S.role = 'architecte'; S.projets = demo(); }
+  render();
+}
+
+/* ---------- Client ---------- */
+function rClient(){
+  const p = P();
+  if (!p) return `<div class="client"><div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc(S.moi ? S.moi.nom : '')}</b></div><button class="ib" onclick="deconnexion()">${I.out}</button></div>
+    <div class="card vide">Votre architecte n’a pas encore créé votre projet.<br>Revenez bientôt.</div></div>`;
+  const a = av(p), T = tot(p), Pa = paye(p), cours = p.phases.findIndex(f => f.av < 100);
+  const proch = p.echeances.find(e => !e.paye), nbF = p.docs.filter(d => !libre(p, d)).length;
+  const nb = (id, ic, l) => `<button class="${id === 'accueil' ? 'on' : ''}" onclick="aller('${id}',this)">${I[ic]}${l}</button>`;
+  return `<div class="client view" id="accueil">
+  <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc(p.client.nom)}</b></div><button class="ib" title="Se déconnecter" onclick="deconnexion()">${I.out}</button></div>
+  ${!DEMO && S.projets.length > 1 ? `<select style="width:100%;margin-bottom:12px" onchange="choisir(this.value)">${S.projets.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select>` : ''}
+  <div class="card hero">
+    <span class="badge"><i></i>VOTRE PROJET</span>
+    <h1 class="grad">${esc(p.nom)}</h1><div class="lieu">${esc([p.lieu, p.programme].filter(Boolean).join(' · '))}</div>
+    <div class="rond">${anneau(a, 70)}<div><div class="pc">${a} %</div><div class="muted" style="color:#cfdada">${cours < 0 ? 'Projet terminé' : 'En cours : ' + esc(p.phases[cours].n)}</div></div></div>
+  </div>
+  <div class="card" id="paiements"><h3>Paiements <small>${F(Pa)} payés sur ${F(T)}</small></h3>
+    <div class="k">Reste à payer</div><div class="gros num">${F(T - Pa)}</div>
+    ${pile(p)}
+    <div class="leg3"><span><b style="background:var(--rev)"></b>Payé</span><span><b style="background:var(--epa)"></b>Prochaine échéance</span><span><b style="background:rgba(255,255,255,.15)"></b>À venir</span></div>
+    ${proch ? `<div class="prochaine"><b>Prochaine échéance :</b> ${esc(proch.lib)} – ${F(proch.montant)}${proch.date ? ' · avant le ' + D(proch.date) : ''}${p.docs.some(d => d.e === proch.id) ? '<br>Elle débloquera ' + p.docs.filter(d => d.e === proch.id).length + ' document(s).' : ''}</div>
+      ${C.numeroOrangeMoney ? `<button class="bt om large" onclick="payerOM('${proch.id}')"><img src="${LOGO_OM}" alt="">Payer avec Orange Money</button>` : ''}` : ''}
+    <div style="margin-top:14px">${p.echeances.map(e => `<div class="ligne"><div class="grow"><div class="titre">${esc(e.lib)}</div><div class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : 'Prévu ' + (e.date ? 'le ' + D(e.date) : ': à définir')}</div></div><div style="text-align:right"><div class="montant" style="font-weight:600">${F(e.montant)}</div>${e.paye ? `<span class="chip ok">${I.ok} Payé</span>` : (e === proch ? '<span class="chip du">À payer</span>' : '<span class="chip avenir">À venir</span>')}</div></div>`).join('')}</div>
+  </div>
+  <div class="card" id="documents"><h3>Documents <small>${p.docs.length - nbF} disponibles · ${nbF} verrouillés</small></h3>
+    ${p.docs.length ? p.docs.map(d => { const ok = libre(p, d), e = ech(p, d.e); return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}"><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre">${esc(d.t)}</div><div class="dim">${ok ? 'PDF · ' + esc(d.taille) : 'Après le paiement : ' + esc(e.lib) + ' (' + F(e.montant) + ')'}</div></div>${ok ? `<button class="ouvrir" onclick="ouvrirDoc('${d.id}')">${I.dl}Ouvrir</button>` : ''}</div>`; }).join('') : '<p class="dim">Aucun document pour le moment.</p>'}
+  </div>
+  <div class="card phases" id="etapes"><h3>Étapes du projet</h3>
+    ${p.phases.map((f, i) => `<div class="ph ${f.av >= 100 ? 'fini' : (i === cours ? 'cours' : '')}"><div class="pt">${f.av >= 100 ? I.ok : ''}</div><div class="grow"><div class="titre" style="font-weight:${i === cours ? 700 : 500};color:${i === cours ? 'var(--cream)' : 'inherit'}">${esc(f.n)}</div><div class="dim">${f.av >= 100 ? 'Terminé' : (f.av > 0 ? f.av + ' % réalisé' : 'À venir')}</div></div></div>`).join('')}
+  </div>
+  ${p.actus.length ? `<div class="card"><h3>Nouvelles de l’architecte</h3>${p.actus.map(n => `<div class="actu"><div class="dim">${D(n.d)}</div>${esc(n.t).replace(/\n/g, '<br>')}</div>`).join('')}</div>` : ''}
+  <p style="text-align:center;margin-top:8px"><button class="lien" onclick="changerMdp()">Changer mon mot de passe</button></p>
+  </div>
+  <nav class="nav"><div class="in">${nb('accueil','home','Accueil')}${nb('paiements','cash','Paiements')}<button class="fab" title="Écrire à l’architecte" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, au sujet de mon projet ${esc(p.nom).replace(/&#39;/g, '’')} : '))">${I.wa}</button>${nb('documents','file','Documents')}${nb('etapes','steps','Étapes')}</div></nav>`;
+}
+function aller(id, b){
+  document.querySelectorAll('.nav button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  const el = document.getElementById(id);
+  window.scrollTo({ top: id === 'accueil' ? 0 : el.getBoundingClientRect().top + scrollY - 14, behavior: 'smooth' });
+}
+
+/* ---------- Architecte ---------- */
+function rArchi(){
+  const p = P();
+  const gT = S.projets.reduce((a, x) => a + tot(x), 0), gP = S.projets.reduce((a, x) => a + paye(x), 0);
+  const aside = `<aside>
+    <div class="marque">${tuile(40)}<div style="flex:1"><b>Smart Tribu</b><span class="muted">Espace architecte</span></div><button class="mini" title="Changer mon mot de passe" onclick="changerMdp()">${I.key}</button><button class="mini" title="Se déconnecter" onclick="deconnexion()">${I.out}</button></div>
+    <div class="card hero tot"><div class="k">Reste à encaisser · ${S.projets.length} projet(s)</div><div class="v num">${F(gT - gP)}</div><div class="muted">Encaissé : ${F(gP)}</div></div>
+    ${rJauges()}
+    ${S.projets.map(x => `<button class="pj ${p && x.id === p.id ? 'on' : ''}" onclick="choisir('${x.id}')"><div class="n">${esc(x.nom)}</div><div class="dim">${esc(x.client.nom)}${x.lieu ? ' · ' + esc(x.lieu) : ''}</div>${pile(x)}<div class="dim" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span>${av(x)} % fait</span><span class="num">${F(paye(x))} / ${F(tot(x))}</span></div></button>`).join('')}
+    <button class="bt large shine" style="margin-top:10px" onclick="nouveauProjet()">+ Nouveau projet</button>
+  </aside>`;
+  if (!p) return `<div class="archi">${aside}<main><div class="card vide">Aucun projet pour l’instant.<br>Créez le premier avec « + Nouveau projet ».</div></main></div>`;
+  const T = tot(p), Pa = paye(p);
+  return `<div class="archi">${aside}<main class="view">
+  <div class="entete"><div><span class="badge"><i></i>PROJET</span><h1 class="grad">${esc(p.nom)} <button class="mini" style="display:inline-grid" title="Modifier le projet" onclick="editerProjet()">${I.edit}</button></h1><div class="muted">${esc([p.client.nom, p.lieu, p.programme].filter(Boolean).join(' · '))}</div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${DEMO ? `<button class="bt ghost" onclick="vue('client')">Voir comme le client</button>` : ''}<button class="bt rev" onclick="ouvrirLien(waLien('${p.client.tel}','Bonjour, du nouveau sur votre projet ${esc(p.nom).replace(/&#39;/g, '’')} : connectez-vous à votre espace Smart Tribu.'))">${I.wa} Prévenir le client</button></div></div>
+  <div class="kpis">
+    <div class="kpi"><span class="muted">Honoraires</span><b class="num">${F(T)}</b></div>
+    <div class="kpi"><span class="muted">Encaissé</span><b class="num" style="color:var(--rev)">${F(Pa)}</b></div>
+    <div class="kpi"><span class="muted">Reste dû</span><b class="num" style="color:var(--epa)">${F(T - Pa)}</b></div>
+    <div class="kpi"><span class="muted">Avancement</span><b class="num" style="color:var(--cream)">${av(p)} %</b></div>
+  </div>
+  <div class="card"><h3>Échéances <small>« Marquer payé » débloque les documents liés</small></h3>
+    ${p.echeances.map(e => { const nd = p.docs.filter(d => d.e === e.id).length; return `<div class="ligne"><div class="grow"><div class="titre">${esc(e.lib)} <button class="mini" style="display:inline-grid;vertical-align:-3px" title="Modifier" onclick="editerEcheance('${e.id}')">${I.edit}</button></div><div class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : 'Prévu ' + (e.date ? 'le ' + D(e.date) : ': à définir')}${nd ? ' · ' + nd + ' document(s) lié(s)' : ''}</div></div><div class="montant" style="font-weight:600">${F(e.montant)}</div>
+      ${e.paye ? `<span class="chip ok">${I.ok} Payé</span><button class="bt ghost petit" onclick="annuler('${e.id}')">Annuler</button>`
+        : `<select id="mode-${e.id}"><option>Orange Money</option><option>MTN MoMo</option><option>Virement</option><option>Espèces</option><option>Chèque</option></select><button class="bt rev petit" onclick="marquer('${e.id}')">Marquer payé</button>`}</div>`; }).join('')}
+    <button class="bt ghost petit" style="margin-top:10px" onclick="editerEcheance()">+ Ajouter une échéance</button>
+  </div>
+  <div class="deux"><div>
+    <div class="card"><h3>Phases <small>visibles par le client</small></h3>
+      ${p.phases.map(f => `<div class="ligne"><div class="grow" style="font-size:13.5px">${esc(f.n)}</div><input type="range" min="0" max="100" step="10" value="${f.av}" oninput="this.nextElementSibling.textContent=this.value+' %'" onchange="avancement('${f.id}',+this.value)"><span class="montant" style="width:44px;text-align:right;font-weight:600">${f.av} %</span></div>`).join('')}
+    </div>
+    <div class="card"><h3>Accès du client</h3>
+      <div class="ligne"><div class="grow"><div class="dim">${esc(p.client.nom)} · identifiant</div><b class="num">${esc(telAff(p.client.tel))}</b></div><button class="bt ghost petit" onclick="modifierClient()">${I.edit} Modifier</button></div>
+      <div class="ligne"><div class="grow"><div class="dim">Mot de passe</div>choisi par le client</div><button class="bt ghost petit" onclick="reinitialiser()">Nouveau mot de passe</button></div>
+    </div>
+  </div><div>
+    <div class="card"><h3>Documents <small>${p.docs.filter(d => libre(p, d)).length}/${p.docs.length} visibles par le client</small></h3>
+      ${p.docs.map(d => { const ok = libre(p, d); return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}"><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre" style="display:flex;gap:6px;align-items:center"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.t)}</span><button class="mini" title="Ouvrir" onclick="ouvrirDocArchi('${d.id}')">${I.dl}</button><button class="mini" title="Supprimer" onclick="supprimerDoc('${d.id}')">${I.del}</button></div><select style="margin-top:6px;max-width:100%" onchange="lierDoc('${d.id}',this.value)"><option value="">Libre (toujours visible)</option>${p.echeances.map(e => `<option value="${e.id}" ${d.e === e.id ? 'selected' : ''}>Après : ${esc(e.lib)}</option>`).join('')}</select></div>${ok ? '<span class="chip ok">Visible</span>' : '<span class="chip lock">Verrouillé</span>'}</div>`; }).join('') || '<p class="dim">Aucun document.</p>'}
+      <label class="bt ghost large" style="margin-top:12px;cursor:pointer">+ Déposer des PDF<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
+    </div>
+    <div class="card"><h3>Nouvelles pour le client</h3>
+      <textarea id="actu" placeholder="Ex. : Les plans de l’APD sont prêts, réunion le…"></textarea>
+      <div style="text-align:right;margin-top:8px"><button class="bt petit" onclick="publier()">Publier</button></div>
+      ${p.actus.map(n => `<div class="actu" style="margin-top:12px;display:flex;gap:6px"><div style="flex:1"><div class="dim">${D(n.d)}</div>${esc(n.t).replace(/\n/g, '<br>')}</div><button class="mini" title="Supprimer" onclick="supprimerActu('${n.id}')">${I.del}</button></div>`).join('')}
+    </div>
+  </div></div>
+  </main></div>`;
+}
+/* Jauges de l'offre gratuite Supabase : 1 Go de PDF stockés (total), 5 Go de téléchargements par mois */
+const volume = o => o >= 1073741824 ? (o / 1073741824).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + ' Go'
+  : o >= 1048576 ? (o / 1048576).toFixed(o < 10485760 ? 1 : 0).replace('.', ',') + ' Mo' : Math.max(o ? 1 : 0, Math.round(o / 1024)) + ' Ko';
+function jauge(titre, val, max, note){
+  const pc = Math.min(100, val / max * 100), coul = pc > 90 ? 'var(--dep)' : pc > 70 ? 'var(--epa)' : 'var(--rev)';
+  return `<div class="jauge"><div class="jt"><span>${titre}</span><b class="num">${volume(val)} / ${volume(max)}</b></div>
+    <div class="stack"><i style="width:${Math.max(pc, val ? 1.5 : 0)}%;background:${coul}"></i></div>${note ? `<div class="dim" style="margin-top:4px">${note}</div>` : ''}</div>`;
+}
+function rJauges(){
+  const j = S.jauges; if (!j) return '';
+  const mois = new Date().toLocaleDateString('fr-FR', { month:'long' });
+  return `<div class="card jauges"><h3>Offre gratuite <small>Supabase</small></h3>
+    ${jauge('Stockage des PDF', +j.stockage, 1073741824, 'Total rangé sur le serveur')}
+    ${jauge('Téléchargements · ' + mois, +j.telecharge_mois, 5 * 1073741824, `Estimation : ${j.nb_mois} ouverture(s) de PDF ce mois`)}</div>`;
+}
+/* l'architecte peut ouvrir tous les PDF (règle « documents architecte ») */
+const ouvrirDocArchi = ouvrirDoc;
+
+/* ---------- démo ---------- */
+let vueDemo = QS.get('vue') || 'archi';
+function vue(v){ vueDemo = v; render(); }
+function demo(){
+  const ph = a => a.map((x, i) => ({ id: 'f' + Math.random(), n: PHASES[i], av: x }));
+  return [
+   { id:'p1', nom:'Villa R+1', lieu:'Kotto, Douala', programme:'Maison individuelle R+1 · 280 m²', client:{ id:'c1', nom:'M. & Mme Ebongue', tel:'237699000001' }, phases: ph([100,100,60,0,0,0]),
+     echeances:[{id:'e1',lib:'Acompte à la signature',montant:1300000,date:'2026-09-02',paye:'2026-09-03',mode:'Orange Money'},{id:'e2',lib:'Remise de l’esquisse',montant:975000,date:'2026-09-30',paye:'2026-10-01',mode:'Virement'},{id:'e3',lib:'Remise de l’APS',montant:650000,date:'2026-11-01',paye:'2026-11-04',mode:'MTN MoMo'},{id:'e4',lib:'Remise de l’APD',montant:1300000,date:'2026-12-15',paye:null,mode:''},{id:'e5',lib:'Dossier de permis de construire',montant:975000,date:'2027-01-20',paye:null,mode:''},{id:'e6',lib:'Remise du DCE',montant:650000,date:'2027-03-01',paye:null,mode:''},{id:'e7',lib:'Suivi de chantier (solde)',montant:650000,date:'',paye:null,mode:''}],
+     docs:[{id:'d1',t:'Contrat d’architecte signé',e:'',taille:'0,4 Mo'},{id:'d2',t:'Esquisse – plans et volumes',e:'e2',taille:'6,1 Mo'},{id:'d3',t:'APS – plans, coupes, façades',e:'e3',taille:'8,7 Mo'},{id:'d4',t:'APS – perspectives 3D',e:'e3',taille:'12,3 Mo'},{id:'d5',t:'APD – plans cotés 1/50',e:'e4',taille:'9,8 Mo'},{id:'d6',t:'APD – notice descriptive',e:'e4',taille:'1,2 Mo'},{id:'d7',t:'Dossier de permis de construire',e:'e5',taille:'—'}],
+     actus:[{id:'a1',d:'2026-11-26',t:'Les plans cotés de l’APD sont en cours. Je vous propose une réunion de validation le 10 décembre à l’agence.'},{id:'a2',d:'2026-11-04',t:'Paiement de l’APS bien reçu, merci. Les plans et les perspectives 3D sont disponibles.'}] },
+   { id:'p2', nom:'Immeuble R+3', lieu:'Bonabéri, Douala', programme:'Logements et commerces · 1 150 m²', client:{ id:'c2', nom:'SCI Les Palmiers', tel:'237677000002' }, phases: ph([100,100,100,100,40,0]),
+     echeances:[{id:'g1',lib:'Acompte',montant:3600000,date:'2026-03-01',paye:'2026-03-02',mode:'Virement'},{id:'g2',lib:'APS + APD',montant:5400000,date:'2026-06-01',paye:'2026-06-10',mode:'Virement'},{id:'g3',lib:'Permis de construire',montant:3600000,date:'2026-09-01',paye:'2026-09-15',mode:'Virement'},{id:'g4',lib:'DCE',montant:2700000,date:'2026-12-10',paye:null,mode:''},{id:'g5',lib:'Suivi de chantier',montant:2700000,date:'',paye:null,mode:''}],
+     docs:[{id:'h1',t:'Permis de construire – dossier complet',e:'g3',taille:'24 Mo'},{id:'h2',t:'DCE – CCTP et plans',e:'g4',taille:'—'}], actus:[] }
+  ];
+}
+
+/* ---------- rendu ---------- */
+function render(){
+  const app = $('#app');
+  $('#demo').innerHTML = DEMO ? `<div class="demo"><b>DÉMO</b> Voir comme : <button class="${vueDemo === 'archi' ? 'on' : ''}" onclick="vue('archi')">Architecte</button><button class="${vueDemo === 'client' ? 'on' : ''}" onclick="vue('client')">Client</button><button onclick="LS.del('st_demo');S.projets=demo();render()">Réinitialiser</button><button onclick="intro()">Rejouer l’animation</button></div>` : '';
+  if (DEMO){ app.innerHTML = vueDemo === 'client' ? rClient() : rArchi(); return; }
+  if (!session) app.innerHTML = rConnexion();
+  else if (!S.pret) app.innerHTML = '<div class="vide" style="padding-top:40vh">Chargement…</div>';
+  else app.innerHTML = S.role === 'architecte' ? rArchi() : rClient();
+}
+
+/* ---------- Version web : proposer l'application Android (pas dans l'APK lui-même) ---------- */
+function proposerApk(){
+  if (window.Android || QS.has('sansapk') || location.hostname === 'appli.smarttribu.local') return;
+  if ((LS.get('st_apk_plustard') || 0) > Date.now()) return;
+  setTimeout(() => {
+    if ($('#modal').classList.contains('on')) return;
+    const m = $('#modal');
+    m.innerHTML = `<div class="card apk"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${tuile(52)}<div><span class="badge"><i></i>ANDROID</span><h3 style="margin:6px 0 0">Application mobile</h3></div></div>
+      <p style="font-size:14px;line-height:1.5">Installez <b>Smart Tribu Projets</b> sur votre téléphone <b>Android</b> : ouverture rapide, plans et documents, paiement Orange Money.</p>
+      <a class="bt large shine" style="margin-top:14px;text-decoration:none" href="SmartTribuProjets.apk" download="SmartTribuProjets.apk" onclick="LS.set('st_apk_plustard', Date.now() + 30*864e5);setTimeout(fermer, 400)">${I.dl} Télécharger la version Android</a>
+      <p class="dim" style="margin-top:10px">Après le téléchargement, ouvrez le fichier et autorisez l’installation si le téléphone le demande. Sur iPhone ou ordinateur, continuez simplement ici.</p>
+      <div class="actions"><button class="bt ghost" onclick="LS.set('st_apk_plustard', Date.now() + 7*864e5);fermer()">Plus tard</button></div></div>`;
+    m.classList.add('on');
+  }, QS.has('sansintro') ? 300 : 4300);
+}
+
+(async function demarrer(){
+  intro();
+  proposerApk();
+  if (DEMO){ S.role = 'architecte'; S.projets = LS.get('st_demo') || demo(); S.jauges = { stockage: 41e6, telecharge_mois: 236e6, nb_mois: 31 }; render(); return; }
+  render();
+  if (session){
+    try { await charger(); }
+    catch(e){ toast(e.message); if (!session) return; }
+    render();
+  }
+})();
