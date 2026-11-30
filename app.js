@@ -48,28 +48,22 @@ async function payerOM(id){
 /* ---------- Animation d'ouverture ---------- */
 function intro(force){
   if (!force && QS.has('sansintro')) return;
-  // une seule fois par visite (sauf « Rejouer » en démo) ; rien si le téléphone demande moins d'animations
+  // une seule fois par visite (sauf « Rejouer » en démo et vidéo) ; rien si le téléphone demande moins d'animations
   if (!force && (sessionStorage.getItem('st_intro') || matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
   try { sessionStorage.setItem('st_intro', '1'); } catch(e){}
-  let v = '', h = '';
-  for (let x = 20; x <= 380; x += 40) v += `M${x} 0V800`;
-  for (let y = 20; y <= 780; y += 40) h += `M0 ${y}H400`;
-  const plan = `<svg class="plan" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
-    <path class="gr" pathLength="1" d="${v}"/><path class="gr" pathLength="1" d="${h}" style="animation-delay:.1s"/>
-    <path class="mur" pathLength="1" d="M185 540 H80 V260 H320 V540 H215"/>
-    <path class="mur" pathLength="1" d="M80 410 H165 M195 410 H320 M230 260 V350 M230 380 V410"/>
-    <path class="fin" pathLength="1" d="M185 540 V510 A30 30 0 0 1 215 540 M120 255 H170 M120 265 H170 M260 255 H300 M260 265 H300 M325 300 V360 M335 300 V360"/>
-    <path class="fin" pathLength="1" d="M80 228 H320 M80 222 V234 M320 222 V234 M74 260 V540 M68 260 H80 M68 540 H80"/>
-    <text x="200" y="220" text-anchor="middle">12,00</text><text x="60" y="404" text-anchor="middle" transform="rotate(-90 60 400)">14,00</text></svg>`;
-  const cadre = '<svg viewBox="0 0 100 100"><rect pathLength="1" x="2.78" y="2.78" width="94.44" height="94.44" fill="none" stroke="#073640" stroke-width="5.56"/></svg>';
-  document.body.insertAdjacentHTML('beforeend', `<div id="intro">${plan}
-    <div class="tile"><div class="fr">${cadre}<img src="${LOGO}" alt=""></div></div>
-    <div class="nom"><b>Smart Tribu</b><span>PROJETS</span>
-      <svg class="cote" viewBox="0 0 170 12"><line pathLength="1" x1="0" y1="6" x2="170" y2="6"/><line pathLength="1" x1="1" y1="0" x2="1" y2="12"/><line pathLength="1" x1="169" y1="0" x2="169" y2="12"/></svg></div>
-    <div class="passer">Touchez pour passer</div></div>`);
+  const ancien = document.getElementById('intro'); if (ancien) ancien.remove();
+  let g = 7, cq = '';                                   // positions fixes (pseudo-aléatoire à graine) : rendu identique à chaque fois
+  const alea = () => (g = (g * 9301 + 49297) % 233280) / 233280;
+  for (let k = 0; k < 14; k++){ const t = 10 + alea() * 30;
+    cq += `<i class="cq" style="left:${(alea() * 100).toFixed(1)}%;width:${t.toFixed(0)}px;height:${t.toFixed(0)}px;animation-duration:${(3.5 + alea() * 4).toFixed(1)}s;animation-delay:${(alea() * 2.5).toFixed(1)}s"></i>`; }
+  const nom = 'SMART TRIBU'.split('').map((c, k) => `<span class="ch" style="--i:${k}">${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+  document.body.insertAdjacentHTML('beforeend', `<div id="intro">${cq}
+    <div class="ip-wrap"><div class="tile"><div class="fr"><i class="sd t"></i><i class="sd r"></i><i class="sd b"></i><i class="sd l"></i><img class="l1" src="${LOGO}" alt=""><img class="l2" src="${LOGO}" alt=""></div></div><div class="ip-anneau"></div><div class="ip-anneau a2"></div></div>
+    <div class="ip-nom">${nom}</div><div class="ip-sous">PROJETS</div><div class="ip-dev">Votre projet, en toute clarté</div>
+    <div class="ip-barre"><i></i></div><div class="passer">Touchez pour passer</div></div>`);
   const el = $('#intro');
-  const fin = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 480); };
-  el.onclick = fin; if (!QS.has('introfixe')) setTimeout(fin, 2600);   // ?introfixe : pour les captures
+  const fin = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 820); };
+  el.onclick = fin; if (!QS.has('introfixe')) setTimeout(fin, 3900);   // ?introfixe : pour les captures
 }
 
 const FRAME_SVG = '<svg viewBox="0 0 100 100"><rect x="2.78" y="2.78" width="94.44" height="94.44" fill="none" stroke="#073640" stroke-width="5.56"/></svg>';
@@ -278,6 +272,21 @@ async function editerProjet(){
   if (!v || !v.nom) return;
   agir(() => Object.assign(p, v), () => patch('projets', p.id, v), 'Projet enregistré');
 }
+async function supprimerProjet(){
+  const p = P(); if (!p) return;
+  const v = await formulaire('Supprimer le projet', [{ k:'nom', l:`Pour confirmer, tapez le nom du projet : « ${esc(p.nom)} »` }], 'Supprimer définitivement',
+    `Seront supprimés : les ${p.phases.length} phases, les ${p.echeances.length} échéances, les ${p.docs.length} document(s) PDF et les nouvelles. Impossible de revenir en arrière.<br>Le compte du client est conservé (il pourra servir pour un autre projet).`);
+  if (!v) return;
+  if (v.nom.trim().toLowerCase() !== p.nom.trim().toLowerCase()){ toast('Nom différent : projet NON supprimé'); return; }
+  agir(() => { S.projets = S.projets.filter(x => x.id !== p.id); S.sel = null; },
+       async () => {
+         const chemins = p.docs.map(d => d.chemin).filter(Boolean);
+         if (chemins.length) await req('/storage/v1/object/documents', { method:'DELETE', body: { prefixes: chemins } });
+         await req('/rest/v1/documents?projet_id=eq.' + p.id, { method:'DELETE' });
+         await req('/rest/v1/projets?id=eq.' + p.id, { method:'DELETE' });   // phases, échéances et nouvelles suivent (cascade)
+         S.sel = null; LS.del('st_sel');
+       }, '« ' + p.nom + ' » supprimé');
+}
 async function nouveauProjet(){
   const v = await formulaire('Nouveau projet', [
     { k:'nom', l:'Nom du projet', ph:'Villa R+1' },
@@ -422,6 +431,17 @@ function rConnexion(){
     <button class="lien" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, j’ai besoin d’aide pour me connecter à mon espace projet.'))">Écrire sur WhatsApp</button></p>
   </div>`;
 }
+/* Notifications Android : l'APK vérifie toutes les ~15 min les événements du client (jeton secret, sans mot de passe) */
+async function activerNotifs(){
+  if (DEMO || !window.Android || !Android.notifications) return;
+  try {
+    if (S.role !== 'client'){ Android.notifications(''); return; }
+    const moi = await req('/rest/v1/profils?select=jeton_notif&id=eq.' + session.uid);
+    const der = await req('/rest/v1/evenements?select=id&order=id.desc&limit=1');
+    if (moi.length && moi[0].jeton_notif)
+      Android.notifications(JSON.stringify({ url: BASE, cle: C.cle, jeton: moi[0].jeton_notif, dernier: der.length ? der[0].id : 0 }));
+  } catch(e){ console.warn('notifications', e); }
+}
 async function seConnecter(){
   const id = $('#c-id').value.trim(), mdp = $('#c-mdp').value;
   if (!id || !mdp){ $('#c-err').textContent = 'Renseignez l’identifiant et le mot de passe.'; return; }
@@ -429,12 +449,13 @@ async function seConnecter(){
     attente(true); $('#c-err').textContent = '';
     garderSession(await req('/auth/v1/token?grant_type=password', { method:'POST', auth:false, body: { email: versEmail(id), password: mdp } }));
     LS.set('st_ident', id);
-    await charger(); render();
+    await charger(); render(); activerNotifs();
   } catch(e){ $('#c-err').textContent = e.message; }
   finally { attente(false); }
 }
 function deconnexion(silence){
   if (!DEMO && session && !silence) fetch(BASE + '/auth/v1/logout', { method:'POST', headers: { apikey: C.cle, Authorization: 'Bearer ' + session.access_token } }).catch(() => {});
+  if (window.Android && Android.notifications) try { Android.notifications(''); } catch(e){}
   session = null; LS.del('st_session'); S = { role: null, moi: null, projets: [], sel: null, pret: false };
   if (DEMO){ S.role = 'architecte'; S.projets = demo(); }
   render();
@@ -528,6 +549,7 @@ function rArchi(){
       ${p.actus.map(n => `<div class="actu" style="margin-top:12px;display:flex;gap:6px"><div style="flex:1"><div class="dim">${D(n.d)}</div>${esc(n.t).replace(/\n/g, '<br>')}</div><button class="mini" title="Supprimer" onclick="supprimerActu('${n.id}')">${I.del}</button></div>`).join('')}
     </div>
   </div></div>
+  <div class="card danger"><h3>Zone sensible</h3><div class="ligne"><div class="grow"><div class="titre">Supprimer ce projet</div><div class="dim">Phases, échéances, PDF et nouvelles seront effacés. Le compte du client est conservé.</div></div><button class="bt petit supp" onclick="supprimerProjet()">${I.del} Supprimer</button></div></div>
   </main></div>`;
 }
 /* Jauges de l'offre gratuite Supabase : 1 Go de PDF stockés (total), 5 Go de téléchargements par mois */
@@ -587,7 +609,7 @@ function proposerApk(){
       <p class="dim" style="margin-top:10px">Après le téléchargement, ouvrez le fichier et autorisez l’installation si le téléphone le demande. Sur iPhone ou ordinateur, continuez simplement ici.</p>
       <div class="actions"><button class="bt ghost" onclick="LS.set('st_apk_plustard', Date.now() + 7*864e5);fermer()">Plus tard</button></div></div>`;
     m.classList.add('on');
-  }, document.getElementById('intro') ? 3200 : 400);
+  }, document.getElementById('intro') ? 4900 : 400);
 }
 
 (async function demarrer(){
@@ -598,6 +620,6 @@ function proposerApk(){
   if (session){
     try { await charger(); }
     catch(e){ toast(e.message); if (!session) return; }
-    render();
+    render(); activerNotifs();
   }
 })();

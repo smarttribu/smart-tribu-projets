@@ -152,29 +152,43 @@ input[type=range]{width:130px;accent-color:#ffffc3}
 .charge i{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,195,.2);border-top-color:var(--cream);animation:spin2 .8s linear infinite}
 @keyframes spin2{to{transform:rotate(360deg)}}
 
-/* ---------- Animation d'ouverture (v2 optimisée : 2,6 s, 2 tracés de grille, opacité/transform seulement) ---------- */
-#intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(120% 80% at 50% 42%,#0e5363 0%,#073640 45%,#041e24 100%);transition:opacity .45s ease;contain:strict}
-#intro.out{opacity:0;pointer-events:none}
-#intro .plan{position:absolute;inset:0;width:100%;height:100%}
-#intro .plan .gr{stroke:rgba(255,255,195,.09);stroke-width:1;fill:none;stroke-dasharray:1;stroke-dashoffset:1;animation:trace .6s ease-out forwards}
-#intro .plan .mur{stroke:#ffffc3;stroke-width:3.2;fill:none;stroke-linecap:square;stroke-dasharray:1;stroke-dashoffset:1;animation:trace .8s cubic-bezier(.6,0,.3,1) .15s forwards,estompe .5s ease 1.3s forwards}
-#intro .plan .fin{stroke:#ffffc3;stroke-width:1.2;fill:none;stroke-dasharray:1;stroke-dashoffset:1;animation:trace .5s ease .55s forwards,estompe .5s ease 1.3s forwards}
-#intro .plan text{fill:#ffffc3;font:600 9px Inter,"Segoe UI",sans-serif;letter-spacing:.08em;opacity:0;animation:apparait .3s ease .8s forwards,estompe .5s ease 1.3s forwards}
-@keyframes trace{to{stroke-dashoffset:0}}
-@keyframes estompe{to{opacity:.16}}
-@keyframes apparait{to{opacity:.8}}
-#intro .tile{width:150px;height:150px;position:relative;z-index:2;opacity:0;transform:scale(.6) translateY(30px);will-change:transform,opacity;animation:pose .6s cubic-bezier(.2,1.4,.4,1) .75s forwards;box-shadow:0 30px 70px -20px rgba(0,0,0,.7),0 0 0 10px rgba(255,255,195,.06)}
-@keyframes pose{to{opacity:1;transform:none}}
-#intro .tile rect{stroke-dasharray:1;stroke-dashoffset:1;animation:trace .5s cubic-bezier(.6,0,.3,1) 1s forwards}
-#intro .tile img{clip-path:inset(100% 0 0 0);animation:devoile .45s cubic-bezier(.2,.8,.2,1) 1.3s forwards}
-@keyframes devoile{to{clip-path:inset(0 0 0 0)}}
-#intro .nom{position:relative;z-index:2;margin-top:26px;text-align:center}
-#intro .nom b{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;color:#f5f5ef;opacity:0;transform:translateY(12px);animation:monte .45s cubic-bezier(.2,.8,.2,1) 1.5s forwards}
-#intro .nom span{display:block;font-size:12px;font-weight:700;letter-spacing:.55em;margin-top:8px;padding-left:.55em;color:#ffffc3;opacity:0;animation:monte .45s ease 1.65s forwards}
-#intro .cote{display:block;margin:12px auto 0;width:170px;height:12px;overflow:visible}
-#intro .cote line{stroke:#ffffc3;stroke-width:1.2;stroke-dasharray:1;stroke-dashoffset:1;animation:trace .45s ease 1.75s forwards}
-#intro .passer{position:absolute;bottom:28px;left:0;right:0;text-align:center;font-size:11px;color:rgba(255,255,195,.45);letter-spacing:.08em;opacity:0;animation:apparait .4s ease 1s forwards}
-@keyframes monte{to{opacity:1;transform:none}}
+/* ---------- Animation d'ouverture v3 (famille Smart Tribu Finance : tuile, cadre tracé, lettres, anneaux, iris) ---------- */
+#intro{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(120% 80% at 50% 42%,#0e5363 0%,#073640 45%,#041e24 100%)}
+#intro.out{animation:iris .8s cubic-bezier(.7,0,.3,1) forwards;pointer-events:none}
+@keyframes iris{from{clip-path:circle(150% at 50% 42%)}to{clip-path:circle(0% at 50% 42%)}}
+#intro .cq{position:absolute;bottom:-60px;border:1.5px solid rgba(255,255,195,.22);border-radius:18%;background:linear-gradient(135deg,rgba(255,255,195,.10),transparent 70%);opacity:0;will-change:transform,opacity;animation:cqMonte linear infinite}
+@keyframes cqMonte{0%{transform:translateY(0) rotate(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-115vh) rotate(160deg) scale(1.05);opacity:0}}
+#intro .ip-wrap{position:relative;width:170px;height:170px}
+#intro .tile{width:170px;height:170px;overflow:hidden;opacity:0;transform:scale(.3) rotate(-14deg);will-change:transform,opacity;animation:ipTuile .9s cubic-bezier(.2,1.5,.4,1) .15s forwards}
+@keyframes ipTuile{to{opacity:1;transform:none}}
+#intro .sd{position:absolute;display:block;background:#073640}
+#intro .sd.t{left:0;top:0;width:100%;height:5.56%;transform-origin:0 50%;transform:scaleX(0);animation:ipSx .3s cubic-bezier(.7,0,.3,1) .6s forwards}
+#intro .sd.r{right:0;top:0;width:5.56%;height:100%;transform-origin:50% 0;transform:scaleY(0);animation:ipSy .3s cubic-bezier(.7,0,.3,1) .86s forwards}
+#intro .sd.b{left:0;bottom:0;width:100%;height:5.56%;transform-origin:100% 50%;transform:scaleX(0);animation:ipSx .3s cubic-bezier(.7,0,.3,1) 1.12s forwards}
+#intro .sd.l{left:0;top:0;width:5.56%;height:100%;transform-origin:50% 100%;transform:scaleY(0);animation:ipSy .3s cubic-bezier(.7,0,.3,1) 1.38s forwards}
+@keyframes ipSx{to{transform:scaleX(1)}}
+@keyframes ipSy{to{transform:scaleY(1)}}
+#intro .l1,#intro .l2{opacity:0}
+#intro .l1{clip-path:inset(0 0 50% 0);animation:ipLettres .6s cubic-bezier(.2,1.2,.3,1) 1.62s forwards}
+#intro .l2{clip-path:inset(50% 0 0 0);animation:ipLettres .6s cubic-bezier(.2,1.2,.3,1) 1.8s forwards}
+@keyframes ipLettres{from{opacity:0;transform:translateY(18px) scale(.85);filter:blur(5px)}to{opacity:1;transform:none;filter:none}}
+#intro .tile::after{content:"";position:absolute;inset:-30%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.8) 50%,transparent 60%);transform:translateX(-120%);animation:ipReflet .9s ease 2.3s forwards}
+@keyframes ipReflet{to{transform:translateX(120%)}}
+#intro .ip-anneau{position:absolute;inset:0;border-radius:22%;border:2px solid rgba(255,255,195,.6);opacity:0;animation:ipAnneau 1.2s ease-out 2.35s}
+#intro .ip-anneau.a2{animation-delay:2.6s}
+@keyframes ipAnneau{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
+#intro .ip-nom{margin-top:38px;font-size:17px;font-weight:800;letter-spacing:.42em;padding-left:.42em;color:#ffffc3;white-space:nowrap}
+#intro .ip-nom .ch{display:inline-block;opacity:0;transform:translateY(22px) rotate(12deg);animation:ipCar .55s cubic-bezier(.2,1.5,.4,1) forwards;animation-delay:calc(2.35s + var(--i) * 50ms)}
+@keyframes ipCar{to{opacity:1;transform:none}}
+#intro .ip-sous{margin-top:10px;font-size:11.5px;font-weight:700;letter-spacing:.9em;padding-left:.9em;color:rgba(255,255,195,.65);opacity:0;animation:ipSous .9s cubic-bezier(.2,.8,.2,1) 2.95s forwards}
+@keyframes ipSous{to{opacity:1;letter-spacing:.5em;padding-left:.5em}}
+#intro .ip-dev{margin-top:22px;font-size:13px;color:rgba(255,255,195,.55);opacity:0;transform:translateY(10px);animation:ipDev .7s ease 3.2s forwards}
+@keyframes ipDev{to{opacity:1;transform:none}}
+#intro .ip-barre{position:absolute;bottom:70px;width:130px;height:3px;border-radius:3px;background:rgba(255,255,195,.12);overflow:hidden}
+#intro .ip-barre i{display:block;height:100%;background:#ffffc3;box-shadow:0 0 10px #ffffc3;transform:scaleX(0);transform-origin:left;animation:ipBarre 3.3s cubic-bezier(.5,0,.3,1) .3s forwards}
+@keyframes ipBarre{to{transform:scaleX(1)}}
+#intro .passer{position:absolute;bottom:34px;font-size:11px;color:rgba(255,255,195,.35);letter-spacing:.08em;opacity:0;animation:ipVoir .5s 1.2s forwards}
+@keyframes ipVoir{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){#intro{display:none}}
 
 /* Bouton Orange Money */
@@ -188,3 +202,7 @@ input[type=range]{width:130px;accent-color:#ffffc3}
 .jauge .jt{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#cfdada;margin-bottom:6px}
 .jauge .jt b{font-weight:700;color:var(--text)}
 .jauge .stack{height:6px}
+
+/* Zone sensible (suppression de projet) */
+.card.danger{border-color:rgba(251,113,133,.25);margin-top:4px}
+.bt.supp{background:rgba(244,63,94,.16);color:#fda4af;border:1px solid rgba(244,63,94,.4);box-shadow:none}
