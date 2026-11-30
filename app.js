@@ -46,12 +46,16 @@ async function payerOM(id){
 }
 
 /* ---------- Animation d'ouverture ---------- */
-function intro(){
-  if (QS.has('sansintro')) return;
-  const gr = []; let k = 0;
-  for (let x = 20; x <= 380; x += 40) gr.push(`<line class="gr" pathLength="1" x1="${x}" y1="0" x2="${x}" y2="800" style="animation-delay:${(k++ * .03).toFixed(2)}s"/>`);
-  for (let y = 20; y <= 780; y += 40) gr.push(`<line class="gr" pathLength="1" x1="0" y1="${y}" x2="400" y2="${y}" style="animation-delay:${(k++ * .02).toFixed(2)}s"/>`);
-  const plan = `<svg class="plan" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">${gr.join('')}
+function intro(force){
+  if (!force && QS.has('sansintro')) return;
+  // une seule fois par visite (sauf « Rejouer » en démo) ; rien si le téléphone demande moins d'animations
+  if (!force && (sessionStorage.getItem('st_intro') || matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  try { sessionStorage.setItem('st_intro', '1'); } catch(e){}
+  let v = '', h = '';
+  for (let x = 20; x <= 380; x += 40) v += `M${x} 0V800`;
+  for (let y = 20; y <= 780; y += 40) h += `M0 ${y}H400`;
+  const plan = `<svg class="plan" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
+    <path class="gr" pathLength="1" d="${v}"/><path class="gr" pathLength="1" d="${h}" style="animation-delay:.1s"/>
     <path class="mur" pathLength="1" d="M185 540 H80 V260 H320 V540 H215"/>
     <path class="mur" pathLength="1" d="M80 410 H165 M195 410 H320 M230 260 V350 M230 380 V410"/>
     <path class="fin" pathLength="1" d="M185 540 V510 A30 30 0 0 1 215 540 M120 255 H170 M120 265 H170 M260 255 H300 M260 265 H300 M325 300 V360 M335 300 V360"/>
@@ -61,10 +65,11 @@ function intro(){
   document.body.insertAdjacentHTML('beforeend', `<div id="intro">${plan}
     <div class="tile"><div class="fr">${cadre}<img src="${LOGO}" alt=""></div></div>
     <div class="nom"><b>Smart Tribu</b><span>PROJETS</span>
-      <svg class="cote" viewBox="0 0 170 12"><line pathLength="1" x1="0" y1="6" x2="170" y2="6"/><line pathLength="1" x1="1" y1="0" x2="1" y2="12"/><line pathLength="1" x1="169" y1="0" x2="169" y2="12"/></svg></div></div>`);
+      <svg class="cote" viewBox="0 0 170 12"><line pathLength="1" x1="0" y1="6" x2="170" y2="6"/><line pathLength="1" x1="1" y1="0" x2="1" y2="12"/><line pathLength="1" x1="169" y1="0" x2="169" y2="12"/></svg></div>
+    <div class="passer">Touchez pour passer</div></div>`);
   const el = $('#intro');
-  const fin = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 650); };
-  el.onclick = fin; if (!QS.has('introfixe')) setTimeout(fin, 3700);   // ?introfixe : pour les captures
+  const fin = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 480); };
+  el.onclick = fin; if (!QS.has('introfixe')) setTimeout(fin, 2600);   // ?introfixe : pour les captures
 }
 
 const FRAME_SVG = '<svg viewBox="0 0 100 100"><rect x="2.78" y="2.78" width="94.44" height="94.44" fill="none" stroke="#073640" stroke-width="5.56"/></svg>';
@@ -562,7 +567,7 @@ function demo(){
 /* ---------- rendu ---------- */
 function render(){
   const app = $('#app');
-  $('#demo').innerHTML = DEMO ? `<div class="demo"><b>DÉMO</b> Voir comme : <button class="${vueDemo === 'archi' ? 'on' : ''}" onclick="vue('archi')">Architecte</button><button class="${vueDemo === 'client' ? 'on' : ''}" onclick="vue('client')">Client</button><button onclick="LS.del('st_demo');S.projets=demo();render()">Réinitialiser</button><button onclick="intro()">Rejouer l’animation</button></div>` : '';
+  $('#demo').innerHTML = DEMO ? `<div class="demo"><b>DÉMO</b> Voir comme : <button class="${vueDemo === 'archi' ? 'on' : ''}" onclick="vue('archi')">Architecte</button><button class="${vueDemo === 'client' ? 'on' : ''}" onclick="vue('client')">Client</button><button onclick="LS.del('st_demo');S.projets=demo();render()">Réinitialiser</button><button onclick="intro(true)">Rejouer l’animation</button></div>` : '';
   if (DEMO){ app.innerHTML = vueDemo === 'client' ? rClient() : rArchi(); return; }
   if (!session) app.innerHTML = rConnexion();
   else if (!S.pret) app.innerHTML = '<div class="vide" style="padding-top:40vh">Chargement…</div>';
@@ -582,7 +587,7 @@ function proposerApk(){
       <p class="dim" style="margin-top:10px">Après le téléchargement, ouvrez le fichier et autorisez l’installation si le téléphone le demande. Sur iPhone ou ordinateur, continuez simplement ici.</p>
       <div class="actions"><button class="bt ghost" onclick="LS.set('st_apk_plustard', Date.now() + 7*864e5);fermer()">Plus tard</button></div></div>`;
     m.classList.add('on');
-  }, QS.has('sansintro') ? 300 : 4300);
+  }, document.getElementById('intro') ? 3200 : 400);
 }
 
 (async function demarrer(){
