@@ -9,9 +9,50 @@ const estMobile = () => window.innerWidth < 760;
 let M = { page: 'projets', projet: null, onglet: 'apercu', filtreProjets: 'cours', filtreDocs: 'tous' };
 const LOGO_WA = '<img src="logo_whatsapp.png" alt="WhatsApp" class="am-wa">';
 
-function amAller(page){ M.page = page; M.projet = null; if (page === 'activite') return ouvrirActiviteMobile(); render(); window.scrollTo(0, 0); }
-function amProjet(id, onglet){ S.sel = id; LS.set('st_sel', id); M.page = 'projet'; M.projet = id; M.onglet = onglet || 'apercu'; render(); window.scrollTo(0, 0); }
-function amOnglet(o){ M.onglet = o; render(); window.scrollTo(0, 0); }
+function amAller(page){ M.page = page; M.projet = null; navPousser(); if (page === 'activite') return ouvrirActiviteMobile(); render(); window.scrollTo(0, 0); }
+function amProjet(id, onglet){ S.sel = id; LS.set('st_sel', id); M.page = 'projet'; M.projet = id; M.onglet = onglet || 'apercu'; navPousser(); render(); window.scrollTo(0, 0); }
+function amOnglet(o, sens){ if (o === M.onglet) return; M.onglet = o; navPousser(true); render(); window.scrollTo(0, 0);
+  if (sens){ const c = document.querySelector('.am'); if (c){ c.classList.remove('glisse-g', 'glisse-d'); void c.offsetWidth; c.classList.add(sens > 0 ? 'glisse-g' : 'glisse-d'); } } }
+
+/* ---------- Gestes : le « retour » du téléphone (geste depuis le bord ou bouton) revient à l'écran précédent ----------
+   Chaque écran est noté dans l'historique : le retour du navigateur ou d'Android y revient au lieu de quitter l'appli.
+   Les onglets d'un même projet remplacent l'entrée (le retour ramène à la liste des projets). */
+let navRestaure = false;
+const navEtat = () => ({ st: 1, page: M.page, projet: M.projet, onglet: M.onglet });
+function navPousser(remplacer){
+  if (navRestaure) return;
+  try { const n = (history.state && history.state.n) || 0;
+    if (remplacer && history.state && history.state.st) history.replaceState(Object.assign(navEtat(), { n }), '');
+    else history.pushState(Object.assign(navEtat(), { n: n + 1 }), ''); } catch(e){}
+}
+window.addEventListener('popstate', ev => {
+  if ($('#modal').classList.contains('on')){ fermer(); try { history.pushState(Object.assign(navEtat(), { n: ((ev.state && ev.state.n) || 0) + 1 }), ''); } catch(e){} return; }
+  const s = ev.state; if (!s || !s.st || S.role !== 'architecte') return;
+  navRestaure = true; M.page = s.page; M.projet = s.projet; M.onglet = s.onglet || 'apercu'; if (s.projet) S.sel = s.projet;
+  render(); window.scrollTo(0, 0); navRestaure = false;
+});
+try { if (!history.state) history.replaceState(Object.assign(navEtat(), { n: 0 }), ''); } catch(e){}
+// Android (MainActivity.onBackPressed) : 1 = géré dans l'appli, 0 = quitter
+window.retourAndroid = function(){
+  if ($('#modal').classList.contains('on')){ fermer(); return 1; }
+  if (history.state && history.state.n > 0){ history.back(); return 1; }
+  if (S.role === 'architecte' && estMobile() && M.page !== 'projets'){ M.page = 'projets'; M.projet = null; render(); return 1; }
+  return 0;
+};
+// glisser à gauche / à droite dans un projet = onglet suivant / précédent
+const GESTE = { x: 0, y: 0, t: 0, ok: false };
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0]; GESTE.ok = e.touches.length === 1 && M.page === 'projet' && estMobile() && S.role === 'architecte' && !$('#modal').classList.contains('on')
+    && !e.target.closest('input,textarea,select,.am-tri,.stack,.nav') && t.clientX > 24 && t.clientX < innerWidth - 24;   // les bords restent au geste « retour » du téléphone
+  GESTE.x = t.clientX; GESTE.y = t.clientY; GESTE.t = Date.now();
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!GESTE.ok || (typeof TRI !== 'undefined' && TRI.actif)) return;
+  const t = e.changedTouches[0], dx = t.clientX - GESTE.x, dy = t.clientY - GESTE.y;
+  if (Math.abs(dx) < 70 || Math.abs(dy) > 50 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - GESTE.t > 700) return;
+  const i = ORDRE_ONG.indexOf(M.onglet), j = i + (dx < 0 ? 1 : -1);
+  if (j >= 0 && j < ORDRE_ONG.length) amOnglet(ORDRE_ONG[j], dx < 0 ? 1 : -1);
+}, { passive: true });
 function ouvrirActiviteMobile(){
   M.page = 'activite'; M.projet = null; S.filtreAct = S.filtreAct || { type: '', client: '' };
   const max = (S.activites || []).reduce((m, a) => Math.max(m, a.id), 0); if (max) LS.set('st_act_vue', max);
@@ -45,6 +86,7 @@ function amProjets(){
   return `<div class="am">
     <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc((S.moi && S.moi.nom) || 'Architecte').split(' ')[0]}</b></div><button class="ib" title="Compte" onclick="amCompte()">⚙️</button></div>
     <div class="card hero"><div class="k">Reste à encaisser · ${S.projets.length} projet(s)</div><div class="gros num" style="margin:6px 0 2px">${F(gT - gP)}</div><div class="muted">Encaissé : ${F(gP)}</div></div>
+    ${jaugeR2()}
     <div class="filtres-act">${puce('cours', `En cours (${nbC})`)}${puce('fini', 'Terminés')}${puce('tous', 'Tous')}</div>
     ${liste.map(p => { const pr = prochaine(p), a = derniereAct(p);
       return `<button class="card am-pj" onclick="amProjet('${p.id}')"><div class="am-ln"><b>${esc(p.nom)}</b>${pr ? '<span class="chip du">À payer</span>' : '<span class="chip ok">À jour</span>'}</div>
@@ -54,8 +96,17 @@ function amProjets(){
 }
 
 /* ---------- ② à ⑦ un projet ---------- */
+const sv = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICO_ONG = {
+  apercu: sv('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'),
+  paiements: sv('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/>'),
+  documents: sv('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>'),
+  etapes: sv('<path d="M4 19h4v-4h4v-4h4V7h4"/>'),
+  messages: sv('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>'),
+  client: sv('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>') };
+const ORDRE_ONG = ['apercu', 'paiements', 'documents', 'etapes', 'messages', 'client'];
 function amEnteteProjet(p){
-  const o = (k, t, n) => `<button class="onglet ${M.onglet === k ? 'on' : ''}" onclick="amOnglet('${k}')">${t}${n ? `<span class="n">${n}</span>` : ''}</button>`;
+  const o = (k, t, n) => `<button class="onglet ${M.onglet === k ? 'on' : ''}" onclick="amOnglet('${k}')">${ICO_ONG[k]}<span>${t}</span>${n ? `<span class="n">${n}</span>` : ''}</button>`;
   const nbAPayer = p.echeances.filter(e => !e.paye && e.date && e.date <= new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10)).length || (prochaine(p) ? 1 : 0);
   return `<div class="am-retour"><button class="ib" onclick="amAller('projets')">‹</button><div><b>${esc(p.nom)}</b><span>${esc(p.client.nom)}${p.lieu ? ' · ' + esc(p.lieu) : ''}</span></div></div>
     <div class="am-onglets">${o('apercu', 'Aperçu')}${o('paiements', 'Paiements', nbAPayer)}${o('documents', 'Documents')}${o('etapes', 'Étapes')}${o('messages', 'Messages')}${o('client', 'Client')}</div>`;
@@ -67,6 +118,7 @@ function amApercu(p){
       <label><span>📄</span>Déposer un PDF<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
       <button onclick="ouvrirLien(waLien('${p.client.tel}','Bonjour, du nouveau sur votre projet ${esc(p.nom).replace(/&#39;/g, '’')} : connectez-vous à votre espace Smart Tribu.'))">${LOGO_WA}WhatsApp au client</button></div>
     ${pr ? `<div class="card"><h3>Prochaine échéance <small>${pr.date ? D(pr.date) : ''}</small></h3><div class="ligne"><div class="grow"><div class="titre">${esc(pr.lib)}</div><div class="dim">${n ? 'débloquera ' + n + ' document(s)' : 'aucun document lié'}</div></div><span class="montant" style="font-weight:700">${F(pr.montant)}</span></div></div>` : '<div class="card"><h3>Paiements</h3><p class="dim">Toutes les échéances sont payées.</p></div>'}
+    ${jaugeProjet(p)}
     ${rActiviteProjet(p)}`;
 }
 const STATUT_OK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -113,6 +165,7 @@ function amDocuments(p){
   const n = k => dern.filter(d => etatDoc(d) === k).length, nAt = n('attente'), nMo = n('modifs') + n('refuse'), nOk = n('approuve');
   const ordre = d => ({ attente: 0, modifs: 1, refuse: 1 })[etatDoc(d)] ?? 2;
   return `<label class="bt large shine" style="margin-bottom:10px;cursor:pointer">＋ Déposer un PDF ou une nouvelle version<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
+    ${jaugeProjet(p)}
     ${nAt + nMo + nOk ? `<div class="compteurs"><div><b style="color:#fde68a">${nAt}</b><span>en attente</span></div><div><b style="color:#fda4af">${nMo}</b><span>à reprendre</span></div><div><b style="color:#99f6e4">${nOk}</b><span>approuvé${nOk > 1 ? 's' : ''}</span></div></div>` : ''}
     <div class="filtres-act">${puce('tous', `Tous (${dern.length})`)}${puce('visibles', `Visibles (${vis.length})`)}${puce('verrouilles', `Verrouillés (${ver.length})`)}</div>
     <div class="card">${[...liste].sort((x, y) => ordre(x) - ordre(y)).map(d => { const ok = libre(p, d), e = ech(p, d.e), et = etatDoc(d);
@@ -247,6 +300,7 @@ function rArchiBureau(){
     <div class="mq">${tuile(42)}<div style="flex:1"><b>Smart Tribu</b><span>Espace architecte</span></div><button class="mini" title="Compte" onclick="amCompte()">⚙️</button></div>
     ${(() => { const gT = S.projets.reduce((a, x) => a + tot(x), 0), gP = S.projets.reduce((a, x) => a + paye(x), 0);
       return `<button class="side-total" title="Voir les encaissements" onclick="amAller('encaissements')"><span class="k">Reste à encaisser · ${S.projets.length} projet(s)</span><b class="num">${F(gT - gP)}</b><span class="muted">Encaissé : ${F(gP)}</span>${gT ? `<span class="side-barre"><i style="width:${Math.round(gP / gT * 100)}%"></i></span>` : ''}</button>`; })()}
+    ${jaugeR2().replace('card am-quota am-r2', 'am-quota am-r2 side-r2')}
     ${it('projets', '🏠', 'Projets')}${it('activite', '🔔', 'Activité des clients', n && M.page !== 'activite' ? `<span class="pas">${n}</span>` : '')}${it('encaissements', '💰', 'Encaissements')}${it('clients', '👤', 'Clients')}
     <div class="sep"></div><div class="sous">PROJETS EN COURS</div>${enCours.map(pj).join('') || '<p class="dim" style="padding:0 12px">Aucun</p>'}
     ${finis.length ? `<div class="sous" style="margin-top:10px">TERMINÉS</div>${finis.map(pj).join('')}` : ''}
@@ -274,6 +328,7 @@ function bureauProjet(p){
   return entete + `
     <div class="kpis"><div class="kpi"><span class="muted">Honoraires</span><b class="num">${F(T)}</b></div><div class="kpi"><span class="muted">Encaissé</span><b class="num" style="color:var(--rev)">${F(Pa)}</b></div>
       <div class="kpi"><span class="muted">Reste dû</span><b class="num" style="color:var(--epa)">${F(T - Pa)}</b></div><div class="kpi"><span class="muted">Avancement</span><b class="num" style="color:var(--cream)">${av(p)} %</b></div></div>
+    ${jaugeProjet(p)}
     <div class="deux-b"><div>
       <div class="card"><h3>Actions rapides</h3><div class="am-actions bureau-actions">
         <button onclick="${pr ? `amChoisirMode('${pr.id}')` : `amOnglet('paiements')`}"><span>✅</span>Marquer payé</button>

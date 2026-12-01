@@ -372,3 +372,28 @@ label.interr b{display:block;font-size:13px;color:var(--text)}label.interr .dim{
 .sw-in:after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .2s}
 .sw-in:checked{background:#14b8a6}.sw-in:checked:after{left:20px}
 #modal .avis h3{justify-content:flex-start;gap:6px;align-items:center}
+
+/* Bouton « Envoyer par WhatsApp » : même style que « Prévenir sur WhatsApp » (fond sombre, liseré vert, vrai logo) */
+.bt.bt-wa{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid rgba(37,211,102,.45);color:#e3ebea;box-shadow:none;font-weight:700}
+.bt.bt-wa:hover{border-color:rgba(37,211,102,.75);background:rgba(37,211,102,.08)}
+.bt.bt-wa .am-wa{width:20px;height:20px;vertical-align:0}
+
+/* Onglets d'un projet (téléphone) : grille 3 x 2, tous visibles, icône + libellé */
+.am-onglets{display:grid!important;grid-template-columns:repeat(3,1fr);gap:7px;overflow:visible!important;margin:0 0 14px!important;padding:0!important}
+.am-onglets .onglet{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px!important;border-radius:14px!important;font-size:12.5px!important;min-width:0}
+.am-onglets .onglet span:not(.n){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.am-onglets .onglet svg{flex:none;opacity:.85}
+.am-onglets .onglet.on{box-shadow:0 8px 20px -10px rgba(255,255,195,.6)}
+.am-onglets .n{position:absolute;top:-6px;right:-4px;margin:0!important;box-shadow:0 0 0 2px var(--bg)}
+/* glisser entre onglets */
+@keyframes glisseG{from{opacity:.35;transform:translateX(26px)}to{opacity:1;transform:none}}
+@keyframes glisseD{from{opacity:.35;transform:translateX(-26px)}to{opacity:1;transform:none}}
+.am.glisse-g>*:not(.am-retour):not(.am-onglets){animation:glisseG .22s ease-out}
+.am.glisse-d>*:not(.am-retour):not(.am-onglets){animation:glisseD .22s ease-out}
+/* Quotas de stockage */
+.am-quota{padding:13px 14px}
+.am-quota .jauge{margin:0}
+.am-quota .lien{margin-top:8px;font-size:12.5px}
+.am-r2{cursor:pointer}
+.bureau .side-r2{margin:0 0 10px;padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
+.bureau .side-r2 .jt{font-size:11.5px}

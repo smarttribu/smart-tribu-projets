@@ -1,19 +1,20 @@
 {
-    "nom":  "1.10",
-    "code":  14,
+    "nom":  "1.10.1",
+    "code":  15,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-01",
     "nouveautes_architecte":  [
-                                  "Validation des plans par le client, version par version",
-                                  "Suivi des versions et relance sur WhatsApp",
-                                  "PDF rangés sur Cloudflare R2 : 10 Go et téléchargements illimités"
+                                  "Les 6 onglets d’un projet visibles d’un coup",
+                                  "Geste retour du téléphone et glisser entre onglets",
+                                  "Quota de 100 Mo par projet, ajustable, et jauge des 10 Go",
+                                  "Message d’accès avec le lien et l’aperçu Smart Tribu"
                               ],
     "nouveautes_client":  [
-                              "Donnez votre avis sur les plans : approuver ou demander des modifications",
-                              "Historique des versions de chaque plan"
+                              "Lien de connexion avec aperçu dans le message d’accès",
+                              "Petites améliorations d’affichage"
                           ],
     "nouveautes":  [
-                       "Donnez votre avis sur les plans : approuver ou demander des modifications",
-                       "Historique des versions de chaque plan"
+                       "Lien de connexion avec aperçu dans le message d’accès",
+                       "Petites améliorations d’affichage"
                    ]
 }

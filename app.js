@@ -41,7 +41,7 @@ async function payerOM(id){
   else location.href = 'tel:' + code.replace(/#/g, '%23');
   setTimeout(() => fenetre('Après le paiement',
     `<p style="font-size:14px;line-height:1.5">Une fois le paiement fait, prévenez l’architecte avec la référence du SMS Orange Money. Il validera le paiement et vos documents seront débloqués.</p>`,
-    [{ t:'Plus tard', c:'ghost' }, { t: I.wa + ' Prévenir l’architecte', c:'rev', f: () => ouvrirLien(waLien(C.whatsappArchitecte || '',
+    [{ t:'Plus tard', c:'ghost' }, { t: (typeof LOGO_WA !== 'undefined' ? LOGO_WA : I.wa) + ' Prévenir l’architecte', c:'bt-wa', f: () => ouvrirLien(waLien(C.whatsappArchitecte || '',
       `Bonjour, je viens de payer « ${e.lib} » (${F(e.montant)}) par Orange Money pour le projet ${p.nom}. Référence : `)) }]), 1500);
 }
 
@@ -136,14 +136,14 @@ async function rafraichir(){
 }
 const versEmail = ident => ident.includes('@') ? ident.trim().toLowerCase() : (C.modeleEmailClient || 'client{tel}@smarttribu.app').replace('{tel}', chiffres(ident));
 
-const SELECT = 'id,nom,lieu,programme,client_id,cree_le,client:profils(id,nom,telephone),' +
+const SELECT = 'id,nom,lieu,programme,client_id,cree_le,quota_mo,client:profils(id,nom,telephone),' +
   'phases(id,ordre,nom,avancement),echeances(id,ordre,libelle,montant,date_prevue,paye_le,mode),' +
   'documents(id,titre,echeance_id,chemin,taille,cree_le,serie,version,a_valider,changements,validations(decision,commentaire,cree_le)),actualites(id,texte,cree_le)';
 const ORDRE = '&order=cree_le.desc&phases.order=ordre&echeances.order=ordre&documents.order=cree_le&actualites.order=cree_le.desc';
 
 function versModele(r){
   const cl = r.client || {};
-  return { id: r.id, nom: r.nom, lieu: r.lieu || '', programme: r.programme || '',
+  return { id: r.id, nom: r.nom, lieu: r.lieu || '', programme: r.programme || '', quota: +r.quota_mo || 100,
     client: { id: r.client_id, nom: cl.nom || '', tel: cl.telephone || '' },
     phases: (r.phases || []).map(f => ({ id: f.id, n: f.nom, av: f.avancement, ordre: f.ordre })),
     echeances: (r.echeances || []).map(e => ({ id: e.id, lib: e.libelle, montant: +e.montant, date: e.date_prevue || '', paye: e.paye_le, mode: e.mode || '', ordre: e.ordre })),
@@ -256,6 +256,13 @@ async function deposer(inp, serieImposee){
   if (!fichiers.length) return;
   const trop = fichiers.find(f => f.size > 50 * 1048576);
   if (trop){ toast('« ' + trop.name + ' » dépasse 50 Mo : compressez-le.'); return; }
+  const besoin = octetsProjet(p) + fichiers.reduce((s, f) => s + f.size, 0);
+  if (besoin > quotaMo(p) * MO){
+    const q = Math.ceil(besoin / MO / 50) * 50;              // arrondi aux 50 Mo supérieurs
+    if (q > R2_GO * 1024 - alloueMo(p)){ toast('Plus assez de place dans les ' + R2_GO + ' Go : libérez de l’espace.'); return; }
+    if (!await confirmer(`Ces PDF dépassent le quota du projet (${volume(octetsProjet(p))} utilisés sur ${quotaMo(p)} Mo).\nPasser le quota à ${q} Mo et continuer ?`, 'Oui, ' + q + ' Mo')) return;
+    if (DEMO) p.quota = q; else { try { await patch('projets', p.id, { quota_mo: q }); p.quota = q; } catch(e){ toast(e.message); return; } }
+  }
   const ech0 = (p.echeances.find(e => !e.paye) || {}).id || '';
   const plans = derniers(p);
   const un = fichiers.length === 1;
@@ -389,11 +396,12 @@ async function nouveauProjet(){
   else toast('Projet ajouté au compte existant du client');
 }
 function montrerAcces(nom, tel, mdp, titre){
-  const msg = `Bonjour ${nom}, voici vos accès à votre espace projet Smart Tribu.\nIdentifiant : ${telAff(tel)}\nMot de passe provisoire : ${mdp}\nVous pourrez le changer après connexion.`;
+  // le lien en dernier : WhatsApp en tire l'aperçu (titre + image apercu.jpg avec le logo, balises og: de index.html)
+  const msg = `Bonjour ${nom}, voici vos accès à votre espace projet Smart Tribu.\nIdentifiant : ${telAff(tel)}\nMot de passe provisoire : ${mdp}\nVous pourrez le changer après connexion.\n\nConnectez-vous ici :\n${URL_SITE}`;
   fenetre(titre, `<div class="muted">Identifiant</div><div style="font-weight:700;margin:4px 0 10px">${esc(telAff(tel))}</div>
     <div class="muted">Mot de passe provisoire</div><div class="secret">${esc(mdp)}</div>
     <p class="dim">Notez-le ou envoyez-le maintenant : il ne sera plus affiché.</p>`,
-    [{ t:'Fermer', c:'ghost' }, { t: I.wa + ' Envoyer par WhatsApp', c:'rev', f: () => ouvrirLien(waLien(tel, msg)) }]);
+    [{ t:'Fermer', c:'ghost' }, { t: (typeof LOGO_WA !== 'undefined' ? LOGO_WA : I.wa) + ' Envoyer par WhatsApp', c:'bt-wa', f: () => ouvrirLien(waLien(tel, msg)) }]);
 }
 async function modifierClient(){
   const p = P(), cl = p.client;
@@ -729,6 +737,33 @@ function rArchi(){
 /* Jauges de l'offre gratuite Supabase : 1 Go de PDF stockés (total), 5 Go de téléchargements par mois */
 const volume = o => o >= 1073741824 ? (o / 1073741824).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + ' Go'
   : o >= 1048576 ? (o / 1048576).toFixed(o < 10485760 ? 1 : 0).replace('.', ',') + ' Mo' : Math.max(o ? 1 : 0, Math.round(o / 1024)) + ' Ko';
+/* ---------- Quota de stockage par projet (100 Mo par défaut, ajustable) dans les 10 Go gratuits de R2 ---------- */
+const MO = 1048576, R2_GO = 10;
+const octetsDoc = d => d.octets || (parseFloat(String(d.taille || '').replace(',', '.')) || 0) * MO;   // démo : « 9,8 Mo »
+const octetsProjet = p => p.docs.reduce((s, d) => s + octetsDoc(d), 0);
+const quotaMo = p => p.quota || 100;
+const alloueMo = (sauf) => S.projets.filter(x => x !== sauf).reduce((s, x) => s + quotaMo(x), 0);
+function jaugeProjet(p, bouton){
+  const u = octetsProjet(p), q = quotaMo(p) * MO;
+  return `<div class="card am-quota">${jauge('Stockage du projet', u, q, `${volume(Math.max(0, q - u))} libres · ${p.docs.length} PDF`)}${bouton === false ? '' : `<button class="lien" onclick="ajusterQuota('${p.id}')">Ajuster le quota</button>`}</div>`;
+}
+function jaugeR2(){
+  const u = S.jauges && S.jauges.stockage_r2 !== undefined ? +S.jauges.stockage_r2 : S.projets.reduce((s, p) => s + octetsProjet(p), 0);
+  const al = alloueMo();
+  return `<div class="card am-quota am-r2" onclick="amCompte && amCompte()">${jauge('Cloudflare R2 · stockage total', u, R2_GO * 1024 * MO, `Alloué aux projets : ${volume(al * MO)} sur ${R2_GO} Go · ${S.projets.length} projet(s)`)}</div>`;
+}
+async function ajusterQuota(id){
+  const p = S.projets.find(x => x.id === id); if (!p) return;
+  const u = octetsProjet(p), libre = R2_GO * 1024 - alloueMo(p);
+  const v = await formulaire('Quota de « ' + esc(p.nom) + ' »', [{ k:'q', l:'Quota en Mo (100 Mo par défaut)', type:'number', v: quotaMo(p) }], 'Enregistrer',
+    `Utilisé : ${volume(u)}. Encore disponible pour ce projet dans les ${R2_GO} Go : ${volume(libre * MO)}.`);
+  if (!v) return;
+  const q = Math.round(+v.q);
+  if (!(q >= 1)){ toast('Indiquez un nombre de Mo'); return; }
+  if (q * MO < u){ toast('Le projet utilise déjà ' + volume(u) + ' : quota trop petit'); return; }
+  if (q > libre){ toast('Il ne reste que ' + volume(libre * MO) + ' à répartir sur les ' + R2_GO + ' Go'); return; }
+  agir(() => { p.quota = q; }, () => patch('projets', p.id, { quota_mo: q }), 'Quota : ' + q + ' Mo');
+}
 function jauge(titre, val, max, note){
   const pc = Math.min(100, val / max * 100), coul = pc > 90 ? 'var(--dep)' : pc > 70 ? 'var(--epa)' : 'var(--rev)';
   return `<div class="jauge"><div class="jt"><span>${titre}</span><b class="num">${volume(val)} / ${volume(max)}</b></div>
@@ -742,7 +777,7 @@ function rJauges(){
     ${jauge('Stockage des PDF', +j.stockage, 1073741824, 'Total rangé sur le serveur')}
     ${jauge('Téléchargements · ' + mois, +j.telecharge_mois, 5 * 1073741824, `Estimation : ${j.nb_mois} ouverture(s) de PDF ce mois`)}</div>`;
   return `<div class="card jauges"><h3>Stockage des PDF <small>offres gratuites</small></h3>
-    ${jauge('Cloudflare R2', +j.stockage_r2, 10 * 1073741824, `${j.nb_r2} PDF · téléchargements illimités et gratuits`)}
+    ${jauge('Cloudflare R2', +j.stockage_r2, 10 * 1073741824, `${j.nb_r2} PDF · alloué aux projets : ${volume(alloueMo() * MO)} · téléchargements illimités`)}
     ${+j.stockage ? jauge('Supabase (anciens PDF)', +j.stockage, 1073741824, 'Dossier d’avant R2 : copies de sauvegarde') : ''}</div>`;
 }
 /* l'architecte peut ouvrir tous les PDF (règle « documents architecte ») */
@@ -775,7 +810,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.10', code: 14 };
+const VERSION_APP = { nom: '1.10.1', code: 15 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
