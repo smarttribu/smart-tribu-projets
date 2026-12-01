@@ -107,19 +107,34 @@ async function amEditerEcheance(id){
        () => patch('echeances', id, corps), 'Échéance enregistrée');
 }
 function amDocuments(p){
-  const f = M.filtreDocs, vis = p.docs.filter(d => libre(p, d)), ver = p.docs.filter(d => !libre(p, d));
-  const liste = f === 'visibles' ? vis : f === 'verrouilles' ? ver : p.docs;
+  const f = M.filtreDocs, dern = derniers(p), vis = dern.filter(d => libre(p, d)), ver = dern.filter(d => !libre(p, d));
+  const liste = f === 'visibles' ? vis : f === 'verrouilles' ? ver : dern;
   const puce = (k, t) => `<button class="puce ${f === k ? 'on' : ''}" onclick="M.filtreDocs='${k}';render()">${t}</button>`;
-  return `<label class="bt large shine" style="margin-bottom:10px;cursor:pointer">＋ Déposer des PDF<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
-    <div class="filtres-act">${puce('tous', `Tous (${p.docs.length})`)}${puce('visibles', `Visibles (${vis.length})`)}${puce('verrouilles', `Verrouillés (${ver.length})`)}</div>
-    <div class="card">${liste.map(d => { const ok = libre(p, d), e = ech(p, d.e); return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}" onclick="amDoc('${d.id}')"><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre">${esc(d.t)}</div><div class="dim">${e ? 'après ' + esc(e.lib) + (ok ? '' : ' (' + F(e.montant) + ')') : 'libre'} · ${esc(d.taille)}</div></div>${ok ? '<span class="chip ok">Visible</span>' : '<span class="chip lock">Verrouillé</span>'}</div>`; }).join('') || '<p class="dim">Aucun document.</p>'}</div>
-    <p class="dim" style="text-align:center">Touchez un document pour le lier, l’ouvrir ou le supprimer</p>`;
+  const n = k => dern.filter(d => etatDoc(d) === k).length, nAt = n('attente'), nMo = n('modifs') + n('refuse'), nOk = n('approuve');
+  const ordre = d => ({ attente: 0, modifs: 1, refuse: 1 })[etatDoc(d)] ?? 2;
+  return `<label class="bt large shine" style="margin-bottom:10px;cursor:pointer">＋ Déposer un PDF ou une nouvelle version<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
+    ${nAt + nMo + nOk ? `<div class="compteurs"><div><b style="color:#fde68a">${nAt}</b><span>en attente</span></div><div><b style="color:#fda4af">${nMo}</b><span>à reprendre</span></div><div><b style="color:#99f6e4">${nOk}</b><span>approuvé${nOk > 1 ? 's' : ''}</span></div></div>` : ''}
+    <div class="filtres-act">${puce('tous', `Tous (${dern.length})`)}${puce('visibles', `Visibles (${vis.length})`)}${puce('verrouilles', `Verrouillés (${ver.length})`)}</div>
+    <div class="card">${[...liste].sort((x, y) => ordre(x) - ordre(y)).map(d => { const ok = libre(p, d), e = ech(p, d.e), et = etatDoc(d);
+      const sous = et === 'attente' ? 'Envoyé le ' + D(String(d.le || '').slice(0, 10)) + (ok ? '' : ' · verrouillé : après ' + esc(e.lib))
+        : (et === 'modifs' || et === 'refuse') && d.val.com ? `<span style="color:#fda4af">« ${esc(d.val.com)} »</span>`
+        : et === 'approuve' ? 'Approuvé le ' + D(d.val.le.slice(0, 10))
+        : (e ? 'après ' + esc(e.lib) + (ok ? '' : ' (' + F(e.montant) + ')') : 'libre') + ' · ' + esc(d.taille) + (d.av === false && (d.v || 1) === 1 ? '' : '');
+      return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}" onclick="amDoc('${d.id}')"><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre">${esc(d.t)} ${VER(d)}</div><div class="dim">${sous}</div></div>${et ? pilEtat(d, true) : ok ? '<span class="chip ok">Visible</span>' : '<span class="chip lock">Verrouillé</span>'}</div>`; }).join('') || '<p class="dim">Aucun document.</p>'}</div>
+    <p class="dim" style="text-align:center">Touchez un document pour suivre ses versions, le lier, l’ouvrir ou le supprimer</p>`;
 }
 function amDoc(id){
-  const [p, d] = trouverDoc(id);
-  fenetre(esc(d.t), `<label class="dim" style="display:block;margin-bottom:6px">Visible par le client</label>
-    <select id="am-lien" style="width:100%"><option value="">Toujours (document libre)</option>${p.echeances.map(e => `<option value="${e.id}" ${d.e === e.id ? 'selected' : ''}>Après : ${esc(e.lib)}</option>`).join('')}</select>`,
-    [{ t: 'Enregistrer le lien', f: () => { const v = $('#am-lien').value; if (v !== d.e) lierDoc(id, v); } },
+  const [p, d] = trouverDoc(id), versions = serieDe(p, d), et = etatDoc(d);
+  const relance = `Bonjour, la version ${d.v || 1} de « ${d.t} » vous attend dans votre espace Smart Tribu : pouvez-vous me donner votre avis ?`;
+  fenetre(esc(d.t) + ' ' + VER(d), `${versions.length > 1 || d.av ? `<div class="sous-card" style="margin-top:0"><h4>Suivi des versions <small>${versions.length} version${versions.length > 1 ? 's' : ''}</small></h4>${frise(p, d, true)}</div>` : ''}
+    <label class="dim" style="display:block;margin:10px 0 6px">Visible par le client</label>
+    <select id="am-lien" style="width:100%"><option value="">Toujours (document libre)</option>${p.echeances.map(e => `<option value="${e.id}" ${d.e === e.id ? 'selected' : ''}>Après : ${esc(e.lib)}</option>`).join('')}</select>
+    ${!d.val ? `<label class="interr" style="margin-top:10px"><span class="grow"><b>Demander l’avis du client</b><span class="dim">sur cette version (V${d.v || 1})</span></span><input type="checkbox" id="am-avis" class="sw-in" ${d.av ? 'checked' : ''}></label>` : ''}
+    ${et === 'attente' ? `<button class="bt ghost large" style="margin-top:10px" onclick="ouvrirLien(waLien('${p.client.tel}', ${esc(JSON.stringify(relance))}))">${LOGO_WA} Relancer sur WhatsApp</button>` : ''}
+    <label class="bt ghost large" style="margin-top:8px;cursor:pointer">＋ Publier une nouvelle version<input type="file" accept="application/pdf" hidden onchange="fermer();deposer(this,'${d.serie || d.id}')"></label>`,
+    [{ t: 'Enregistrer', f: () => { const v = $('#am-lien').value, a = $('#am-avis') ? $('#am-avis').checked : d.av;
+         if (v !== d.e) lierDoc(id, v);
+         if (a !== d.av) agir(() => { d.av = a; }, () => patch('documents', id, { a_valider: a }), a ? 'Avis du client demandé' : 'Document pour information'); } },
      { t: I.dl + ' Ouvrir', c: 'ghost', f: () => ouvrirDocArchi(id) },
      { t: I.del + ' Supprimer', c: 'ghost', f: () => supprimerDoc(id) },
      { t: 'Fermer', c: 'ghost' }]);

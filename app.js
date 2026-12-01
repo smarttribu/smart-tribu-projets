@@ -118,7 +118,7 @@ async function req(chemin, o = {}){
   catch(e){ throw new Error(traduire(String(e.message || e))); }
   const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch(e){}
   if (!r.ok){
-    const m = j ? (j.msg || j.message || j.error_description || j.error || txt) : ('Erreur ' + r.status);
+    const m = j ? (j.msg || j.message || j.error_description || j.error || j.erreur || txt) : ('Erreur ' + r.status);
     if (r.status === 401 && auth && /jwt|token/i.test(m)){ deconnexion(true); }
     throw new Error(traduire(String(m)));
   }
@@ -138,7 +138,7 @@ const versEmail = ident => ident.includes('@') ? ident.trim().toLowerCase() : (C
 
 const SELECT = 'id,nom,lieu,programme,client_id,cree_le,client:profils(id,nom,telephone),' +
   'phases(id,ordre,nom,avancement),echeances(id,ordre,libelle,montant,date_prevue,paye_le,mode),' +
-  'documents(id,titre,echeance_id,chemin,taille,cree_le),actualites(id,texte,cree_le)';
+  'documents(id,titre,echeance_id,chemin,taille,cree_le,serie,version,a_valider,changements,validations(decision,commentaire,cree_le)),actualites(id,texte,cree_le)';
 const ORDRE = '&order=cree_le.desc&phases.order=ordre&echeances.order=ordre&documents.order=cree_le&actualites.order=cree_le.desc';
 
 function versModele(r){
@@ -147,7 +147,10 @@ function versModele(r){
     client: { id: r.client_id, nom: cl.nom || '', tel: cl.telephone || '' },
     phases: (r.phases || []).map(f => ({ id: f.id, n: f.nom, av: f.avancement, ordre: f.ordre })),
     echeances: (r.echeances || []).map(e => ({ id: e.id, lib: e.libelle, montant: +e.montant, date: e.date_prevue || '', paye: e.paye_le, mode: e.mode || '', ordre: e.ordre })),
-    docs: (r.documents || []).map(d => ({ id: d.id, t: d.titre, e: d.echeance_id || '', taille: taille(d.taille), chemin: d.chemin })),
+    docs: (r.documents || []).map(d => { const v = (d.validations || [])[0];
+      return { id: d.id, t: d.titre, e: d.echeance_id || '', taille: taille(d.taille), octets: +d.taille || 0, chemin: d.chemin, le: d.cree_le,
+               serie: d.serie || d.id, v: d.version || 1, av: !!d.a_valider, ch: d.changements || '',
+               val: v ? { dec: v.decision, com: v.commentaire || '', le: v.cree_le } : null }; }),
     actus: (r.actualites || []).map(a => ({ id: a.id, d: a.cree_le, t: a.texte })) };
 }
 
@@ -224,26 +227,72 @@ function lierDoc(id, ech){
   const [, d] = trouverDoc(id);
   agir(() => { d.e = ech; }, () => patch('documents', id, { echeance_id: ech || null }), ech ? 'Document lié à l’échéance' : 'Document libre (toujours visible)');
 }
-function deposer(inp){
+/* ---------- Cloudflare R2 : les PDF (nouveaux, puis anciens après transfert) y sont rangés ----------
+   La fonction Supabase « r2 » vérifie les droits et donne un lien signé de 10 min ; l'appli ne voit jamais la clé R2.
+   Un chemin « r2:… » est dans R2 ; les autres sont encore dans le dossier Supabase « documents ». */
+const estR2 = c => String(c || '').startsWith('r2:');
+const r2 = corps => req('/functions/v1/r2', { method:'POST', body: corps });
+async function envoyerPdf(p, f){
+  try {
+    const j = await r2({ action:'deposer', projet_id: p.id, nom: f.name });
+    const r = await fetch(j.url, { method:'PUT', body: f, headers: { 'Content-Type': 'application/pdf' } });
+    if (!r.ok) throw new Error('R2 ' + r.status);
+    return j.chemin;
+  } catch(e){                                           // secours : dossier Supabase, comme avant
+    console.warn('R2 indisponible, envoi vers Supabase', e);
+    const nom = f.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(-80);
+    const chemin = `${p.id}/${Date.now()}_${nom}`;
+    await req('/storage/v1/object/documents/' + chemin, { method:'POST', body: f, headers: { 'Content-Type': 'application/pdf', 'x-upsert': 'false' } });
+    return chemin;
+  }
+}
+async function effacerPdfs(chemins){
+  const r = chemins.filter(estR2), s = chemins.filter(c => c && !estR2(c));
+  if (r.length) await r2({ action:'supprimer', chemins: r });
+  if (s.length) await req('/storage/v1/object/documents', { method:'DELETE', body: { prefixes: s } });
+}
+async function deposer(inp, serieImposee){
   const p = P(), fichiers = [...inp.files]; inp.value = '';
-  const ech = (p.echeances.find(e => !e.paye) || {}).id || '';
+  if (!fichiers.length) return;
   const trop = fichiers.find(f => f.size > 50 * 1048576);
   if (trop){ toast('« ' + trop.name + ' » dépasse 50 Mo : compressez-le.'); return; }
-  agir(() => fichiers.forEach(f => p.docs.push({ id: 'd' + Date.now() + Math.random(), t: f.name.replace(/\.pdf$/i, ''), e: ech, taille: taille(f.size) })),
+  const ech0 = (p.echeances.find(e => !e.paye) || {}).id || '';
+  const plans = derniers(p);
+  const un = fichiers.length === 1;
+  const v = await new Promise(res => {
+    const m = $('#modal');
+    m.innerHTML = `<div class="card depot"><h3>${un ? 'Déposer un PDF' : 'Déposer ' + fichiers.length + ' PDF'}</h3>
+      <div class="champ-f">${fichiers.map(f => `<div><span>${esc(f.name)}</span><span class="dim">${taille(f.size)}</span></div>`).join('')}</div>
+      ${un ? `<label>C’est une nouvelle version de<select id="dp-serie"><option value="">Aucun : nouveau document</option>${plans.map(d => `<option value="${d.serie || d.id}" ${(d.serie || d.id) === serieImposee ? 'selected' : ''}>${esc(d.t)} (actuellement V${d.v || 1})</option>`).join('')}</select></label>
+      <label>Ce qui change (lu par le client)<textarea id="dp-ch" rows="2" placeholder="Ex. : salon agrandi, escalier déplacé côté jardin"></textarea></label>` : ''}
+      <label>Lier à une échéance<select id="dp-ech"><option value="">Aucune (accessible tout de suite)</option>${p.echeances.map(e => `<option value="${e.id}" ${e.id === ech0 ? 'selected' : ''}>Après : ${esc(e.lib)}${e.paye ? ' (payée)' : ''}</option>`).join('')}</select></label>
+      <label class="interr"><span class="grow"><b>Demander l’avis du client</b><span class="dim">Il reçoit une notification « À valider »</span></span><input type="checkbox" id="dp-avis" class="sw-in"></label>
+      <div class="actions"><button class="bt ghost" id="dp-non">Annuler</button><button class="bt" id="dp-oui">Publier</button></div></div>`;
+    m.classList.add('on');
+    const maj = () => { const s = un && $('#dp-serie').value, d = s && plans.find(x => (x.serie || x.id) === s);
+      $('#dp-oui').textContent = d ? 'Publier la version ' + ((d.v || 1) + 1) : 'Publier';
+      if (d){ $('#dp-avis').checked = d.av || $('#dp-avis').checked; $('#dp-ech').value = d.e || ''; } };   // même échéance que la version précédente
+    if (un){ $('#dp-serie').onchange = maj; maj(); }
+    $('#dp-non').onclick = () => { fermer(); res(null); };
+    $('#dp-oui').onclick = () => { const r = { serie: un ? $('#dp-serie').value : '', ch: un ? $('#dp-ch').value.trim() : '', ech: $('#dp-ech').value, avis: $('#dp-avis').checked }; fermer(); res(r); };
+  });
+  if (!v) return;
+  const base = v.serie && plans.find(x => (x.serie || x.id) === v.serie);
+  const fiche = f => ({ titre: base ? base.t : f.name.replace(/\.pdf$/i, ''), serie: base ? v.serie : null, version: base ? (base.v || 1) + 1 : 1, a_valider: v.avis, changements: v.ch });
+  agir(() => fichiers.forEach(f => { const x = fiche(f), id = 'd' + Date.now() + Math.random();
+         p.docs.push({ id, t: x.titre, e: v.ech, taille: taille(f.size), le: new Date().toISOString(), serie: x.serie || id, v: x.version, av: x.avis === undefined ? v.avis : x.a_valider, ch: x.changements, val: null }); }),
        async () => {
          for (const f of fichiers){
-           const nom = f.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '_').slice(-80);
-           const chemin = `${p.id}/${Date.now()}_${nom}`;
-           await req('/storage/v1/object/documents/' + chemin, { method:'POST', body: f, headers: { 'Content-Type': 'application/pdf', 'x-upsert': 'false' } });
-           await req('/rest/v1/documents', { method:'POST', body: { projet_id: p.id, titre: f.name.replace(/\.pdf$/i, ''), echeance_id: ech || null, chemin, taille: f.size } });
+           const chemin = await envoyerPdf(p, f);
+           await req('/rest/v1/documents', { method:'POST', body: Object.assign({ projet_id: p.id, echeance_id: v.ech || null, chemin, taille: f.size }, fiche(f)) });
          }
-       }, fichiers.length + ' PDF déposé(s), lié(s) à la prochaine échéance');
+       }, base ? 'Version ' + ((base.v || 1) + 1) + ' publiée' + (v.avis ? ' : le client est invité à donner son avis' : '') : fichiers.length + ' PDF publié(s)');
 }
 async function supprimerDoc(id){
   const [p, d] = trouverDoc(id);
   if (!await confirmer('Supprimer définitivement « ' + d.t + ' » ?')) return;
   agir(() => { p.docs = p.docs.filter(x => x.id !== id); },
-       async () => { await req('/storage/v1/object/documents/' + d.chemin, { method:'DELETE' }); await req('/rest/v1/documents?id=eq.' + id, { method:'DELETE' }); },
+       async () => { await effacerPdfs([d.chemin]); await req('/rest/v1/documents?id=eq.' + id, { method:'DELETE' }); },
        'Document supprimé');
 }
 async function ouvrirDoc(id){
@@ -251,10 +300,11 @@ async function ouvrirDoc(id){
   if (DEMO){ toast('Démo : le PDF « ' + d.t + ' » s’ouvrirait ici'); return; }
   try {
     attente(true);
-    const j = await req('/storage/v1/object/sign/documents/' + d.chemin, { method:'POST', body: { expiresIn: 600 } });
-    ouvrirLien(BASE + '/storage/v1' + (j.signedURL || j.signedUrl));
+    if (estR2(d.chemin)) ouvrirLien((await r2({ action:'lire', chemin: d.chemin })).url);
+    else { const j = await req('/storage/v1/object/sign/documents/' + d.chemin, { method:'POST', body: { expiresIn: 600 } });
+           ouvrirLien(BASE + '/storage/v1' + (j.signedURL || j.signedUrl)); }
     req('/rest/v1/rpc/noter_telechargement', { method:'POST', body:{ p_doc: id } }).catch(() => {});   // jauge des téléchargements
-  } catch(e){ toast(/not found|not_found|unauthorized|403|400/i.test(e.message) ? 'Ce document n’est pas encore débloqué.' : e.message); }
+  } catch(e){ toast(/not found|not_found|unauthorized|verrouill|403|400/i.test(e.message) ? 'Ce document n’est pas encore débloqué.' : e.message); }
   finally { attente(false); }
 }
 function publier(){
@@ -283,7 +333,7 @@ async function supprimerProjet(){
   agir(() => { S.projets = S.projets.filter(x => x.id !== p.id); S.sel = null; },
        async () => {
          const chemins = p.docs.map(d => d.chemin).filter(Boolean);
-         if (chemins.length) await req('/storage/v1/object/documents', { method:'DELETE', body: { prefixes: chemins } });
+         if (chemins.length) await effacerPdfs(chemins);
          await req('/rest/v1/documents?projet_id=eq.' + p.id, { method:'DELETE' });
          await req('/rest/v1/projets?id=eq.' + p.id, { method:'DELETE' });   // phases, échéances et nouvelles suivent (cascade)
          S.sel = null; LS.del('st_sel');
@@ -417,8 +467,71 @@ function anneau(pc, t){ const r = t/2 - 6, c = 2 * Math.PI * r; return `<svg wid
 function pile(p){ const T = tot(p) || 1, pr = p.echeances.find(e => !e.paye); return `<div class="stack"><i style="width:${paye(p)/T*100}%;background:var(--rev)"></i><i style="width:${(pr ? pr.montant : 0)/T*100}%;background:var(--epa)"></i></div>`; }
 function choisir(id){ S.sel = id; S.vueArchi = 'projet'; LS.set('st_sel', id); render(); window.scrollTo(0, 0); }
 
+/* ---------- Validation des plans : séries de versions et décisions du client ---------- */
+const serieDe = (p, d) => p.docs.filter(x => (x.serie || x.id) === (d.serie || d.id)).sort((x, y) => (x.v || 1) - (y.v || 1));
+const derniers = p => p.docs.filter(d => !p.docs.some(x => (x.serie || x.id) === (d.serie || d.id) && (x.v || 1) > (d.v || 1)));
+// état d'une version : null (pour information), 'attente', 'approuve', 'modifs', 'refuse'
+const etatDoc = d => !d.av ? null : d.val ? d.val.dec : 'attente';
+const VER = d => (d.v || 1) > 1 || d.av ? `<span class="ver">V${d.v || 1}</span>` : '';
+const ETAT_CLIENT = { attente: ['at', 'À valider'], approuve: ['ok', 'Approuvé'], modifs: ['mo', 'Modifs demandées'], refuse: ['mo', 'Non approuvé'] };
+const ETAT_ARCHI  = { attente: ['at', 'En attente'], approuve: ['ok', 'Approuvé'], modifs: ['mo', 'À reprendre'], refuse: ['mo', 'Non approuvé'] };
+const pilEtat = (d, archi) => { const e = etatDoc(d); if (!e) return ''; const [c, t] = (archi ? ETAT_ARCHI : ETAT_CLIENT)[e];
+  const j = archi && e === 'attente' && d.le ? Math.floor((Date.now() - new Date(d.le)) / 864e5) : -1;
+  return `<span class="pill-v ${c}">${t}${j > 0 ? ' · ' + j + ' j' : ''}</span>`; };
+const quand = t => { const x = new Date(t); return isNaN(x) ? '' : D(x.toISOString().slice(0, 10)) + ' à ' + x.toTimeString().slice(0, 5).replace(':', ':'); };
+const DEC_TXT = { approuve: 'approuvée', modifs: 'modifications demandées', refuse: 'non approuvée' };
+const SVG_OK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const SVG_MOD = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const SVG_NON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function frise(p, d, archi, jusqua){
+  const nomC = p.client.nom || 'le client';
+  return `<div class="tl">${serieDe(p, d).filter(x => !jusqua || (x.v || 1) <= jusqua).reverse().map(x => { const e = etatDoc(x);
+    const cls = e === 'approuve' ? 'v' : e === 'attente' ? 'a' : e ? 'm' : '';
+    const titre = `V${x.v || 1} · ${e === 'attente' ? 'en attente' : e ? DEC_TXT[e] : 'pour information'}`;
+    const sous = x.val ? (archi ? 'Le ' + quand(x.val.le) + ' par ' + esc(nomC) : 'Publiée le ' + D(String(x.le || '').slice(0, 10)) + ' · réponse le ' + D(x.val.le.slice(0, 10)))
+                       : 'Publiée le ' + D(String(x.le || '').slice(0, 10));
+    return `<div class="e ${cls}"><b>${titre}</b><span>${sous}</span>${x.val && x.val.com ? `<q>« ${esc(x.val.com)} »</q>` : ''}${x.ch && !x.val ? `<q style="font-style:normal;color:#8fa3a6">Ce qui change : ${esc(x.ch)}</q>` : ''}</div>`; }).join('')}</div>`;
+}
+// Client : écran « donner son avis » (ou confirmation si déjà répondu)
+function avisDoc(id){
+  const [p, d] = trouverDoc(id), m = $('#modal'), prec = serieDe(p, d).filter(x => (x.v || 1) < (d.v || 1)).pop();
+  if (d.val){
+    const ok = d.val.dec === 'approuve';
+    m.innerHTML = `<div class="card avis"><div class="gros-ok ${ok ? '' : 'non'}">${ok ? SVG_OK.replace(/14/g, '40') : d.val.dec === 'modifs' ? SVG_MOD.replace(/13/g, '34') : SVG_NON.replace(/12/g, '30')}</div>
+      <div style="text-align:center"><b style="font-size:20px">${ok ? 'Plan approuvé' : d.val.dec === 'modifs' ? 'Modifications demandées' : 'Plan non approuvé'}</b>
+      <div class="dim" style="margin-top:5px">${esc(d.t)} · version ${d.v || 1}<br>le ${quand(d.val.le)} par ${esc(p.client.nom)}</div>
+      <div class="dim" style="margin-top:8px;color:#99f6e4">Votre architecte a été prévenu.</div></div>
+      <div class="sous-card"><h4>Historique des versions</h4>${frise(p, d, false)}</div>
+      <div class="actions"><button class="bt ghost" onclick="fermer()">Fermer</button><button class="bt" onclick="ouvrirDoc('${d.id}')">${I.dl} Ouvrir la version ${d.v || 1}</button></div></div>`;
+    m.classList.add('on'); return;
+  }
+  m.innerHTML = `<div class="card avis"><h3>${esc(d.t)} ${VER(d)}</h3><div class="dim" style="margin:-6px 0 8px">Publié le ${D(String(d.le || '').slice(0, 10))} · ${esc(d.taille)}</div>
+    ${d.ch ? `<div class="note-ch"><small>CE QUI CHANGE${prec ? ' DEPUIS LA V' + (prec.v || 1) : ''}</small>${esc(d.ch)}</div>` : ''}
+    <button class="bt ghost large" style="margin-bottom:12px" onclick="ouvrirDoc('${d.id}')">${I.dl} Ouvrir le PDF</button>
+    <div class="lbl-avis">VOTRE DÉCISION</div>
+    ${[['approuve', SVG_OK, 'J’approuve ce plan', 'J’ai pris connaissance de cette version et je valide les choix présentés.'],
+       ['modifs', SVG_MOD, 'Je demande des modifications', 'J’explique ce que je souhaite changer.'],
+       ['refuse', SVG_NON, 'Je n’approuve pas', 'Je souhaite en discuter avec l’architecte.']].map(([k, ic, t, s]) =>
+      `<button class="choix" data-dec="${k}" onclick="document.querySelectorAll('.choix').forEach(x=>x.classList.toggle('sel',x===this))"><span class="r">${ic}</span><span><b>${t}</b><span>${s}</span></span></button>`).join('')}
+    <textarea id="avis-com" rows="3" placeholder="Un commentaire ? (obligatoire pour une modification)"></textarea>
+    <p class="mention">Votre accord porte sur cette version uniquement. Il ne remplace ni le permis de construire ni les validations techniques.</p>
+    ${prec ? `<div class="sous-card"><h4>Versions précédentes</h4>${frise(p, prec, false, prec.v || 1)}</div>` : ''}
+    <div class="actions"><button class="bt ghost" onclick="fermer()">Plus tard</button><button class="bt" onclick="envoyerAvis('${d.id}')">Envoyer ma décision</button></div></div>`;
+  m.classList.add('on');
+}
+function envoyerAvis(id){
+  const [, d] = trouverDoc(id), sel = document.querySelector('.choix.sel'), com = ($('#avis-com').value || '').trim();
+  if (!sel){ toast('Choisissez votre décision'); return; }
+  const dec = sel.dataset.dec;
+  if (dec === 'modifs' && !com){ toast('Expliquez les modifications souhaitées'); $('#avis-com').focus(); return; }
+  agir(() => { d.val = { dec, com, le: new Date().toISOString() }; },
+       () => req('/rest/v1/rpc/donner_avis', { method:'POST', body:{ p_doc: id, p_decision: dec, p_commentaire: com } }),
+       dec === 'approuve' ? 'Merci, votre accord est enregistré' : 'Merci, votre architecte est prévenu')
+    .then(() => { const [, d2] = trouverDoc(id); if (d2 && d2.val) avisDoc(id); });
+}
+
 /* ---------- Historique des activités des clients (connexions, PDF ouverts) ---------- */
-const ICO_ACT = { connexion: '👤', telechargement: '⬇️' };
+const ICO_ACT = { connexion: '👤', telechargement: '⬇️', validation: '✅' };
 const nonLues = () => (S.activites || []).filter(a => a.id > (LS.get('st_act_vue') || 0)).length;
 function ouvrirActivite(client){
   if (window.rArchiMobile){ S.filtreAct = { type: '', client: client || '' }; return ouvrirActiviteMobile(); }
@@ -521,7 +634,8 @@ function rClient(){
   if (!p) return `<div class="client"><div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc(S.moi ? S.moi.nom : '')}</b></div><button class="ib" onclick="deconnexion()">${I.out}</button></div>
     <div class="card vide">Votre architecte n’a pas encore créé votre projet.<br>Revenez bientôt.</div></div>`;
   const a = av(p), T = tot(p), Pa = paye(p), cours = p.phases.findIndex(f => f.av < 100);
-  const proch = p.echeances.find(e => !e.paye), nbF = p.docs.filter(d => !libre(p, d)).length;
+  const proch = p.echeances.find(e => !e.paye), dern = derniers(p), nbF = dern.filter(d => !libre(p, d)).length;
+  const aValider = dern.filter(d => etatDoc(d) === 'attente' && libre(p, d));
   const nb = (id, ic, l) => `<button class="${id === 'accueil' ? 'on' : ''}" onclick="aller('${id}',this)">${I[ic]}${l}</button>`;
   return `<div class="client view" id="accueil">
   <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc(p.client.nom)}</b></div><button class="ib" title="Se déconnecter" onclick="deconnexion()">${I.out}</button></div>
@@ -531,6 +645,7 @@ function rClient(){
     <h1 class="grad">${esc(p.nom)}</h1><div class="lieu">${esc([p.lieu, p.programme].filter(Boolean).join(' · '))}</div>
     <div class="rond">${anneau(a, 70)}<div><div class="pc">${a} %</div><div class="muted" style="color:#cfdada">${cours < 0 ? 'Projet terminé' : 'En cours : ' + esc(p.phases[cours].n)}</div></div></div>
   </div>
+  ${aValider.map(d => `<div class="card alerte-v"><div class="k">À VALIDER</div><b>${esc(d.t)} ${VER(d)}</b><div class="dim">Votre architecte attend votre avis depuis le ${D(String(d.le || '').slice(0, 10))}.</div><button class="bt large" style="margin-top:10px" onclick="avisDoc('${d.id}')">Voir et donner mon avis</button></div>`).join('')}
   <div class="card" id="paiements"><h3>Paiements <small>${F(Pa)} payés sur ${F(T)}</small></h3>
     <div class="k">Reste à payer</div><div class="gros num">${F(T - Pa)}</div>
     ${pile(p)}
@@ -539,8 +654,9 @@ function rClient(){
       ${C.numeroOrangeMoney ? `<button class="bt om large" onclick="payerOM('${proch.id}')"><img src="${LOGO_OM}" alt="">Payer avec Orange Money</button>` : ''}` : ''}
     <div style="margin-top:14px">${p.echeances.map(e => `<div class="ligne"><div class="grow"><div class="titre">${esc(e.lib)}</div><div class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : 'Prévu ' + (e.date ? 'le ' + D(e.date) : ': à définir')}</div></div><div style="text-align:right"><div class="montant" style="font-weight:700;${e.paye ? 'color:#99f6e4' : ''}">${F(e.montant)}</div>${e.paye ? `<span class="etat-paye"><span class="am-statut ok mini-statut">${I.ok}</span>Payé</span>` : (e === proch ? '<span class="chip du">À payer</span>' : '<span class="chip avenir">À venir</span>')}</div></div>`).join('')}</div>
   </div>
-  <div class="card" id="documents"><h3>Documents <small>${p.docs.length - nbF} disponibles · ${nbF} verrouillés</small></h3>
-    ${p.docs.length ? p.docs.map(d => { const ok = libre(p, d), e = ech(p, d.e); return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}"><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre">${esc(d.t)}</div><div class="dim">${ok ? 'PDF · ' + esc(d.taille) : 'Après le paiement : ' + esc(e.lib) + ' (' + F(e.montant) + ')'}</div></div>${ok ? `<button class="ouvrir" onclick="ouvrirDoc('${d.id}')">${I.dl}Ouvrir</button>` : ''}</div>`; }).join('') : '<p class="dim">Aucun document pour le moment.</p>'}
+  <div class="card" id="documents"><h3>Documents <small>${dern.length - nbF} disponibles · ${nbF} verrouillés</small></h3>
+    ${dern.length ? [...dern].sort((x, y) => (etatDoc(y) === 'attente' && libre(p, y)) - (etatDoc(x) === 'attente' && libre(p, x))).map(d => { const ok = libre(p, d), e = ech(p, d.e), et = etatDoc(d);
+      return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}" ${ok && et ? `onclick="avisDoc('${d.id}')" style="cursor:pointer"` : ''}><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre">${esc(d.t)} ${VER(d)}</div><div class="dim">${ok ? 'PDF · ' + esc(d.taille) + (d.le ? ' · publié le ' + D(String(d.le).slice(0, 10)) : '') : 'Après le paiement : ' + esc(e.lib) + ' (' + F(e.montant) + ')'}</div></div>${ok ? (et ? pilEtat(d, false) : `<button class="ouvrir" onclick="ouvrirDoc('${d.id}')">${I.dl}Ouvrir</button>`) : ''}</div>`; }).join('') : '<p class="dim">Aucun document pour le moment.</p>'}
   </div>
   <div class="card phases" id="etapes"><h3>Étapes du projet</h3>
     ${p.phases.map((f, i) => `<div class="ph ${f.av >= 100 ? 'fini' : (i === cours ? 'cours' : '')}"><div class="pt">${f.av >= 100 ? I.ok : ''}</div><div class="grow"><div class="titre" style="font-weight:${i === cours ? 700 : 500};color:${i === cours ? 'var(--cream)' : 'inherit'}">${esc(f.n)}</div><div class="dim">${f.av >= 100 ? 'Terminé' : (f.av > 0 ? f.av + ' % réalisé' : 'À venir')}</div></div></div>`).join('')}
@@ -621,9 +737,13 @@ function jauge(titre, val, max, note){
 function rJauges(){
   const j = S.jauges; if (!j) return '';
   const mois = new Date().toLocaleDateString('fr-FR', { month:'long' });
-  return `<div class="card jauges"><h3>Offre gratuite <small>Supabase</small></h3>
+  if (j.stockage_r2 === undefined)                     // serveur d'avant R2
+    return `<div class="card jauges"><h3>Offre gratuite <small>Supabase</small></h3>
     ${jauge('Stockage des PDF', +j.stockage, 1073741824, 'Total rangé sur le serveur')}
     ${jauge('Téléchargements · ' + mois, +j.telecharge_mois, 5 * 1073741824, `Estimation : ${j.nb_mois} ouverture(s) de PDF ce mois`)}</div>`;
+  return `<div class="card jauges"><h3>Stockage des PDF <small>offres gratuites</small></h3>
+    ${jauge('Cloudflare R2', +j.stockage_r2, 10 * 1073741824, `${j.nb_r2} PDF · téléchargements illimités et gratuits`)}
+    ${+j.stockage ? jauge('Supabase (anciens PDF)', +j.stockage, 1073741824, 'Dossier d’avant R2 : copies de sauvegarde') : ''}</div>`;
 }
 /* l'architecte peut ouvrir tous les PDF (règle « documents architecte ») */
 const ouvrirDocArchi = ouvrirDoc;
@@ -636,7 +756,7 @@ function demo(){
   return [
    { id:'p1', nom:'Villa R+1', lieu:'Kotto, Douala', programme:'Maison individuelle R+1 · 280 m²', client:{ id:'c1', nom:'M. & Mme Ebongue', tel:'237699000001' }, phases: ph([100,100,60,0,0,0]),
      echeances:[{id:'e1',lib:'Acompte à la signature',montant:1300000,date:'2026-09-02',paye:'2026-09-03',mode:'Orange Money'},{id:'e2',lib:'Remise de l’esquisse',montant:975000,date:'2026-09-30',paye:'2026-10-01',mode:'Virement'},{id:'e3',lib:'Remise de l’APS',montant:650000,date:'2026-11-01',paye:'2026-11-04',mode:'MTN MoMo'},{id:'e4',lib:'Remise de l’APD',montant:1300000,date:'2026-12-15',paye:null,mode:''},{id:'e5',lib:'Dossier de permis de construire',montant:975000,date:'2027-01-20',paye:null,mode:''},{id:'e6',lib:'Remise du DCE',montant:650000,date:'2027-03-01',paye:null,mode:''},{id:'e7',lib:'Suivi de chantier (solde)',montant:650000,date:'',paye:null,mode:''}],
-     docs:[{id:'d1',t:'Contrat d’architecte signé',e:'',taille:'0,4 Mo'},{id:'d2',t:'Esquisse – plans et volumes',e:'e2',taille:'6,1 Mo'},{id:'d3',t:'APS – plans, coupes, façades',e:'e3',taille:'8,7 Mo'},{id:'d4',t:'APS – perspectives 3D',e:'e3',taille:'12,3 Mo'},{id:'d5',t:'APD – plans cotés 1/50',e:'e4',taille:'9,8 Mo'},{id:'d6',t:'APD – notice descriptive',e:'e4',taille:'1,2 Mo'},{id:'d7',t:'Dossier de permis de construire',e:'e5',taille:'—'}],
+     docs:[{id:'d1',t:'Contrat d’architecte signé',e:'',taille:'0,4 Mo',le:'2026-09-03'},{id:'d2',t:'Esquisse – plans et volumes',e:'e2',taille:'6,1 Mo',le:'2026-10-01'},{id:'d3',t:'APS – plans, coupes, façades',e:'e3',taille:'8,7 Mo',le:'2026-11-04',v:3,av:true,val:{dec:'approuve',com:'',le:'2026-11-04T16:20:00'}},{id:'d8',t:'Plans APD',e:'',taille:'9,1 Mo',le:'2026-11-10',serie:'sAPD',v:1,av:true,val:{dec:'modifs',com:'Agrandir le salon, et l’escalier gêne la vue sur le jardin.',le:'2026-11-15T18:05:00'}},{id:'d9',t:'Plans APD',e:'',taille:'9,8 Mo',le:'2026-11-28',serie:'sAPD',v:2,av:true,ch:'Salon agrandi de 1,20 m comme demandé, escalier déplacé côté jardin.',val:null},{id:'d4',t:'APS – perspectives 3D',e:'e3',taille:'12,3 Mo'},{id:'d5',t:'APD – plans cotés 1/50',e:'e4',taille:'9,8 Mo'},{id:'d6',t:'APD – notice descriptive',e:'e4',taille:'1,2 Mo'},{id:'d7',t:'Dossier de permis de construire',e:'e5',taille:'—'}],
      actus:[{id:'a1',d:'2026-11-26',t:'Les plans cotés de l’APD sont en cours. Je vous propose une réunion de validation le 10 décembre à l’agence.'},{id:'a2',d:'2026-11-04',t:'Paiement de l’APS bien reçu, merci. Les plans et les perspectives 3D sont disponibles.'}] },
    { id:'p2', nom:'Immeuble R+3', lieu:'Bonabéri, Douala', programme:'Logements et commerces · 1 150 m²', client:{ id:'c2', nom:'SCI Les Palmiers', tel:'237677000002' }, phases: ph([100,100,100,100,40,0]),
      echeances:[{id:'g1',lib:'Acompte',montant:3600000,date:'2026-03-01',paye:'2026-03-02',mode:'Virement'},{id:'g2',lib:'APS + APD',montant:5400000,date:'2026-06-01',paye:'2026-06-10',mode:'Virement'},{id:'g3',lib:'Permis de construire',montant:3600000,date:'2026-09-01',paye:'2026-09-15',mode:'Virement'},{id:'g4',lib:'DCE',montant:2700000,date:'2026-12-10',paye:null,mode:''},{id:'g5',lib:'Suivi de chantier',montant:2700000,date:'',paye:null,mode:''}],
@@ -655,7 +775,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.9.3', code: 13 };
+const VERSION_APP = { nom: '1.10', code: 14 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;

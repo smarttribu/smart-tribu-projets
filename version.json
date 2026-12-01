@@ -1,18 +1,19 @@
 {
-    "nom":  "1.9.3",
-    "code":  13,
+    "nom":  "1.10",
+    "code":  14,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-01",
     "nouveautes_architecte":  [
-                                  "Mises à jour vérifiées aussi à chaque retour dans l’appli",
-                                  "Œil pour afficher le mot de passe tapé"
+                                  "Validation des plans par le client, version par version",
+                                  "Suivi des versions et relance sur WhatsApp",
+                                  "PDF rangés sur Cloudflare R2 : 10 Go et téléchargements illimités"
                               ],
     "nouveautes_client":  [
-                              "Mises à jour vérifiées aussi à chaque retour dans l’appli",
-                              "Œil pour afficher le mot de passe tapé à la connexion"
+                              "Donnez votre avis sur les plans : approuver ou demander des modifications",
+                              "Historique des versions de chaque plan"
                           ],
     "nouveautes":  [
-                       "Mises à jour vérifiées aussi à chaque retour dans l’appli",
-                       "Œil pour afficher le mot de passe tapé à la connexion"
+                       "Donnez votre avis sur les plans : approuver ou demander des modifications",
+                       "Historique des versions de chaque plan"
                    ]
 }
