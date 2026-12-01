@@ -185,8 +185,8 @@ function avancement(id, v){
   agir(() => { for (const p of S.projets) p.phases.forEach(f => { if (f.id === id) f.av = v; }); },
        () => patch('phases', id, { avancement: v }), 'Avancement enregistré');
 }
-function marquer(id){
-  const mode = ($('#mode-' + id) || {}).value || '';
+function marquer(id, modeChoisi){
+  const mode = modeChoisi || ($('#mode-' + id) || {}).value || '';
   const p = P(), e = trouverEch(id), n = p.docs.filter(d => d.e === id).length;
   agir(() => { e.paye = aujourdhui(); e.mode = mode; },
        () => patch('echeances', id, { paye_le: aujourdhui(), mode }),
@@ -420,6 +420,7 @@ function choisir(id){ S.sel = id; S.vueArchi = 'projet'; LS.set('st_sel', id); r
 const ICO_ACT = { connexion: '👤', telechargement: '⬇️' };
 const nonLues = () => (S.activites || []).filter(a => a.id > (LS.get('st_act_vue') || 0)).length;
 function ouvrirActivite(client){
+  if (window.rArchiMobile){ S.filtreAct = { type: '', client: client || '' }; return ouvrirActiviteMobile(); }
   S.vueArchi = 'activite'; S.filtreAct = { type: '', client: client || '' };
   const max = (S.activites || []).reduce((m, a) => Math.max(m, a.id), 0); if (max) LS.set('st_act_vue', max);   // vu : la pastille disparaît
   render(); window.scrollTo(0, 0);
@@ -546,6 +547,7 @@ function aller(id, b){
 
 /* ---------- Architecte ---------- */
 function rArchi(){
+  if (window.rArchiMobile) return estMobile() ? rArchiMobile() : rArchiBureau();   // archi_mobile.js : téléphone (pages + barre du bas) / ordinateur (colonne + onglets)
   const p = P();
   const gT = S.projets.reduce((a, x) => a + tot(x), 0), gP = S.projets.reduce((a, x) => a + paye(x), 0);
   const aside = `<aside>
@@ -668,7 +670,9 @@ function proposerApk(){
       { id: 4, client_id: 'c2', type: 'telechargement', titre: 'SCI Les Palmiers a ouvert un PDF', texte: 'Permis de construire – dossier complet (Immeuble R+3)', cree_le: il(1, 18, 40) },
       { id: 3, client_id: 'c2', type: 'connexion', titre: 'SCI Les Palmiers s’est connectée', texte: 'Projet : Immeuble R+3', cree_le: il(1, 18, 38) },
       { id: 2, client_id: 'c1', type: 'connexion', titre: 'M. & Mme Ebongue se sont connectés', texte: 'Projet : Villa R+1', cree_le: il(3, 9, 14) } ];
-    render(); if (QS.get('archi') === 'activite') ouvrirActivite(); return; }   // ?archi=activite : captures
+    render(); if (QS.get('archi') === 'activite') ouvrirActivite();
+    const am = QS.get('am'); if (am && window.rArchiMobile){ const [pg, og] = am.split(':'); if (pg === 'projet') amProjet('p1', og); else amAller(pg); }   // ?am=projets|activite|encaissements|clients|projet:apercu… (captures)
+    return; }   // ?archi=activite : captures
   render();
   if (session){
     try { await charger(); }

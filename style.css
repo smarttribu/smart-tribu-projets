@@ -220,3 +220,64 @@ input[type=range]{width:130px;accent-color:#ffffc3}
 .jour-act{font-size:11px;font-weight:700;letter-spacing:.12em;color:#5e7276;margin:14px 4px 6px}
 .ligne .icone.act-connexion,.ligne .icone.act-telechargement{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;font-size:15px}
 .icone.act-connexion{background:rgba(45,212,191,.14)}.icone.act-telechargement{background:rgba(245,176,65,.14)}
+
+/* ---------- Espace architecte : version téléphone (archi_mobile.js) ---------- */
+.am{max-width:560px;margin:0 auto;padding:16px 14px 118px}
+.am .hdr .ib{font-size:17px}
+.am-ln{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.am-pj{display:block;width:100%;text-align:left;color:var(--text);cursor:pointer}
+.am-pj b{font-size:15px}
+.am-barre{display:flex;height:7px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.07);margin-top:10px}
+.am-barre i{display:block;height:100%}
+.am-retour{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.am-retour .ib{font-size:22px;width:36px;height:36px}
+.am-retour b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.am-retour span{font-size:12px;color:var(--muted)}
+.am-onglets{display:flex;gap:6px;overflow-x:auto;margin:0 -14px 12px;padding:2px 14px 4px;scrollbar-width:none}
+.am-onglets::-webkit-scrollbar{display:none}
+.am-onglets .onglet{flex:none;padding:8px 13px;border-radius:99px;font-size:12.5px;font-weight:600;color:#8fa3a6;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.am-onglets .onglet.on{background:var(--cream);color:var(--brand);border-color:var(--cream)}
+.am-onglets .n{display:inline-grid;place-items:center;min-width:17px;height:17px;border-radius:9px;background:rgba(245,176,65,.3);color:#fde68a;font-size:10.5px;margin-left:5px;padding:0 4px}
+.am-onglets .onglet.on .n{background:var(--brand);color:var(--cream)}
+.am-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.am-actions>*{background:var(--card);border:1px solid rgba(255,255,195,.18);border-radius:16px;padding:12px 6px;text-align:center;font-size:11.5px;font-weight:600;color:#e7eeee;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
+.am-actions span{font-size:20px}
+.am-wa{width:22px;height:22px;vertical-align:-5px}
+.am-actions .am-wa{width:24px;height:24px}
+.am-prochaine{background:rgba(245,176,65,.08);margin:0 -10px;padding:11px 10px;border-radius:12px}
+.am .ligne{cursor:pointer}
+.am-nav .am-ic{font-size:19px;line-height:1;filter:grayscale(1) brightness(1.5);opacity:.75}
+.am-nav button.on .am-ic{filter:none;opacity:1}
+.am-pas{position:absolute;top:0;right:14%;background:#fb7185;color:#fff;font-size:10px;font-weight:700;border-radius:9px;padding:0 5px;line-height:16px}
+.am-act .entete h1{font-size:24px}
+
+/* ---------- Espace architecte : version ordinateur (rArchiBureau) ---------- */
+.bureau{display:grid;grid-template-columns:270px 1fr;min-height:calc(100vh - 34px)}
+.bureau .side{border-right:1px solid var(--border);background:rgba(2,11,14,.45);padding:18px 14px;display:flex;flex-direction:column;gap:5px;position:sticky;top:0;height:100vh;overflow:auto}
+.bureau .mq{display:flex;align-items:center;gap:10px;margin:0 4px 16px}
+.bureau .mq b{display:block;font-size:16px}.bureau .mq span{font-size:12px;color:var(--muted)}
+.bureau .mn{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:13px;font-size:14px;font-weight:600;color:#9fb0b2;background:none;border:none;text-align:left;cursor:pointer;width:100%}
+.bureau .mn.on{background:rgba(255,255,195,.1);color:#ffffc3;box-shadow:inset 0 0 0 1px rgba(255,255,195,.3)}
+.bureau .mn .pas{margin-left:auto;background:#fb7185;color:#fff;font-size:11px;border-radius:9px;padding:1px 7px}
+.bureau .sep{height:1px;background:var(--border);margin:10px 4px}
+.bureau .sous{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--dim);margin:2px 8px 4px}
+.bureau .pj2{display:block;width:100%;text-align:left;padding:9px 12px;border-radius:12px;font-size:13.5px;color:#c9d4d4;background:none;border:1px solid transparent;cursor:pointer}
+.bureau .pj2 small{display:block;font-size:11.5px;color:var(--dim)}
+.bureau .pj2.on{background:var(--card);border-color:rgba(255,255,195,.25);color:#fff}
+.bureau .bt-n{margin-top:auto}
+.bureau .main{padding:24px 30px 40px;max-width:1240px}
+.bureau .top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.bureau .top h1{font-size:30px;font-weight:800;letter-spacing:-.035em;margin:8px 0 2px}
+.bureau .bts{display:flex;gap:8px;flex-wrap:wrap}
+.bo1{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:#e3ebea;border-radius:13px;padding:11px 15px;font-size:13.5px;font-weight:700;cursor:pointer}
+.bo-wa{border-color:rgba(37,211,102,.45)}
+.bureau .tabs{display:flex;gap:4px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:16px;flex-wrap:wrap}
+.bureau .tab{padding:12px 16px;font-size:14px;font-weight:600;color:#8fa3a6;background:none;border:none;border-bottom:2.5px solid transparent;margin-bottom:-1px;cursor:pointer}
+.bureau .tab.on{color:#ffffc3;border-color:#ffffc3}
+.bureau .tab .n{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:rgba(245,176,65,.25);color:#fde68a;font-size:11px;margin-left:6px;padding:0 4px}
+.deux-b{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}
+.deux-b>div{min-width:0}
+.bureau-actions>*{padding:18px 8px;font-size:13px}
+.am-large{max-width:880px;margin:0;padding:0}
+.am-large-corps{max-width:880px}
+@media(max-width:1000px){.deux-b{grid-template-columns:1fr}.bureau .kpis{grid-template-columns:1fr 1fr}}
