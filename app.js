@@ -655,7 +655,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.9.2', code: 12 };
+const VERSION_APP = { nom: '1.9.3', code: 13 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -684,6 +684,17 @@ async function verifierMiseAJour(){
   }
 }
 
+/* Vérifier au démarrage ET à chaque retour dans l'appli : Android reprend souvent l'appli restée en mémoire sans la recharger.
+   Au plus une fois toutes les 10 min ; pas de 2e fenêtre si celle de la mise à jour est déjà ouverte. */
+let dernierControleMaj = 0;
+function controleMaj(){
+  if (Date.now() - dernierControleMaj < 6e5) return;
+  if ($('#modal').classList.contains('on') && /Mise à jour disponible/.test($('#modal').textContent)) return;
+  dernierControleMaj = Date.now(); verifierMiseAJour();
+}
+window.auRetour = controleMaj;                                        // appelé par MainActivity.onResume (APK à partir de la 1.9.3)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') controleMaj(); });
+
 /* ---------- Version web : proposer l'application Android (pas dans l'APK lui-même) ---------- */
 function proposerApk(){
   if (window.Android || QS.has('sansapk') || location.hostname === 'appli.smarttribu.local') return;
@@ -703,7 +714,7 @@ function proposerApk(){
 (async function demarrer(){
   intro();
   proposerApk();
-  setTimeout(verifierMiseAJour, document.getElementById('intro') ? 4600 : 800);
+  setTimeout(controleMaj, document.getElementById('intro') ? 4600 : 800);
   if (DEMO){ S.role = 'architecte'; S.projets = LS.get('st_demo') || demo(); S.jauges = { stockage: 41e6, telecharge_mois: 236e6, nb_mois: 31 };
     const il = (j, h, m) => { const d = new Date(); d.setDate(d.getDate() - j); d.setHours(h, m, 0, 0); return d.toISOString(); };
     S.activites = [

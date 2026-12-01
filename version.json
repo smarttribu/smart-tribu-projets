@@ -1,17 +1,18 @@
 {
-    "nom":  "1.9.2",
-    "code":  12,
+    "nom":  "1.9.3",
+    "code":  13,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-01",
     "nouveautes_architecte":  [
-                                  "Œil pour afficher le mot de passe tapé (connexion et changement de mot de passe)"
+                                  "Mises à jour vérifiées aussi à chaque retour dans l’appli",
+                                  "Œil pour afficher le mot de passe tapé"
                               ],
     "nouveautes_client":  [
-                              "Œil pour afficher le mot de passe tapé à la connexion",
-                              "Affichage des paiements payés plus lisible"
+                              "Mises à jour vérifiées aussi à chaque retour dans l’appli",
+                              "Œil pour afficher le mot de passe tapé à la connexion"
                           ],
     "nouveautes":  [
-                       "Œil pour afficher le mot de passe tapé à la connexion",
-                       "Affichage des paiements payés plus lisible"
+                       "Mises à jour vérifiées aussi à chaque retour dans l’appli",
+                       "Œil pour afficher le mot de passe tapé à la connexion"
                    ]
 }
