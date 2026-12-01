@@ -313,3 +313,12 @@ input[type=range]{width:130px;accent-color:#ffffc3}
 
 /* Fenêtre « Mise à jour disponible » */
 .liste-maj{margin:4px 0 0 18px;font-size:13.5px;line-height:1.55;color:#d4dede}
+
+/* Ordinateur : reste à encaisser (tous projets) en haut de la colonne de gauche */
+.bureau .side-total{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:3px;margin:6px 0 10px;padding:13px 14px;border-radius:14px;background:linear-gradient(150deg,rgba(14,83,99,.55),rgba(7,54,64,.35));border:1px solid var(--border2)}
+.bureau .side-total:hover{border-color:rgba(245,176,65,.45)}
+.bureau .side-total .k{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bureau .side-total b{font-size:21px;color:var(--epa);letter-spacing:-.01em}
+.bureau .side-total .muted{font-size:12px}
+.bureau .side-barre{height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:5px}
+.bureau .side-barre i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#14b8a6,#5eead4)}

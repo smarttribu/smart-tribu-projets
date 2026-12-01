@@ -1,13 +1,19 @@
 {
-    "nom":  "1.9",
-    "code":  10,
+    "nom":  "1.9.1",
+    "code":  11,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-01",
+    "nouveautes_architecte":  [
+                                  "Reste à encaisser de tous les projets affiché sur ordinateur",
+                                  "Nouveautés de mise à jour propres à l’architecte et au client",
+                                  "Textes d’aide sans emoji"
+                              ],
+    "nouveautes_client":  [
+                              "Affichage des paiements payés plus lisible",
+                              "Petites corrections"
+                          ],
     "nouveautes":  [
-                       "Étapes et paiements modifiables avec le crayon ✏️",
-                       "Appui long pour changer l’ordre des étapes et des paiements",
-                       "Vraie date de paiement, modifiable",
-                       "Nouvel affichage des paiements payés",
-                       "Mises à jour proposées automatiquement"
+                       "Affichage des paiements payés plus lisible",
+                       "Petites corrections"
                    ]
 }

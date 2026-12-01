@@ -84,7 +84,7 @@ function amPaiements(p){
       <div class="pai-droite"><b class="num pai-montant">${F(e.montant)}</b>${e.paye ? '' : `<button class="bt ${st === 'du' ? 'rev' : 'ghost'} petit" onclick="amChoisirMode('${e.id}')">Marquer payé</button>`}</div>
       <button class="mini am-crayon" title="Modifier" onclick="amEditerEcheance('${e.id}')">${I.edit}</button></div>`; }).join('')}</div>
     <button class="bt ghost large" onclick="editerEcheance()">＋ Ajouter une échéance</button>
-    <p class="dim" style="text-align:center;margin-top:10px">✏️ pour modifier (montant, dates, mode) ou annuler un paiement · maintenez une échéance appuyée puis glissez-la pour changer l’ordre</p>`;
+    <p class="dim" style="text-align:center;margin-top:10px">Touchez le crayon pour modifier (montant, dates, mode) ou annuler un paiement · maintenez une échéance appuyée puis glissez-la pour changer l’ordre</p>`;
 }
 function amChoisirMode(id){
   const e = trouverEch(id), modes = ['Orange Money', 'MTN MoMo', 'Virement', 'Espèces', 'Chèque'];
@@ -133,7 +133,7 @@ function amEtapes(p){
       <button class="mini am-crayon" title="Modifier" onclick="amEditerEtape('${f.id}')">${I.edit}</button>
       <input type="range" min="0" max="100" step="10" value="${f.av}" style="width:100%" oninput="this.parentNode.querySelector('.montant').textContent=this.value+' %'" onchange="avancement('${f.id}',+this.value)"></div>`).join('') || '<p class="dim">Aucune étape.</p>'}</div>
     <button class="bt ghost large" onclick="amEditerEtape()">＋ Ajouter une étape</button>
-    <p class="dim" style="text-align:center;margin-top:10px">✏️ pour modifier · maintenez une étape appuyée puis glissez-la pour changer l’ordre</p>`;
+    <p class="dim" style="text-align:center;margin-top:10px">Touchez le crayon pour modifier · maintenez une étape appuyée puis glissez-la pour changer l’ordre</p>`;
 }
 /* déplacer une étape ou une échéance d'un cran (renumérote l'ordre et n'enregistre que ce qui change) */
 function amDeplacer(table, id, sens){
@@ -172,7 +172,7 @@ function amClient(p){
   return `<div class="card"><h3>${esc(p.client.nom)}</h3>
       <div class="ligne"><div class="grow"><div class="dim">Identifiant de connexion</div><b class="num">${esc(telAff(p.client.tel))}</b></div><span class="chip ok">Actif</span></div>
       <div class="ligne"><div class="grow"><div class="dim">Dernière activité</div><b>${a ? esc(a.titre.replace(/^.*? (s’est|se sont|s'est|a|ont) /, '$1 ')) + ' · ' + ilYa(a.cree_le) : 'pas encore connecté'}</b></div></div></div>
-    <button class="bt ghost large" style="margin-bottom:8px" onclick="modifierClient()">✏️ Modifier le nom ou le numéro</button>
+    <button class="bt ghost large" style="margin-bottom:8px" onclick="modifierClient()">${I.edit} Modifier le nom ou le numéro</button>
     <button class="bt ghost large" style="margin-bottom:8px" onclick="reinitialiser()">🔑 Nouveau mot de passe provisoire</button>
     <button class="bt ghost large" onclick="ouvrirLien(waLien('${p.client.tel}','Bonjour, voici le lien de votre espace projet Smart Tribu : https://smarttribu.github.io/smart-tribu-projets/'))">${LOGO_WA} Envoyer le lien par WhatsApp</button>
     <div class="card danger" style="margin-top:16px"><h3 style="color:#fda4af">Zone sensible</h3><div class="ligne"><div class="grow"><div class="titre">Supprimer ce projet</div><div class="dim">phases, échéances, PDF et messages</div></div><button class="bt petit supp" onclick="supprimerProjet()">Supprimer</button></div></div>`;
@@ -230,6 +230,8 @@ function rArchiBureau(){
   const pj = x => `<button class="pj2 ${(M.page === 'projets' || M.page === 'projet') && p && x.id === p.id ? 'on' : ''}" onclick="amProjet('${x.id}', M.onglet)">${esc(x.nom)}<small>${esc(x.client.nom)}</small></button>`;
   const aside = `<aside class="side">
     <div class="mq">${tuile(42)}<div style="flex:1"><b>Smart Tribu</b><span>Espace architecte</span></div><button class="mini" title="Compte" onclick="amCompte()">⚙️</button></div>
+    ${(() => { const gT = S.projets.reduce((a, x) => a + tot(x), 0), gP = S.projets.reduce((a, x) => a + paye(x), 0);
+      return `<button class="side-total" title="Voir les encaissements" onclick="amAller('encaissements')"><span class="k">Reste à encaisser · ${S.projets.length} projet(s)</span><b class="num">${F(gT - gP)}</b><span class="muted">Encaissé : ${F(gP)}</span>${gT ? `<span class="side-barre"><i style="width:${Math.round(gP / gT * 100)}%"></i></span>` : ''}</button>`; })()}
     ${it('projets', '🏠', 'Projets')}${it('activite', '🔔', 'Activité des clients', n && M.page !== 'activite' ? `<span class="pas">${n}</span>` : '')}${it('encaissements', '💰', 'Encaissements')}${it('clients', '👤', 'Clients')}
     <div class="sep"></div><div class="sous">PROJETS EN COURS</div>${enCours.map(pj).join('') || '<p class="dim" style="padding:0 12px">Aucun</p>'}
     ${finis.length ? `<div class="sous" style="margin-top:10px">TERMINÉS</div>${finis.map(pj).join('')}` : ''}

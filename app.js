@@ -645,7 +645,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.9', code: 10 };
+const VERSION_APP = { nom: '1.9.1', code: 11 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -655,7 +655,11 @@ async function verifierMiseAJour(){
   if (window.Android || QS.has('testmaj')){                          // APK : proposer le téléchargement
     const plusTard = LS.get('st_maj_plustard') || {};
     if (plusTard[v.code] > Date.now() && !QS.has('testmaj')) return;
-    const nouv = (v.nouveautes || []).map(n => `<li>${esc(n)}</li>`).join('');
+    // nouveautés selon le profil : on attend la connexion (2 min au plus) pour ne pas montrer au client celles de l'architecte
+    for (let i = 0; i < 40 && !DEMO && !S.role; i++) await new Promise(r => setTimeout(r, 3000));
+    const archi = DEMO ? vueDemo !== 'client' : S.role === 'architecte';
+    const liste = archi ? (v.nouveautes_architecte || v.nouveautes) : (v.nouveautes_client || v.nouveautes);
+    const nouv = (liste || []).map(n => `<li>${esc(n)}</li>`).join('');
     const ouvrir = () => fenetre('Mise à jour disponible',
       `<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${tuile(46)}<div><b style="font-size:16px">Smart Tribu Projets ${esc(v.nom)}</b><div class="dim">Vous avez la version ${esc(VERSION_APP.nom)}</div></div></div>
        ${nouv ? `<div class="dim" style="margin-bottom:4px">Nouveautés :</div><ul class="liste-maj">${nouv}</ul>` : ''}
