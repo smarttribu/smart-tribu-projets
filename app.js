@@ -484,7 +484,7 @@ function choisir(id){ S.sel = id; S.vueArchi = 'projet'; LS.set('st_sel', id); r
 const BADGE = (t => { let d = ''; for (let i = 0; i < 24; i++){ const r = i % 2 ? 10.1 : 12, a = Math.PI * 2 * i / 24 - Math.PI / 2; d += (i ? 'L' : 'M') + (12 + r * Math.cos(a)).toFixed(2) + ' ' + (12 + r * Math.sin(a)).toFixed(2); }
   return s => `<svg class="badge-v" viewBox="0 0 24 24" width="${s}" height="${s}" aria-label="Vérifié"><defs><linearGradient id="bvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe17a"/><stop offset=".55" stop-color="#f5b70a"/><stop offset="1" stop-color="#c98a00"/></linearGradient></defs><path d="${d}Z" fill="url(#bvg)" stroke="#e0a100" stroke-width=".6" stroke-linejoin="round"/><path d="M7.4 12.3l3 3 6.2-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`; })();
 const ARCHI = () => C.architecte || {};
-const avatarArchi = (taille, badge) => `<span class="av-archi" style="width:${taille}px;height:${taille}px"><img src="${esc(ARCHI().photo || 'architecte.jpg')}" alt="">${badge ? `<span class="av-badge">${BADGE(Math.max(12, Math.round(taille * .24)))}</span>` : ''}</span>`;
+const avatarArchi = (taille) => `<span class="av-archi" style="width:${taille}px;height:${taille}px"><img src="${esc(ARCHI().photo || 'architecte.jpg')}" alt=""></span>`;
 function ouvrirContact(url){ if (/^(tel|mailto):/.test(url) && !(window.Android && Android.ouvrir)) location.href = url; else ouvrirLien(url); }
 function carteArchi(){   // client : « Votre architecte »
   const a = ARCHI(); if (!a.nom) return '';
@@ -850,7 +850,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.12', code: 17 };
+const VERSION_APP = { nom: '1.12.1', code: 18 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
