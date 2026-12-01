@@ -1,18 +1,22 @@
 {
-    "nom":  "1.11",
-    "code":  16,
+    "nom":  "1.12",
+    "code":  17,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-01",
     "nouveautes_architecte":  [
-                                  "Mise à jour dans l’appli, avec barre de progression",
-                                  "Notification quand l’appli est à jour : touchez pour la rouvrir"
+                                  "Lecteur PDF intégré : les plans s’ouvrent dans l’appli",
+                                  "Profil de l’architecte avec badge vérifié",
+                                  "Fenêtre des documents simplifiée",
+                                  "Nouvelle icône, mieux centrée"
                               ],
     "nouveautes_client":  [
-                              "Mise à jour dans l’appli, avec barre de progression",
-                              "Notification quand l’appli est à jour : touchez pour la rouvrir"
+                              "Lecteur PDF intégré : vos plans s’ouvrent dans l’appli",
+                              "Profil de votre architecte et ses coordonnées",
+                              "Nouvelle icône"
                           ],
     "nouveautes":  [
-                       "Mise à jour dans l’appli, avec barre de progression",
-                       "Notification quand l’appli est à jour : touchez pour la rouvrir"
+                       "Lecteur PDF intégré : vos plans s’ouvrent dans l’appli",
+                       "Profil de votre architecte et ses coordonnées",
+                       "Nouvelle icône"
                    ]
 }

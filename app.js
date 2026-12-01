@@ -307,9 +307,13 @@ async function ouvrirDoc(id){
   if (DEMO){ toast('Démo : le PDF « ' + d.t + ' » s’ouvrirait ici'); return; }
   try {
     attente(true);
-    if (estR2(d.chemin)) ouvrirLien((await r2({ action:'lire', chemin: d.chemin })).url);
+    let url;
+    if (estR2(d.chemin)) url = (await r2({ action:'lire', chemin: d.chemin })).url;
     else { const j = await req('/storage/v1/object/sign/documents/' + d.chemin, { method:'POST', body: { expiresIn: 600 } });
-           ouvrirLien(BASE + '/storage/v1' + (j.signedURL || j.signedUrl)); }
+           url = BASE + '/storage/v1' + (j.signedURL || j.signedUrl); }
+    // lecteur intégré (lecteur.js) ; s'il échoue, le PDF s'ouvre comme avant (navigateur / téléchargement)
+    if (window.lirePdf){ try { await lirePdf(url, d.t + ((d.v || 1) > 1 ? ' · V' + d.v : ''), url); } catch(x){ ouvrirLien(url); } }
+    else ouvrirLien(url);
     req('/rest/v1/rpc/noter_telechargement', { method:'POST', body:{ p_doc: id } }).catch(() => {});   // jauge des téléchargements
   } catch(e){ toast(/not found|not_found|unauthorized|verrouill|403|400/i.test(e.message) ? 'Ce document n’est pas encore débloqué.' : e.message); }
   finally { attente(false); }
@@ -474,6 +478,41 @@ const libre = (p, d) => !d.e || !!(ech(p, d.e) || {}).paye;
 function anneau(pc, t){ const r = t/2 - 6, c = 2 * Math.PI * r; return `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}"><circle cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/><circle class="av" cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="#ffffc3" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c*pc/100} ${c}" transform="rotate(-90 ${t/2} ${t/2})"/></svg>`; }
 function pile(p){ const T = tot(p) || 1, pr = p.echeances.find(e => !e.paye); return `<div class="stack"><i style="width:${paye(p)/T*100}%;background:var(--rev)"></i><i style="width:${(pr ? pr.montant : 0)/T*100}%;background:var(--epa)"></i></div>`; }
 function choisir(id){ S.sel = id; S.vueArchi = 'projet'; LS.set('st_sel', id); render(); window.scrollTo(0, 0); }
+
+/* ---------- Profil de l'architecte : photo ronde + badge vérifié doré, coordonnées ---------- */
+// badge « vérifié » façon Twitter : rosette dorée à 12 festons, coche blanche
+const BADGE = (t => { let d = ''; for (let i = 0; i < 24; i++){ const r = i % 2 ? 10.1 : 12, a = Math.PI * 2 * i / 24 - Math.PI / 2; d += (i ? 'L' : 'M') + (12 + r * Math.cos(a)).toFixed(2) + ' ' + (12 + r * Math.sin(a)).toFixed(2); }
+  return s => `<svg class="badge-v" viewBox="0 0 24 24" width="${s}" height="${s}" aria-label="Vérifié"><defs><linearGradient id="bvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe17a"/><stop offset=".55" stop-color="#f5b70a"/><stop offset="1" stop-color="#c98a00"/></linearGradient></defs><path d="${d}Z" fill="url(#bvg)" stroke="#e0a100" stroke-width=".6" stroke-linejoin="round"/><path d="M7.4 12.3l3 3 6.2-6.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`; })();
+const ARCHI = () => C.architecte || {};
+const avatarArchi = (taille, badge) => `<span class="av-archi" style="width:${taille}px;height:${taille}px"><img src="${esc(ARCHI().photo || 'architecte.jpg')}" alt="">${badge ? `<span class="av-badge">${BADGE(Math.max(12, Math.round(taille * .24)))}</span>` : ''}</span>`;
+function ouvrirContact(url){ if (/^(tel|mailto):/.test(url) && !(window.Android && Android.ouvrir)) location.href = url; else ouvrirLien(url); }
+function carteArchi(){   // client : « Votre architecte »
+  const a = ARCHI(); if (!a.nom) return '';
+  return `<button class="card carte-archi" onclick="profilArchitecte()">${avatarArchi(48, true)}<span class="grow"><small>Votre architecte</small><b>${esc(a.nom)} ${BADGE(15)}</b><span class="dim">${esc(a.titre || '')}</span></span><span class="chev">›</span></button>`;
+}
+function profilArchitecte(){
+  const a = ARCHI(), tw = a.twitter ? String(a.twitter).replace(/^@/, '') : '';
+  const ligne = (ic, t, s, url) => `<button class="pf-ligne" onclick="ouvrirContact('${url}')"><span class="pf-ic">${ic}</span><span class="grow"><b>${t}</b><span>${s}</span></span><span class="chev">›</span></button>`;
+  const ico = d => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const m = $('#modal');
+  m.innerHTML = `<div class="card profil-archi"><div class="pf-fond"></div>
+    <div class="pf-tete">${avatarArchi(108, true)}</div>
+    <div class="pf-nom">${esc(a.nom || 'Architecte')} ${BADGE(22)}</div>
+    <div class="pf-titre">${esc(a.titre || '')}</div>
+    <div class="pf-actions">
+      ${a.tel ? `<button class="bt bt-wa" onclick="ouvrirLien(waLien('${esc(a.tel)}','Bonjour ${esc((a.nom || '').split(' ')[0])}, '))">${typeof LOGO_WA !== 'undefined' ? LOGO_WA : I.wa} WhatsApp</button>
+      <button class="bt ghost" onclick="ouvrirContact('tel:${esc(a.tel)}')">${ico('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>')} Appeler</button>` : ''}
+    </div>
+    <div class="pf-liste">
+      ${a.tel ? ligne(ico('<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>'), 'Téléphone', esc(telAff(a.tel)), 'tel:' + esc(a.tel)) : ''}
+      ${a.email ? ligne(ico('<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 6.5l9 6.5 9-6.5"/>'), 'E-mail', esc(a.email), 'mailto:' + esc(a.email)) : ''}
+      ${a.adresse ? ligne(ico('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>'), 'Adresse', esc(a.adresse), 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a.adresse)) : ''}
+      ${tw ? ligne('<b class="pf-x">𝕏</b>', 'X (Twitter)', '@' + esc(tw), 'https://x.com/' + encodeURIComponent(tw)) : ''}
+      ${a.instagram ? ligne(ico('<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6" fill="currentColor"/>'), 'Instagram', '@' + esc(String(a.instagram).replace(/\/+$/, '').split('/').pop()), esc(a.instagram)) : ''}
+    </div>
+    <div class="actions"><button class="bt" onclick="fermer()">Fermer</button></div></div>`;
+  m.classList.add('on');
+}
 
 /* ---------- Validation des plans : séries de versions et décisions du client ---------- */
 const serieDe = (p, d) => p.docs.filter(x => (x.serie || x.id) === (d.serie || d.id)).sort((x, y) => (x.v || 1) - (y.v || 1));
@@ -653,6 +692,7 @@ function rClient(){
     <h1 class="grad">${esc(p.nom)}</h1><div class="lieu">${esc([p.lieu, p.programme].filter(Boolean).join(' · '))}</div>
     <div class="rond">${anneau(a, 70)}<div><div class="pc">${a} %</div><div class="muted" style="color:#cfdada">${cours < 0 ? 'Projet terminé' : 'En cours : ' + esc(p.phases[cours].n)}</div></div></div>
   </div>
+  ${carteArchi()}
   ${aValider.map(d => `<div class="card alerte-v"><div class="k">À VALIDER</div><b>${esc(d.t)} ${VER(d)}</b><div class="dim">Votre architecte attend votre avis depuis le ${D(String(d.le || '').slice(0, 10))}.</div><button class="bt large" style="margin-top:10px" onclick="avisDoc('${d.id}')">Voir et donner mon avis</button></div>`).join('')}
   <div class="card" id="paiements"><h3>Paiements <small>${F(Pa)} payés sur ${F(T)}</small></h3>
     <div class="k">Reste à payer</div><div class="gros num">${F(T - Pa)}</div>
@@ -810,7 +850,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.11', code: 16 };
+const VERSION_APP = { nom: '1.12', code: 17 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;

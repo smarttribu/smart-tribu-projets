@@ -404,3 +404,57 @@ label.interr b{display:block;font-size:13px;color:var(--text)}label.interr .dim{
 .maj-info{margin-top:12px;font-size:13px;line-height:1.5;padding:10px 12px;border-radius:12px;background:rgba(245,176,65,.1);border:1px solid rgba(245,176,65,.35);color:#fde68a}
 .maj-info.err{background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.35);color:#fda4af}
 #modal .actions button:disabled{opacity:.45;pointer-events:none}
+
+/* Fenêtre d'un document : interrupteur net, boutons en grille */
+#modal label.interr{display:flex!important;width:auto}
+#modal input.sw-in{flex:none!important;width:44px!important;min-width:44px;height:26px!important;padding:0!important;border:0!important;border-radius:13px!important;margin:0!important;box-shadow:none}
+#modal input.sw-in:after{width:20px;height:20px}
+#modal input.sw-in:checked:after{left:21px}
+.doc-interr{margin-top:12px}
+.doc-boutons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.doc-boutons .bt{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;margin:0;padding:11px 8px;font-size:13.5px}
+.doc-suppr{display:flex;align-items:center;gap:6px;margin:14px auto 0;color:#fda4af!important;font-size:13px}
+/* Profil de l'architecte */
+.av-archi{position:relative;display:inline-block;flex:none;border-radius:50%}
+.av-archi img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;box-shadow:0 0 0 2px rgba(255,255,195,.85),0 8px 22px -8px rgba(0,0,0,.7)}
+.av-badge{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;border-radius:50%;background:var(--bg);padding:1.5px}
+.badge-v{display:inline-block;vertical-align:-3px;filter:drop-shadow(0 1px 2px rgba(201,138,0,.45))}
+.carte-archi{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex!important;align-items:center;gap:13px;padding:13px 15px!important;margin-bottom:12px;background:var(--card);border:1px solid rgba(245,183,10,.28);border-radius:18px}
+.carte-archi small{display:block;font-size:11px;color:var(--muted);letter-spacing:.04em}
+.carte-archi b{display:block;font-size:15.5px;margin:1px 0}
+.carte-archi .dim{font-size:11.5px}
+.chev{font-size:22px;color:var(--muted);line-height:1}
+.ib-av{all:unset;cursor:pointer;display:grid;place-items:center;margin-right:6px}
+#modal .profil-archi{position:relative;overflow:hidden;padding-top:0;max-height:92vh;overflow-y:auto;text-align:center}
+.pf-fond{height:92px;margin:0 -20px;background:radial-gradient(80% 120% at 20% 0%,rgba(45,212,191,.45),transparent 60%),radial-gradient(70% 120% at 100% 0%,rgba(245,183,10,.35),transparent 60%),linear-gradient(135deg,#0e5363,#073640)}
+.pf-tete{margin-top:-56px;display:flex;justify-content:center}
+.pf-tete .av-archi img{box-shadow:0 0 0 4px var(--bg),0 0 0 6px rgba(245,183,10,.7),0 18px 40px -14px rgba(0,0,0,.8)}
+.pf-tete .av-badge{right:-6px;bottom:-2px;padding:2px}
+.pf-nom{font-size:21px;font-weight:800;letter-spacing:-.02em;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:6px}
+.pf-titre{font-size:13px;color:var(--muted);margin-top:3px}
+.pf-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 6px}
+.pf-actions .bt{display:flex;align-items:center;justify-content:center;gap:7px}
+.pf-liste{text-align:left;margin-top:8px}
+.pf-ligne{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 4px;border-top:1px solid var(--border)}
+.pf-ligne b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.pf-ligne .grow>span{display:block;font-size:14.5px;color:var(--text);margin-top:1px;word-break:break-all}
+.pf-ic{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,195,.08);color:var(--cream)}
+.pf-x{font-size:17px;font-weight:800}
+.pf-ligne .grow,.carte-archi .grow{flex:1;min-width:0}
+
+/* Lecteur PDF intégré */
+#lecteur{position:fixed;inset:0;z-index:300;display:none;flex-direction:column;background:#0a1a1f}
+#lecteur.on{display:flex}
+body.lecteur-ouvert{overflow:hidden}
+.lc-barre{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:rgba(5,20,25,.96);border-bottom:1px solid var(--border)}
+.lc-titre{flex:1;min-width:0}.lc-titre b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lc-titre span{font-size:11.5px;color:var(--muted)}
+.lc-pages{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 8px 90px;transform-origin:50% 30%;touch-action:pan-x pan-y}
+.lc-page{position:relative;margin:0 auto 10px;background:#fff;border-radius:4px;box-shadow:0 8px 26px -10px rgba(0,0,0,.8)}
+.lc-page canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:4px}
+.lc-num{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#b9c4c6;font-size:22px;font-weight:700}
+.lc-attente{display:flex;flex-direction:column;align-items:center;gap:14px;margin-top:30vh;color:var(--muted);font-size:13.5px}
+.lc-attente i{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,195,.18);border-top-color:var(--cream);animation:lcTourne .8s linear infinite}
+@keyframes lcTourne{to{transform:rotate(360deg)}}
+.lc-zoom{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;border-radius:99px;background:rgba(8,28,34,.94);border:1px solid var(--border2);box-shadow:0 12px 30px -10px rgba(0,0,0,.8)}
+.lc-zoom button{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.07);color:var(--cream);font-size:22px;font-weight:600;cursor:pointer}
+.lc-zoom span{min-width:58px;text-align:center;font-size:13px;font-weight:700;color:#e3ebea}

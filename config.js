@@ -6,6 +6,9 @@ window.CONFIG = {
   // Les clients se connectent avec leur numéro ; il est traduit en adresse interne (aucun email n'est envoyé).
   modeleEmailClient: 'client{tel}@smarttribu.app',
   whatsappArchitecte: '+237699635969',
+  // Profil de l'architecte (visible par les clients et par l'architecte)
+  architecte: { nom: 'Hermann Churcky', titre: 'Architecte designer · Smart Tribu', tel: '+237699635969', email: 'hchurcky@gmail.com',
+                adresse: 'Makepe, Douala', twitter: 'churckyhermann', instagram: 'https://www.instagram.com/smarttribu/', photo: 'architecte.jpg' },
   // Paiement Orange Money : le bouton compose ce code USSD (transfert) ; le client valide avec son code secret.
   numeroOrangeMoney: '+237699635969',
   ussdOrangeMoney: '#150*1*1*{numero}*{montant}#'   // a verifier une fois avec un petit montant

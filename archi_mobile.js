@@ -26,6 +26,7 @@ function navPousser(remplacer){
     else history.pushState(Object.assign(navEtat(), { n: n + 1 }), ''); } catch(e){}
 }
 window.addEventListener('popstate', ev => {
+  if (window.lecteurOuvert && lecteurOuvert()){ fermerLecteur(true); return; }      // retour = fermer le lecteur PDF
   if ($('#modal').classList.contains('on')){ fermer(); try { history.pushState(Object.assign(navEtat(), { n: ((ev.state && ev.state.n) || 0) + 1 }), ''); } catch(e){} return; }
   const s = ev.state; if (!s || !s.st || S.role !== 'architecte') return;
   navRestaure = true; M.page = s.page; M.projet = s.projet; M.onglet = s.onglet || 'apercu'; if (s.projet) S.sel = s.projet;
@@ -34,6 +35,7 @@ window.addEventListener('popstate', ev => {
 try { if (!history.state) history.replaceState(Object.assign(navEtat(), { n: 0 }), ''); } catch(e){}
 // Android (MainActivity.onBackPressed) : 1 = géré dans l'appli, 0 = quitter
 window.retourAndroid = function(){
+  if (window.lecteurOuvert && lecteurOuvert()){ fermerLecteur(); return 1; }
   if ($('#modal').classList.contains('on')){ fermer(); return 1; }
   if (history.state && history.state.n > 0){ history.back(); return 1; }
   if (S.role === 'architecte' && estMobile() && M.page !== 'projets'){ M.page = 'projets'; M.projet = null; render(); return 1; }
@@ -84,7 +86,7 @@ function amProjets(){
   const nbC = S.projets.filter(p => !termine(p)).length;
   const puce = (k, t) => `<button class="puce ${f === k ? 'on' : ''}" onclick="M.filtreProjets='${k}';render()">${t}</button>`;
   return `<div class="am">
-    <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc((S.moi && S.moi.nom) || 'Architecte').split(' ')[0]}</b></div><button class="ib" title="Compte" onclick="amCompte()">⚙️</button></div>
+    <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc((S.moi && S.moi.nom) || 'Architecte').split(' ')[0]}</b></div><button class="ib-av" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(36, true)}</button><button class="ib" title="Compte" onclick="amCompte()">⚙️</button></div>
     <div class="card hero"><div class="k">Reste à encaisser · ${S.projets.length} projet(s)</div><div class="gros num" style="margin:6px 0 2px">${F(gT - gP)}</div><div class="muted">Encaissé : ${F(gP)}</div></div>
     ${jaugeR2()}
     <div class="filtres-act">${puce('cours', `En cours (${nbC})`)}${puce('fini', 'Terminés')}${puce('tous', 'Tous')}</div>
@@ -182,15 +184,15 @@ function amDoc(id){
   fenetre(esc(d.t) + ' ' + VER(d), `${versions.length > 1 || d.av ? `<div class="sous-card" style="margin-top:0"><h4>Suivi des versions <small>${versions.length} version${versions.length > 1 ? 's' : ''}</small></h4>${frise(p, d, true)}</div>` : ''}
     <label class="dim" style="display:block;margin:10px 0 6px">Visible par le client</label>
     <select id="am-lien" style="width:100%"><option value="">Toujours (document libre)</option>${p.echeances.map(e => `<option value="${e.id}" ${d.e === e.id ? 'selected' : ''}>Après : ${esc(e.lib)}</option>`).join('')}</select>
-    ${!d.val ? `<label class="interr" style="margin-top:10px"><span class="grow"><b>Demander l’avis du client</b><span class="dim">sur cette version (V${d.v || 1})</span></span><input type="checkbox" id="am-avis" class="sw-in" ${d.av ? 'checked' : ''}></label>` : ''}
-    ${et === 'attente' ? `<button class="bt ghost large" style="margin-top:10px" onclick="ouvrirLien(waLien('${p.client.tel}', ${esc(JSON.stringify(relance))}))">${LOGO_WA} Relancer sur WhatsApp</button>` : ''}
-    <label class="bt ghost large" style="margin-top:8px;cursor:pointer">＋ Publier une nouvelle version<input type="file" accept="application/pdf" hidden onchange="fermer();deposer(this,'${d.serie || d.id}')"></label>`,
-    [{ t: 'Enregistrer', f: () => { const v = $('#am-lien').value, a = $('#am-avis') ? $('#am-avis').checked : d.av;
+    ${!d.val ? `<label class="interr doc-interr"><span class="grow"><b>Demander l’avis du client</b><span class="dim">sur cette version (V${d.v || 1})</span></span><input type="checkbox" id="am-avis" class="sw-in" ${d.av ? 'checked' : ''}></label>` : ''}
+    ${et === 'attente' ? `<button class="bt bt-wa large" style="margin-top:10px" onclick="ouvrirLien(waLien('${p.client.tel}', ${esc(JSON.stringify(relance))}))">${LOGO_WA} Relancer sur WhatsApp</button>` : ''}
+    <div class="doc-boutons"><button class="bt ghost" onclick="fermer();ouvrirDocArchi('${d.id}')">${I.dl} Ouvrir</button>
+      <label class="bt ghost">＋ Nouvelle version<input type="file" accept="application/pdf" hidden onchange="fermer();deposer(this,'${d.serie || d.id}')"></label></div>
+    <button class="lien doc-suppr" onclick="fermer();supprimerDoc('${d.id}')">${I.del} Supprimer ce document</button>`,
+    [{ t: 'Fermer', c: 'ghost' },
+     { t: 'Enregistrer', f: () => { const v = $('#am-lien').value, a = $('#am-avis') ? $('#am-avis').checked : d.av;
          if (v !== d.e) lierDoc(id, v);
-         if (a !== d.av) agir(() => { d.av = a; }, () => patch('documents', id, { a_valider: a }), a ? 'Avis du client demandé' : 'Document pour information'); } },
-     { t: I.dl + ' Ouvrir', c: 'ghost', f: () => ouvrirDocArchi(id) },
-     { t: I.del + ' Supprimer', c: 'ghost', f: () => supprimerDoc(id) },
-     { t: 'Fermer', c: 'ghost' }]);
+         if (a !== d.av) agir(() => { d.av = a; }, () => patch('documents', id, { a_valider: a }), a ? 'Avis du client demandé' : 'Document pour information'); } }]);
 }
 function amEtapes(p){
   return `<div class="card hero"><div class="k">Avancement global</div><div class="gros num" style="color:var(--cream);margin:4px 0 8px">${av(p)} %</div><div class="am-barre"><i style="width:${av(p)}%;background:var(--cream)"></i></div></div>
@@ -275,7 +277,7 @@ function amClients(){
 }
 function amCompte(){
   fenetre('Compte', `${rJauges().replace('class="card jauges"', 'class="jauges" style="margin-bottom:10px"')}`,
-    [{ t: '🔑 Changer mon mot de passe', c: 'ghost', f: () => changerMdp() }, { t: '↩ Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
+    [{ t: 'Mon profil (vu par les clients)', c: 'ghost', f: () => setTimeout(profilArchitecte, 50) }, { t: '🔑 Changer mon mot de passe', c: 'ghost', f: () => changerMdp() }, { t: '↩ Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
 }
 
 function rArchiMobile(){
@@ -297,7 +299,7 @@ function rArchiBureau(){
   const enCours = S.projets.filter(x => !termine(x)), finis = S.projets.filter(termine);
   const pj = x => `<button class="pj2 ${(M.page === 'projets' || M.page === 'projet') && p && x.id === p.id ? 'on' : ''}" onclick="amProjet('${x.id}', M.onglet)">${esc(x.nom)}<small>${esc(x.client.nom)}</small></button>`;
   const aside = `<aside class="side">
-    <div class="mq">${tuile(42)}<div style="flex:1"><b>Smart Tribu</b><span>Espace architecte</span></div><button class="mini" title="Compte" onclick="amCompte()">⚙️</button></div>
+    <div class="mq">${tuile(42)}<div style="flex:1"><b>Smart Tribu</b><span>Espace architecte</span></div><button class="ib-av" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(34, true)}</button><button class="mini" title="Compte" onclick="amCompte()">⚙️</button></div>
     ${(() => { const gT = S.projets.reduce((a, x) => a + tot(x), 0), gP = S.projets.reduce((a, x) => a + paye(x), 0);
       return `<button class="side-total" title="Voir les encaissements" onclick="amAller('encaissements')"><span class="k">Reste à encaisser · ${S.projets.length} projet(s)</span><b class="num">${F(gT - gP)}</b><span class="muted">Encaissé : ${F(gP)}</span>${gT ? `<span class="side-barre"><i style="width:${Math.round(gP / gT * 100)}%"></i></span>` : ''}</button>`; })()}
     ${jaugeR2().replace('card am-quota am-r2', 'am-quota am-r2 side-r2')}
