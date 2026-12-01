@@ -185,11 +185,12 @@ function avancement(id, v){
   agir(() => { for (const p of S.projets) p.phases.forEach(f => { if (f.id === id) f.av = v; }); },
        () => patch('phases', id, { avancement: v }), 'Avancement enregistré');
 }
-function marquer(id, modeChoisi){
+function marquer(id, modeChoisi, dateChoisie){
   const mode = modeChoisi || ($('#mode-' + id) || {}).value || '';
+  const jour = dateChoisie || aujourdhui();   // date réelle du paiement (par défaut : aujourd'hui)
   const p = P(), e = trouverEch(id), n = p.docs.filter(d => d.e === id).length;
-  agir(() => { e.paye = aujourdhui(); e.mode = mode; },
-       () => patch('echeances', id, { paye_le: aujourdhui(), mode }),
+  agir(() => { e.paye = jour; e.mode = mode; },
+       () => patch('echeances', id, { paye_le: jour, mode }),
        '« ' + e.lib + ' » marqué payé' + (n ? ' – ' + n + ' document(s) débloqué(s)' : ''));
 }
 async function annuler(id){
@@ -526,7 +527,7 @@ function rClient(){
     <div class="leg3"><span><b style="background:var(--rev)"></b>Payé</span><span><b style="background:var(--epa)"></b>Prochaine échéance</span><span><b style="background:rgba(255,255,255,.15)"></b>À venir</span></div>
     ${proch ? `<div class="prochaine"><b>Prochaine échéance :</b> ${esc(proch.lib)} – ${F(proch.montant)}${proch.date ? ' · avant le ' + D(proch.date) : ''}${p.docs.some(d => d.e === proch.id) ? '<br>Elle débloquera ' + p.docs.filter(d => d.e === proch.id).length + ' document(s).' : ''}</div>
       ${C.numeroOrangeMoney ? `<button class="bt om large" onclick="payerOM('${proch.id}')"><img src="${LOGO_OM}" alt="">Payer avec Orange Money</button>` : ''}` : ''}
-    <div style="margin-top:14px">${p.echeances.map(e => `<div class="ligne"><div class="grow"><div class="titre">${esc(e.lib)}</div><div class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : 'Prévu ' + (e.date ? 'le ' + D(e.date) : ': à définir')}</div></div><div style="text-align:right"><div class="montant" style="font-weight:600">${F(e.montant)}</div>${e.paye ? `<span class="chip ok">${I.ok} Payé</span>` : (e === proch ? '<span class="chip du">À payer</span>' : '<span class="chip avenir">À venir</span>')}</div></div>`).join('')}</div>
+    <div style="margin-top:14px">${p.echeances.map(e => `<div class="ligne"><div class="grow"><div class="titre">${esc(e.lib)}</div><div class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : 'Prévu ' + (e.date ? 'le ' + D(e.date) : ': à définir')}</div></div><div style="text-align:right"><div class="montant" style="font-weight:700;${e.paye ? 'color:#99f6e4' : ''}">${F(e.montant)}</div>${e.paye ? `<span class="etat-paye"><span class="am-statut ok mini-statut">${I.ok}</span>Payé</span>` : (e === proch ? '<span class="chip du">À payer</span>' : '<span class="chip avenir">À venir</span>')}</div></div>`).join('')}</div>
   </div>
   <div class="card" id="documents"><h3>Documents <small>${p.docs.length - nbF} disponibles · ${nbF} verrouillés</small></h3>
     ${p.docs.length ? p.docs.map(d => { const ok = libre(p, d), e = ech(p, d.e); return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}"><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre">${esc(d.t)}</div><div class="dim">${ok ? 'PDF · ' + esc(d.taille) : 'Après le paiement : ' + esc(e.lib) + ' (' + F(e.montant) + ')'}</div></div>${ok ? `<button class="ouvrir" onclick="ouvrirDoc('${d.id}')">${I.dl}Ouvrir</button>` : ''}</div>`; }).join('') : '<p class="dim">Aucun document pour le moment.</p>'}
@@ -643,6 +644,32 @@ function render(){
   else app.innerHTML = S.role === 'architecte' ? rArchi() : rClient();
 }
 
+/* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
+const VERSION_APP = { nom: '1.9', code: 10 };
+const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
+async function verifierMiseAJour(){
+  if (DEMO && !QS.has('testmaj')) return;
+  let v; try { v = await (await fetch(URL_SITE + 'version.json?t=' + Date.now(), { cache: 'no-store' })).json(); } catch(e){ return; }
+  const localCode = +(QS.get('testmaj') || VERSION_APP.code);       // ?testmaj=5 : simule une ancienne version
+  if (!v || !(v.code > localCode)) return;
+  if (window.Android || QS.has('testmaj')){                          // APK : proposer le téléchargement
+    const plusTard = LS.get('st_maj_plustard') || {};
+    if (plusTard[v.code] > Date.now() && !QS.has('testmaj')) return;
+    const nouv = (v.nouveautes || []).map(n => `<li>${esc(n)}</li>`).join('');
+    const ouvrir = () => fenetre('Mise à jour disponible',
+      `<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${tuile(46)}<div><b style="font-size:16px">Smart Tribu Projets ${esc(v.nom)}</b><div class="dim">Vous avez la version ${esc(VERSION_APP.nom)}</div></div></div>
+       ${nouv ? `<div class="dim" style="margin-bottom:4px">Nouveautés :</div><ul class="liste-maj">${nouv}</ul>` : ''}
+       <p class="dim" style="margin-top:10px">Le fichier se télécharge, puis ouvrez-le pour installer : vos données sont conservées.</p>`,
+      [{ t: 'Plus tard', c: 'ghost', f: () => { plusTard[v.code] = Date.now() + 864e5; LS.set('st_maj_plustard', plusTard); } },
+       { t: I.dl + ' Télécharger la mise à jour', f: () => ouvrirLien(URL_SITE + (v.apk || 'SmartTribuProjets.apk') + '?v=' + v.code) }]);
+    if ($('#modal').classList.contains('on')) setTimeout(ouvrir, 6000); else ouvrir();
+  } else if (/github\.io$/.test(location.hostname)){                 // web : recharger une fois la page à jour (cache du navigateur)
+    if (sessionStorage.getItem('st_maj_web') === String(v.code)) return;
+    sessionStorage.setItem('st_maj_web', String(v.code));
+    location.replace(location.pathname + '?maj=' + v.code);
+  }
+}
+
 /* ---------- Version web : proposer l'application Android (pas dans l'APK lui-même) ---------- */
 function proposerApk(){
   if (window.Android || QS.has('sansapk') || location.hostname === 'appli.smarttribu.local') return;
@@ -662,6 +689,7 @@ function proposerApk(){
 (async function demarrer(){
   intro();
   proposerApk();
+  setTimeout(verifierMiseAJour, document.getElementById('intro') ? 4600 : 800);
   if (DEMO){ S.role = 'architecte'; S.projets = LS.get('st_demo') || demo(); S.jauges = { stockage: 41e6, telecharge_mois: 236e6, nb_mois: 31 };
     const il = (j, h, m) => { const d = new Date(); d.setDate(d.getDate() - j); d.setHours(h, m, 0, 0); return d.toISOString(); };
     S.activites = [

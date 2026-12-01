@@ -1,0 +1,13 @@
+{
+    "nom":  "1.9",
+    "code":  10,
+    "apk":  "SmartTribuProjets.apk",
+    "date":  "2026-12-01",
+    "nouveautes":  [
+                       "Étapes et paiements modifiables avec le crayon ✏️",
+                       "Appui long pour changer l’ordre des étapes et des paiements",
+                       "Vraie date de paiement, modifiable",
+                       "Nouvel affichage des paiements payés",
+                       "Mises à jour proposées automatiquement"
+                   ]
+}

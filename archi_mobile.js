@@ -69,18 +69,42 @@ function amApercu(p){
     ${pr ? `<div class="card"><h3>Prochaine échéance <small>${pr.date ? D(pr.date) : ''}</small></h3><div class="ligne"><div class="grow"><div class="titre">${esc(pr.lib)}</div><div class="dim">${n ? 'débloquera ' + n + ' document(s)' : 'aucun document lié'}</div></div><span class="montant" style="font-weight:700">${F(pr.montant)}</span></div></div>` : '<div class="card"><h3>Paiements</h3><p class="dim">Toutes les échéances sont payées.</p></div>'}
     ${rActiviteProjet(p)}`;
 }
+const STATUT_OK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const STATUT_DU = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>';
 function amPaiements(p){
-  const pr = prochaine(p);
-  return `<div class="card"><div class="am-ln"><div><div class="dim">Encaissé</div><b class="num" style="font-size:18px;color:#99f6e4">${F(paye(p))}</b></div><div style="text-align:right"><div class="dim">Reste dû</div><b class="num" style="font-size:18px;color:#fde68a">${F(tot(p) - paye(p))}</b></div></div></div>
-    <div class="card">${p.echeances.map(e => `<div class="ligne ${e === pr ? 'am-prochaine' : ''}" onclick="editerEcheance('${e.id}')"><div class="grow"><div class="titre">${esc(e.lib)}</div><div class="dim">${e.paye ? 'payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : (e.date ? 'avant le ' + D(e.date) : 'date à définir') + (p.docs.some(d => d.e === e.id) ? ' · ' + p.docs.filter(d => d.e === e.id).length + ' doc. liés' : '')}</div><div class="montant dim" style="font-weight:600">${F(e.montant)}</div></div>
-      ${e.paye ? `<button class="chip ok" onclick="event.stopPropagation();annuler('${e.id}')">${I.ok} Payé</button>` : e === pr ? `<button class="bt rev petit" onclick="event.stopPropagation();amChoisirMode('${e.id}')">Marquer payé</button>` : '<span class="chip avenir">À venir</span>'}</div>`).join('')}</div>
+  const pr = prochaine(p), nbP = p.echeances.filter(e => e.paye).length;
+  return `<div class="card"><div class="am-ln"><div><div class="dim">Encaissé</div><b class="num" style="font-size:18px;color:#99f6e4">${F(paye(p))}</b></div><div style="text-align:right"><div class="dim">Reste dû</div><b class="num" style="font-size:18px;color:#fde68a">${F(tot(p) - paye(p))}</b></div></div>
+      ${barreM(p)}<div class="dim" style="margin-top:6px">${nbP} échéance(s) payée(s) sur ${p.echeances.length}</div></div>
+    <div class="card am-liste-tri am-pai" data-table="echeances">${p.echeances.map(e => { const st = e.paye ? 'ok' : e === pr ? 'du' : 'av';
+      return `<div class="ligne am-tri pai-${st}" data-id="${e.id}">
+      <span class="am-poignee" title="Maintenir pour déplacer">⋮⋮</span>
+      <span class="am-statut ${st}">${st === 'ok' ? STATUT_OK : st === 'du' ? STATUT_DU : ''}</span>
+      <div class="grow"><div class="titre">${esc(e.lib)}</div>
+        <div class="dim">${e.paye ? `<span class="pai-date">Payé le ${D(e.paye)}</span>${e.mode ? ' · ' + esc(e.mode) : ''}` : (e.date ? (st === 'du' ? 'À régler avant le ' : 'Prévu le ') + D(e.date) : 'Date à définir') + (p.docs.some(d => d.e === e.id) ? ' · ' + p.docs.filter(d => d.e === e.id).length + ' doc. liés' : '')}</div></div>
+      <div class="pai-droite"><b class="num pai-montant">${F(e.montant)}</b>${e.paye ? '' : `<button class="bt ${st === 'du' ? 'rev' : 'ghost'} petit" onclick="amChoisirMode('${e.id}')">Marquer payé</button>`}</div>
+      <button class="mini am-crayon" title="Modifier" onclick="amEditerEcheance('${e.id}')">${I.edit}</button></div>`; }).join('')}</div>
     <button class="bt ghost large" onclick="editerEcheance()">＋ Ajouter une échéance</button>
-    <p class="dim" style="text-align:center;margin-top:10px">Touchez une échéance pour la modifier · « Payé » pour annuler</p>`;
+    <p class="dim" style="text-align:center;margin-top:10px">✏️ pour modifier (montant, dates, mode) ou annuler un paiement · maintenez une échéance appuyée puis glissez-la pour changer l’ordre</p>`;
 }
 function amChoisirMode(id){
   const e = trouverEch(id), modes = ['Orange Money', 'MTN MoMo', 'Virement', 'Espèces', 'Chèque'];
-  fenetre('Marquer payé', `<p style="font-size:14px;line-height:1.5">« ${esc(e.lib)} » – <b>${F(e.montant)}</b><br><span class="dim">Comment le client a-t-il payé ?</span></p>`,
-    modes.map(m => ({ t: m, c: m === 'Orange Money' ? '' : 'ghost', f: () => marquer(id, m) })).concat([{ t: 'Annuler', c: 'ghost' }]));
+  fenetre('Marquer payé', `<p style="font-size:14px;line-height:1.5">« ${esc(e.lib)} » – <b>${F(e.montant)}</b></p>
+    <label class="dim" style="display:block;margin:10px 0 6px">Date du paiement</label><input type="date" id="am-date" value="${aujourdhui()}" max="${aujourdhui()}" style="width:100%">
+    <p class="dim" style="margin-top:12px">Comment le client a-t-il payé ?</p>`,
+    modes.map(m2 => ({ t: m2, c: m2 === 'Orange Money' ? '' : 'ghost', f: () => marquer(id, m2, ($('#am-date') || {}).value || aujourdhui()) })).concat([{ t: 'Annuler', c: 'ghost' }]));
+}
+/* modifier une échéance : libellé, montant, date prévue ; et, si elle est payée, la vraie date et le mode de paiement */
+async function amEditerEcheance(id){
+  const e = trouverEch(id); if (!e) return;
+  const champs = [{ k:'lib', l:'Libellé', v:e.lib }, { k:'montant', l:'Montant (F CFA)', type:'number', v:e.montant }, { k:'date', l:'Date prévue', type:'date', v:e.date }];
+  if (e.paye) champs.push({ k:'paye', l:'Payé le', type:'date', v: String(e.paye).slice(0, 10) }, { k:'mode', l:'Mode de paiement', v:e.mode, ph:'Orange Money, MTN MoMo, Virement…' });
+  const v = await formulaire('Modifier l’échéance', champs, 'Enregistrer',
+    (e.paye ? `<button class="lien" style="color:#fde68a;margin-right:14px" onclick="fermer();annuler('${e.id}')">Annuler ce paiement</button>` : '') + `<button class="lien" style="color:#fda4af" onclick="fermer();supprimerEcheance('${e.id}')">Supprimer cette échéance</button>`);
+  if (!v || !v.lib) return;
+  const corps = { libelle: v.lib, montant: Math.max(0, Math.round(+v.montant || 0)), date_prevue: v.date || null };
+  if (e.paye){ if (v.paye) corps.paye_le = v.paye; corps.mode = v.mode || ''; }
+  agir(() => Object.assign(e, { lib: corps.libelle, montant: corps.montant, date: v.date }, e.paye ? { paye: corps.paye_le || e.paye, mode: corps.mode } : {}),
+       () => patch('echeances', id, corps), 'Échéance enregistrée');
 }
 function amDocuments(p){
   const f = M.filtreDocs, vis = p.docs.filter(d => libre(p, d)), ver = p.docs.filter(d => !libre(p, d));
@@ -102,8 +126,41 @@ function amDoc(id){
 }
 function amEtapes(p){
   return `<div class="card hero"><div class="k">Avancement global</div><div class="gros num" style="color:var(--cream);margin:4px 0 8px">${av(p)} %</div><div class="am-barre"><i style="width:${av(p)}%;background:var(--cream)"></i></div></div>
-    <div class="card">${p.phases.map(f => `<div class="ligne" style="flex-wrap:wrap"><div class="grow"><div class="titre">${esc(f.n)}</div><div class="dim">${f.av >= 100 ? 'terminé' : f.av > 0 ? 'en cours' : 'à venir'}</div></div><span class="montant" style="font-weight:700;color:${f.av >= 100 ? '#99f6e4' : f.av > 0 ? 'var(--cream)' : 'var(--muted)'}">${f.av} %</span>
-      <input type="range" min="0" max="100" step="10" value="${f.av}" style="width:100%" oninput="this.parentNode.querySelector('.montant').textContent=this.value+' %'" onchange="avancement('${f.id}',+this.value)"></div>`).join('')}</div>`;
+    <div class="card am-liste-tri" data-table="phases">${p.phases.map(f => `<div class="ligne am-tri" data-id="${f.id}" style="flex-wrap:wrap;cursor:default">
+      <span class="am-poignee" title="Maintenir pour déplacer">⋮⋮</span>
+      <div class="grow"><div class="titre">${esc(f.n)}</div><div class="dim">${f.av >= 100 ? 'terminé' : f.av > 0 ? 'en cours' : 'à venir'}</div></div>
+      <span class="montant" style="font-weight:700;color:${f.av >= 100 ? '#99f6e4' : f.av > 0 ? 'var(--cream)' : 'var(--muted)'}">${f.av} %</span>
+      <button class="mini am-crayon" title="Modifier" onclick="amEditerEtape('${f.id}')">${I.edit}</button>
+      <input type="range" min="0" max="100" step="10" value="${f.av}" style="width:100%" oninput="this.parentNode.querySelector('.montant').textContent=this.value+' %'" onchange="avancement('${f.id}',+this.value)"></div>`).join('') || '<p class="dim">Aucune étape.</p>'}</div>
+    <button class="bt ghost large" onclick="amEditerEtape()">＋ Ajouter une étape</button>
+    <p class="dim" style="text-align:center;margin-top:10px">✏️ pour modifier · maintenez une étape appuyée puis glissez-la pour changer l’ordre</p>`;
+}
+/* déplacer une étape ou une échéance d'un cran (renumérote l'ordre et n'enregistre que ce qui change) */
+function amDeplacer(table, id, sens){
+  const p = P(), liste = table === 'phases' ? p.phases : p.echeances;
+  const i = liste.findIndex(x => x.id === id), j = i + sens;
+  if (i < 0 || j < 0 || j >= liste.length) return;
+  const nouvelle = liste.slice(); [nouvelle[i], nouvelle[j]] = [nouvelle[j], nouvelle[i]];
+  const changes = nouvelle.map((x, k) => ({ x, ordre: k + 1 })).filter(c => c.x.ordre !== c.ordre);
+  agir(() => { nouvelle.forEach((x, k) => x.ordre = k + 1); if (table === 'phases') p.phases = nouvelle; else p.echeances = nouvelle; },
+       async () => { for (const c of changes) await patch(table, c.x.id, { ordre: c.ordre }); });
+}
+async function amEditerEtape(id){
+  const p = P(), f = id ? p.phases.find(x => x.id === id) : null;
+  const v = await formulaire(f ? 'Modifier l’étape' : 'Nouvelle étape', [{ k:'nom', l:'Nom de l’étape', v: f ? f.n : '', ph:'Ex. : Études techniques' }], f ? 'Enregistrer' : 'Ajouter',
+    f ? `<button class="lien" style="color:#fda4af" onclick="fermer();amSupprimerEtape('${f.id}')">Supprimer cette étape</button>` : '');
+  if (!v || !v.nom) return;
+  if (f) agir(() => { f.n = v.nom; }, () => patch('phases', id, { nom: v.nom }), 'Étape renommée');
+  else {
+    const ordre = p.phases.reduce((mx, x) => Math.max(mx, x.ordre || 0), 0) + 1;
+    agir(() => p.phases.push({ id: 'f' + Date.now(), n: v.nom, av: 0, ordre }),
+         () => req('/rest/v1/phases', { method:'POST', body: { projet_id: p.id, nom: v.nom, ordre, avancement: 0 } }), 'Étape ajoutée');
+  }
+}
+async function amSupprimerEtape(id){
+  const p = P(), f = p.phases.find(x => x.id === id);
+  if (!await confirmer('Supprimer l’étape « ' + f.n + ' » ? Le client ne la verra plus.', 'Supprimer')) return;
+  agir(() => { p.phases = p.phases.filter(x => x.id !== id); }, () => req('/rest/v1/phases?id=eq.' + id, { method:'DELETE' }), 'Étape supprimée');
 }
 function amMessages(p){
   return `<div class="card"><h3>Nouvelle pour le client <small>il est notifié</small></h3><textarea id="actu" placeholder="Ex. : Les plans de l’APD sont prêts, réunion le…"></textarea>
@@ -210,3 +267,56 @@ function bureauProjet(p){
         ${barreM(p)}</div>
     </div><div>${rActiviteProjet(p)}</div></div>`;
 }
+
+
+/* ---------- Réordonner par appui long + glisser (doigt ou souris) ---------- */
+function amReordonner(table, ids){
+  const p = P(), liste = table === 'phases' ? p.phases : p.echeances;
+  const nouvelle = ids.map(id => liste.find(x => x.id === id)).filter(Boolean);
+  if (nouvelle.length !== liste.length) return render();
+  const changes = nouvelle.map((x, k) => ({ x, ordre: k + 1 })).filter(c => c.x.ordre !== c.ordre);
+  if (!changes.length && nouvelle.every((x, k) => x === liste[k])) return render();
+  agir(() => { nouvelle.forEach((x, k) => x.ordre = k + 1); if (table === 'phases') p.phases = nouvelle; else p.echeances = nouvelle; },
+       async () => { for (const c of changes) await patch(table, c.x.id, { ordre: c.ordre }); }, 'Ordre enregistré');
+}
+const TRI = { ligne: null, liste: null, minuterie: null, x0: 0, y0: 0, actif: false, ignorerClic: false };
+function triPoint(ev){ const t = ev.touches ? ev.touches[0] : ev; return { x: t.clientX, y: t.clientY }; }
+function triDebut(ev){
+  const ligne = ev.target.closest && ev.target.closest('.am-tri');
+  if (!ligne || ev.target.closest('input,select,textarea') || (ev.button !== undefined && ev.button !== 0)) return;
+  const pt = triPoint(ev); TRI.ligne = ligne; TRI.liste = ligne.closest('.am-liste-tri'); TRI.x0 = pt.x; TRI.y0 = pt.y; TRI.actif = false;
+  clearTimeout(TRI.minuterie);
+  TRI.minuterie = setTimeout(() => {                       // appui long : la ligne est « saisie »
+    TRI.actif = true; ligne.classList.add('am-glisse'); TRI.liste.classList.add('am-tri-en-cours');
+    try { navigator.vibrate && navigator.vibrate(25); } catch(e){}
+  }, 380);
+}
+function triBouge(ev){
+  if (!TRI.ligne) return;
+  const pt = triPoint(ev);
+  if (!TRI.actif){ if (Math.abs(pt.x - TRI.x0) > 8 || Math.abs(pt.y - TRI.y0) > 8){ clearTimeout(TRI.minuterie); TRI.ligne = null; } return; }
+  ev.preventDefault();                                     // pendant le glisser : pas de défilement de la page
+  const cible = document.elementFromPoint(pt.x, pt.y); const autre = cible && cible.closest('.am-tri');
+  if (autre && autre !== TRI.ligne && autre.parentNode === TRI.liste){
+    const r = autre.getBoundingClientRect();
+    TRI.liste.insertBefore(TRI.ligne, pt.y < r.top + r.height / 2 ? autre : autre.nextSibling);
+  }
+  const r2 = TRI.liste.getBoundingClientRect();             // défilement automatique près des bords de l'écran
+  if (pt.y < 70) window.scrollBy(0, -12); else if (pt.y > innerHeight - 110) window.scrollBy(0, 12);
+}
+function triFin(){
+  clearTimeout(TRI.minuterie);
+  if (TRI.ligne && TRI.actif){
+    TRI.ligne.classList.remove('am-glisse'); TRI.liste.classList.remove('am-tri-en-cours');
+    TRI.ignorerClic = true; setTimeout(() => TRI.ignorerClic = false, 350);
+    const ids = [...TRI.liste.querySelectorAll('.am-tri')].map(x => x.dataset.id);
+    amReordonner(TRI.liste.dataset.table, ids);
+  }
+  TRI.ligne = null; TRI.actif = false;
+}
+document.addEventListener('touchstart', triDebut, { passive: true });
+document.addEventListener('touchmove', triBouge, { passive: false });
+document.addEventListener('touchend', triFin); document.addEventListener('touchcancel', triFin);
+document.addEventListener('mousedown', triDebut); document.addEventListener('mousemove', triBouge); document.addEventListener('mouseup', triFin);
+document.addEventListener('click', ev => { if (TRI.ignorerClic){ ev.stopPropagation(); ev.preventDefault(); TRI.ignorerClic = false; } }, true);
+document.addEventListener('contextmenu', ev => { if (ev.target.closest && ev.target.closest('.am-tri')) ev.preventDefault(); });
