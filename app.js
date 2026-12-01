@@ -639,6 +639,7 @@ function rConnexion(){
     <button class="bt large shine" onclick="seConnecter()">Se connecter</button>
     <p class="dim" style="margin-top:18px;text-align:center">Mot de passe oublié ? Demandez-en un nouveau à votre architecte.<br>
     <button class="lien" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, j’ai besoin d’aide pour me connecter à mon espace projet.'))">Écrire sur WhatsApp</button></p>
+    ${blocApk()}${ligneVersion()}
   </div>`;
 }
 /* Notifications Android : l'APK vérifie toutes les ~15 min les événements du client (jeton secret, sans mot de passe) */
@@ -711,6 +712,7 @@ function rClient(){
   </div>
   ${p.actus.length ? `<div class="card"><h3>Nouvelles de l’architecte</h3>${p.actus.map(n => `<div class="actu"><div class="dim">${D(n.d)}</div>${esc(n.t).replace(/\n/g, '<br>')}</div>`).join('')}</div>` : ''}
   <p style="text-align:center;margin-top:8px"><button class="lien" onclick="changerMdp()">Changer mon mot de passe</button></p>
+  ${blocApk()}${ligneVersion()}
   </div>
   <nav class="nav"><div class="in">${nb('accueil','home','Accueil')}${nb('paiements','cash','Paiements')}<button class="fab" title="Écrire à l’architecte" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, au sujet de mon projet ${esc(p.nom).replace(/&#39;/g, '’')} : '))">${I.wa}</button>${nb('documents','file','Documents')}${nb('etapes','steps','Étapes')}</div></nav>`;
 }
@@ -850,7 +852,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.12.1', code: 18 };
+const VERSION_APP = { nom: '1.12.2', code: 19 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -917,6 +919,14 @@ window.auRetour = controleMaj;                                        // appelé
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') controleMaj(); });
 
 /* ---------- Version web : proposer l'application Android (pas dans l'APK lui-même) ---------- */
+/* ---------- Version de l'appli + bouton permanent « Télécharger l'application Android » (version web) ---------- */
+const SUR_WEB = () => !window.Android && location.hostname !== 'appli.smarttribu.local';
+const ANDROID_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 0 0 3 0V19h2v3.5a1.5 1.5 0 0 0 3 0V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8A1.5 1.5 0 0 0 2 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 3.5 8zm17 0A1.5 1.5 0 0 0 19 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 20.5 8zM15.53 2.16l1.3-1.3a.5.5 0 0 0-.71-.71l-1.48 1.48A5.9 5.9 0 0 0 12 1c-.96 0-1.86.23-2.66.63L7.85.15a.5.5 0 0 0-.71.71l1.31 1.31A5.97 5.97 0 0 0 6 7h12a5.97 5.97 0 0 0-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg>';
+function blocApk(){
+  if (!SUR_WEB()) return '';
+  return `<a class="bt-apk" href="SmartTribuProjets.apk?v=${VERSION_APP.code}" download="SmartTribuProjets.apk"><span class="ic">${ANDROID_SVG}</span><span class="grow"><b>Télécharger l’application Android</b><small>Version ${esc(VERSION_APP.nom)} · à installer sur votre téléphone</small></span>${I.dl}</a>`;
+}
+const ligneVersion = () => `<p class="version-app">Smart Tribu Projets · version ${esc(VERSION_APP.nom)}${window.Android ? ' · application Android' : ' · version web'}</p>`;
 function proposerApk(){
   if (window.Android || QS.has('sansapk') || location.hostname === 'appli.smarttribu.local') return;
   if ((LS.get('st_apk_plustard') || 0) > Date.now()) return;

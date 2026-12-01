@@ -276,7 +276,7 @@ function amClients(){
     <p class="dim" style="text-align:center">Touchez un client pour ses accès et son projet</p></div>${navM()}`;
 }
 function amCompte(){
-  fenetre('Compte', `${rJauges().replace('class="card jauges"', 'class="jauges" style="margin-bottom:10px"')}`,
+  fenetre('Compte', `${rJauges().replace('class="card jauges"', 'class="jauges" style="margin-bottom:10px"')}${blocApk()}${ligneVersion()}`,
     [{ t: 'Mon profil (vu par les clients)', c: 'ghost', f: () => setTimeout(profilArchitecte, 50) }, { t: '🔑 Changer mon mot de passe', c: 'ghost', f: () => changerMdp() }, { t: '↩ Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
 }
 
@@ -306,7 +306,7 @@ function rArchiBureau(){
     ${it('projets', '🏠', 'Projets')}${it('activite', '🔔', 'Activité des clients', n && M.page !== 'activite' ? `<span class="pas">${n}</span>` : '')}${it('encaissements', '💰', 'Encaissements')}${it('clients', '👤', 'Clients')}
     <div class="sep"></div><div class="sous">PROJETS EN COURS</div>${enCours.map(pj).join('') || '<p class="dim" style="padding:0 12px">Aucun</p>'}
     ${finis.length ? `<div class="sous" style="margin-top:10px">TERMINÉS</div>${finis.map(pj).join('')}` : ''}
-    <button class="bt large shine bt-n" onclick="nouveauProjet()">+ Nouveau projet</button></aside>`;
+    <button class="bt large shine bt-n" onclick="nouveauProjet()">+ Nouveau projet</button>${blocApk()}${ligneVersion()}</aside>`;
   let corps;
   if (M.page === 'activite') corps = rActivite().replace('<main class="view">', '<div class="view">').replace(/<\/main>\s*$/, '</div>');
   else if (M.page === 'encaissements') corps = sansNav(amEncaissements());

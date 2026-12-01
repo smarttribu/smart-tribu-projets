@@ -1,18 +1,18 @@
 {
-    "nom":  "1.12.1",
-    "code":  18,
+    "nom":  "1.12.2",
+    "code":  19,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-01",
     "nouveautes_architecte":  [
-                                  "Badge vérifié seulement à côté du nom",
-                                  "Lecteur PDF intégré"
+                                  "Numéro de version affiché dans l’appli",
+                                  "Bouton permanent pour télécharger l’application Android (version web)"
                               ],
     "nouveautes_client":  [
-                              "Lecteur PDF intégré : vos plans s’ouvrent dans l’appli",
-                              "Profil de votre architecte et ses coordonnées"
+                              "Numéro de version affiché dans l’appli",
+                              "Lecteur PDF intégré et profil de votre architecte"
                           ],
     "nouveautes":  [
-                       "Lecteur PDF intégré : vos plans s’ouvrent dans l’appli",
-                       "Profil de votre architecte et ses coordonnées"
+                       "Numéro de version affiché dans l’appli",
+                       "Lecteur PDF intégré et profil de votre architecte"
                    ]
 }
