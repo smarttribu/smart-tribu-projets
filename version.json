@@ -1,19 +1,17 @@
 {
-    "nom":  "1.9.1",
-    "code":  11,
+    "nom":  "1.9.2",
+    "code":  12,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-01",
     "nouveautes_architecte":  [
-                                  "Reste à encaisser de tous les projets affiché sur ordinateur",
-                                  "Nouveautés de mise à jour propres à l’architecte et au client",
-                                  "Textes d’aide sans emoji"
+                                  "Œil pour afficher le mot de passe tapé (connexion et changement de mot de passe)"
                               ],
     "nouveautes_client":  [
-                              "Affichage des paiements payés plus lisible",
-                              "Petites corrections"
+                              "Œil pour afficher le mot de passe tapé à la connexion",
+                              "Affichage des paiements payés plus lisible"
                           ],
     "nouveautes":  [
-                       "Affichage des paiements payés plus lisible",
-                       "Petites corrections"
+                       "Œil pour afficher le mot de passe tapé à la connexion",
+                       "Affichage des paiements payés plus lisible"
                    ]
 }

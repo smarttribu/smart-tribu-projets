@@ -388,7 +388,7 @@ function fermer(){ $('#modal').classList.remove('on'); }
 function formulaire(titre, champs, bouton, note){
   return new Promise(res => {
     const m = $('#modal');
-    m.innerHTML = `<div class="card"><h3>${titre}</h3>${champs.map(c => `<label>${c.l}<input id="f-${c.k}" type="${c.type || 'text'}" value="${esc(c.v)}" placeholder="${esc(c.ph)}"></label>`).join('')}
+    m.innerHTML = `<div class="card"><h3>${titre}</h3>${champs.map(c => `<label>${c.l}${c.type === 'password' ? '<div class="mdp">' : ''}<input id="f-${c.k}" type="${c.type || 'text'}" value="${esc(c.v)}" placeholder="${esc(c.ph)}">${c.type === 'password' ? OEIL_BT + '</div>' : ''}</label>`).join('')}
       ${note ? `<p class="dim" style="margin-top:10px">${note}</p>` : ''}
       <div class="actions"><button class="bt ghost" id="f-non">Annuler</button><button class="bt" id="f-oui">${bouton}</button></div></div>`;
     m.classList.add('on');
@@ -455,6 +455,16 @@ function rActiviteProjet(p){
     ${l.length ? l.map(a => ligneAct(a, true)).join('') : '<p class="dim">Le client ne s’est pas encore connecté.</p>'}</div>`;
 }
 
+/* Œil pour afficher / masquer le mot de passe tapé */
+const OEIL = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OEIL_BARRE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.5M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>';
+const OEIL_BT = `<button type="button" class="oeil" title="Afficher le mot de passe" aria-label="Afficher le mot de passe" onmousedown="event.preventDefault()" onclick="voirMdp(this)">${OEIL}</button>`;
+function voirMdp(b){
+  const i = b.parentNode.querySelector('input'), voir = i.type === 'password';
+  i.type = voir ? 'text' : 'password'; b.innerHTML = voir ? OEIL_BARRE : OEIL;
+  b.title = b.ariaLabel = voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
+  b.classList.toggle('on', voir);
+}
 function rConnexion(){
   return `<div class="auth">
     ${tuile(76)}
@@ -464,7 +474,7 @@ function rConnexion(){
     <label class="lbl">Numéro de téléphone (ou email pour l’architecte)</label>
     <input class="inp" id="c-id" type="text" inputmode="tel" autocomplete="username" placeholder="699 00 00 00" value="${esc(LS.get('st_ident') || '')}">
     <label class="lbl">Mot de passe</label>
-    <input class="inp" id="c-mdp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')seConnecter()">
+    <div class="mdp"><input class="inp" id="c-mdp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')seConnecter()">${OEIL_BT}</div>
     <div class="err" id="c-err"></div>
     <button class="bt large shine" onclick="seConnecter()">Se connecter</button>
     <p class="dim" style="margin-top:18px;text-align:center">Mot de passe oublié ? Demandez-en un nouveau à votre architecte.<br>
@@ -645,7 +655,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.9.1', code: 11 };
+const VERSION_APP = { nom: '1.9.2', code: 12 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
