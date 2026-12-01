@@ -1,20 +1,18 @@
 {
-    "nom":  "1.10.1",
-    "code":  15,
+    "nom":  "1.11",
+    "code":  16,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-01",
     "nouveautes_architecte":  [
-                                  "Les 6 onglets d’un projet visibles d’un coup",
-                                  "Geste retour du téléphone et glisser entre onglets",
-                                  "Quota de 100 Mo par projet, ajustable, et jauge des 10 Go",
-                                  "Message d’accès avec le lien et l’aperçu Smart Tribu"
+                                  "Mise à jour dans l’appli, avec barre de progression",
+                                  "Notification quand l’appli est à jour : touchez pour la rouvrir"
                               ],
     "nouveautes_client":  [
-                              "Lien de connexion avec aperçu dans le message d’accès",
-                              "Petites améliorations d’affichage"
+                              "Mise à jour dans l’appli, avec barre de progression",
+                              "Notification quand l’appli est à jour : touchez pour la rouvrir"
                           ],
     "nouveautes":  [
-                       "Lien de connexion avec aperçu dans le message d’accès",
-                       "Petites améliorations d’affichage"
+                       "Mise à jour dans l’appli, avec barre de progression",
+                       "Notification quand l’appli est à jour : touchez pour la rouvrir"
                    ]
 }

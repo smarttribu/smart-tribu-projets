@@ -810,7 +810,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.10.1', code: 15 };
+const VERSION_APP = { nom: '1.11', code: 16 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -825,12 +825,14 @@ async function verifierMiseAJour(){
     const archi = DEMO ? vueDemo !== 'client' : S.role === 'architecte';
     const liste = archi ? (v.nouveautes_architecte || v.nouveautes) : (v.nouveautes_client || v.nouveautes);
     const nouv = (liste || []).map(n => `<li>${esc(n)}</li>`).join('');
+    const urlApk = URL_SITE + (v.apk || 'SmartTribuProjets.apk') + '?v=' + v.code;
+    const dansAppli = !!(window.Android && Android.majTelecharger);      // APK 1.11 et plus : sans passer par le navigateur
     const ouvrir = () => fenetre('Mise à jour disponible',
       `<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${tuile(46)}<div><b style="font-size:16px">Smart Tribu Projets ${esc(v.nom)}</b><div class="dim">Vous avez la version ${esc(VERSION_APP.nom)}</div></div></div>
        ${nouv ? `<div class="dim" style="margin-bottom:4px">Nouveautés :</div><ul class="liste-maj">${nouv}</ul>` : ''}
-       <p class="dim" style="margin-top:10px">Le fichier se télécharge, puis ouvrez-le pour installer : vos données sont conservées.</p>`,
+       <div id="maj-etat"><p class="dim" style="margin-top:10px">${dansAppli ? 'La mise à jour se télécharge ici, puis Android vous demande de confirmer : vos données sont conservées.' : 'Le fichier se télécharge, puis ouvrez-le pour installer : vos données sont conservées.'}</p></div>`,
       [{ t: 'Plus tard', c: 'ghost', f: () => { plusTard[v.code] = Date.now() + 864e5; LS.set('st_maj_plustard', plusTard); } },
-       { t: I.dl + ' Télécharger la mise à jour', f: () => ouvrirLien(URL_SITE + (v.apk || 'SmartTribuProjets.apk') + '?v=' + v.code) }]);
+       { t: I.dl + (dansAppli ? ' Mettre à jour' : ' Télécharger la mise à jour'), garder: dansAppli, f: () => dansAppli ? majDansAppli(urlApk) : ouvrirLien(urlApk) }]);
     if ($('#modal').classList.contains('on')) setTimeout(ouvrir, 6000); else ouvrir();
   } else if (/github\.io$/.test(location.hostname)){                 // web : recharger une fois la page à jour (cache du navigateur)
     if (sessionStorage.getItem('st_maj_web') === String(v.code)) return;
@@ -838,6 +840,30 @@ async function verifierMiseAJour(){
     location.replace(location.pathname + '?maj=' + v.code);
   }
 }
+
+/* Mise à jour dans l'appli (APK 1.11+) : téléchargement avec barre de progression, puis installateur Android (un toucher) */
+function majDansAppli(url){
+  const e = $('#maj-etat'); if (!e) return;
+  let r; try { r = Android.majTelecharger(url); } catch(x){ r = 'erreur'; }
+  if (r === 'autorisation'){
+    e.innerHTML = `<div class="maj-info">Une seule fois : Android ouvre un réglage. Activez <b>« Autoriser cette source »</b> pour Smart Tribu Projets, revenez ici, puis touchez à nouveau <b>Mettre à jour</b>.</div>`;
+    return;
+  }
+  if (r !== 'ok'){ ouvrirLien(url); return; }
+  document.querySelectorAll('#modal .actions button').forEach(b => b.disabled = true);
+  majProgres(0, '');
+}
+window.majProgres = function(pct, msg){
+  const e = $('#maj-etat'); if (!e) return;
+  const bt = document.querySelectorAll('#modal .actions button');
+  if (pct === -1 || pct === -2){
+    bt.forEach(b => b.disabled = false);
+    e.innerHTML = `<div class="maj-info ${pct === -1 ? 'err' : ''}">${pct === -2 ? 'Mise à jour annulée. Vous pourrez la faire plus tard.' : 'La mise à jour n’a pas pu se faire' + (msg ? ' (' + esc(msg) + ')' : '') + '.'}</div>`;
+    return;
+  }
+  e.innerHTML = `<div class="maj-barre"><i style="width:${Math.max(3, pct)}%"></i></div>
+    <div class="dim" style="margin-top:6px;text-align:center">${pct >= 100 ? 'Téléchargé. Touchez <b>Mettre à jour</b> dans la fenêtre d’Android. L’appli se fermera, puis une notification vous permettra de la rouvrir.' : 'Téléchargement… ' + pct + ' %'}</div>`;
+};
 
 /* Vérifier au démarrage ET à chaque retour dans l'appli : Android reprend souvent l'appli restée en mémoire sans la recharger.
    Au plus une fois toutes les 10 min ; pas de 2e fenêtre si celle de la mise à jour est déjà ouverte. */
