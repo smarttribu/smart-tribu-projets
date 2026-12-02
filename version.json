@@ -1,19 +1,16 @@
 {
-    "nom":  "1.13.1",
-    "code":  25,
+    "nom":  "1.13.2",
+    "code":  26,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-02",
     "nouveautes_architecte":  [
-                                  "Orange Money présenté comme MoMo",
-                                  "Le rond d’actualisation n’apparaît plus en permanence",
-                                  "Colonne de gauche à 1/3 de l’écran sur ordinateur"
+                                  "Programme Windows à télécharger depuis le site",
+                                  "Colonne de gauche à 1/4 de l’écran sur ordinateur"
                               ],
     "nouveautes_client":  [
-                              "Paiement Orange Money plus clair, comme MoMo",
-                              "Le rond d’actualisation n’apparaît plus en permanence"
+                              "Programme Windows à télécharger depuis le site"
                           ],
     "nouveautes":  [
-                       "Paiement Orange Money plus clair, comme MoMo",
-                       "Le rond d’actualisation n’apparaît plus en permanence"
+                       "Programme Windows à télécharger depuis le site"
                    ]
 }

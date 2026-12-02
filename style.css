@@ -547,5 +547,11 @@ svg.pic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .code-om{font-family:Consolas,monospace;font-size:16px;font-weight:800;text-align:center;color:#fff;background:#ff7900;border-radius:13px;padding:13px 6px;margin:4px 0 10px;word-break:break-all}
 .bt.bt-om{background:#ff7900;color:#fff;font-weight:800}
 #tirage[hidden]{display:none!important}
-.bureau{grid-template-columns:minmax(300px,33.333%) 1fr!important}
+.bureau{grid-template-columns:minmax(270px,25%) 1fr!important}
 .bureau .side .mq b{font-size:17px}
+
+/* Bouton « Télécharger pour Windows » */
+.bt-apk.bt-win{background:linear-gradient(135deg,rgba(0,120,212,.18),rgba(13,32,38,.92) 70%);border-color:rgba(0,120,212,.55)}
+.bt-apk.bt-win .ic{background:#0078d4;color:#fff}
+.bt-apk.bt-win .ico{color:#60b2ff}
+.bt-apk.bt-win+.bt-apk{margin-top:8px}

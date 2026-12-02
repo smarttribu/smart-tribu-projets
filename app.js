@@ -1156,7 +1156,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.13.1', code: 25 };
+const VERSION_APP = { nom: '1.13.2', code: 26 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -1226,9 +1226,15 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 /* ---------- Version de l'appli + bouton permanent « Télécharger l'application Android » (version web) ---------- */
 const SUR_WEB = () => !window.Android && location.hostname !== 'appli.smarttribu.local';
 const ANDROID_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 0 0 3 0V19h2v3.5a1.5 1.5 0 0 0 3 0V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8A1.5 1.5 0 0 0 2 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 3.5 8zm17 0A1.5 1.5 0 0 0 19 9.5v7a1.5 1.5 0 0 0 3 0v-7A1.5 1.5 0 0 0 20.5 8zM15.53 2.16l1.3-1.3a.5.5 0 0 0-.71-.71l-1.48 1.48A5.9 5.9 0 0 0 12 1c-.96 0-1.86.23-2.66.63L7.85.15a.5.5 0 0 0-.71.71l1.31 1.31A5.97 5.97 0 0 0 6 7h12a5.97 5.97 0 0 0-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg>';
+// ouvert depuis le programme Windows (SmartTribuProjets.exe) : pas de bouton de téléchargement
+if (QS.has('pc')) try { sessionStorage.setItem('st_pc', '1'); } catch(e){}
+const EN_APPLI_PC = () => { try { return QS.has('pc') || sessionStorage.getItem('st_pc') === '1'; } catch(e){ return QS.has('pc'); } };
+const SUR_WINDOWS = () => /Windows/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
+const WIN_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 5.1 10.4 4v7.2H3zM11.4 3.9 21 2.5v8.7h-9.6zM3 12.2h7.4v7.2L3 18.3zM11.4 12.2H21v8.7l-9.6-1.4z"/></svg>';
 function blocApk(){
-  if (!SUR_WEB()) return '';
-  return `<a class="bt-apk" href="SmartTribuProjets.apk?v=${VERSION_APP.code}" download="SmartTribuProjets.apk"><span class="ic">${ANDROID_SVG}</span><span class="grow"><b>Télécharger l’application Android</b><small>Version ${esc(VERSION_APP.nom)} · à installer sur votre téléphone</small></span>${I.dl}</a>`;
+  if (!SUR_WEB() || EN_APPLI_PC()) return '';
+  const win = SUR_WINDOWS() ? `<a class="bt-apk bt-win" href="SmartTribuProjets.exe?v=${VERSION_APP.code}" download="SmartTribuProjets.exe"><span class="ic">${WIN_SVG}</span><span class="grow"><b>Télécharger pour Windows</b><small>Smart Tribu Projets dans sa propre fenêtre, sur votre ordinateur</small></span>${I.dl}</a>` : '';
+  return win + `<a class="bt-apk" href="SmartTribuProjets.apk?v=${VERSION_APP.code}" download="SmartTribuProjets.apk"><span class="ic">${ANDROID_SVG}</span><span class="grow"><b>Télécharger l’application Android</b><small>Version ${esc(VERSION_APP.nom)} · à installer sur votre téléphone</small></span>${I.dl}</a>`;
 }
 const ligneVersion = () => `<p class="version-app">Smart Tribu Projets · version ${esc(VERSION_APP.nom)}${window.Android ? ' · application Android' : ' · version web'}</p>`;
 function proposerApk(){
