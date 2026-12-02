@@ -1238,7 +1238,8 @@ function blocApk(){
 }
 const ligneVersion = () => `<p class="version-app">Smart Tribu Projets · version ${esc(VERSION_APP.nom)}${window.Android ? ' · application Android' : ' · version web'}</p>`;
 function proposerApk(){
-  if (window.Android || QS.has('sansapk') || location.hostname === 'appli.smarttribu.local') return;
+  // pas de proposition dans l'APK ni dans l'appli Windows (?pc=1) : seulement sur la version web
+  if (window.Android || QS.has('sansapk') || location.hostname === 'appli.smarttribu.local' || EN_APPLI_PC()) return;
   if ((LS.get('st_apk_plustard') || 0) > Date.now()) return;
   setTimeout(() => {
     if ($('#modal').classList.contains('on')) return;
