@@ -32,6 +32,56 @@ const waLien = (tel, txt) => 'https://wa.me/' + chiffres(tel) + '?text=' + encod
 /* ---------- Paiement Orange Money : ouvre le composeur avec le code USSD de transfert pré-rempli ---------- */
 const codeOM = montant => (C.ussdOrangeMoney || '#150*1*1*{numero}*{montant}#')
   .replace('{numero}', chiffres(C.numeroOrangeMoney || '').replace(/^237/, '')).replace('{montant}', Math.round(montant));
+/* ---------- Pictogrammes style A (linéaires fins, validés le 02/12) ---------- */
+const PIC_D = {
+  accueil: '<path d="M3.5 10.2 12 3.5l8.5 6.7V19a2 2 0 0 1-2 2h-3.5v-5.5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1V21H5.5a2 2 0 0 1-2-2z"/>',
+  paiements: '<rect x="2.5" y="6.5" width="19" height="13" rx="3"/><path d="M2.5 10.5h19"/><path d="M6.5 15.5h3"/>',
+  documents: '<path d="M14 3H7.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7.5z"/><path d="M14 3v4.5h4.5"/><path d="M9 12.5h6M9 16h4"/>',
+  etapes: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.3 7 15.7 11M15.7 13 8.3 17"/>',
+  reunions: '<rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 9.5h18"/><path d="M8 14h3"/>',
+  activite: '<path d="M6 16.5v-5.5a6 6 0 1 1 12 0v5.5l1.8 2H4.2z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/>',
+  encaissements: '<ellipse cx="9" cy="7" rx="6" ry="2.8"/><path d="M3 7v4c0 1.5 2.7 2.8 6 2.8s6-1.3 6-2.8V7"/><path d="M9 13.8v3.4c0 1.5 2.7 2.8 6 2.8s6-1.3 6-2.8v-4c0-1.5-2.7-2.8-6-2.8"/>',
+  clients: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/>',
+  valide: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>',
+  telecharge: '<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/>' };
+const PIC = k => `<svg class="pic" viewBox="0 0 24 24" aria-hidden="true">${PIC_D[k] || ''}</svg>`;
+const WA_PLEIN = '<svg class="wa-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2A9.7 9.7 0 0 0 3.7 16.9L2.3 21.8l5-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c-.1-.1-.2-.2-.4-.3z"/></svg>';
+const MEET_LOGO = '<svg viewBox="0 0 48 40" width="20" height="17" aria-hidden="true"><path fill="#00832d" d="M27 20l4.6 5.3 6.3 4V11l-6.3 4z"/><path fill="#0066da" d="M0 28.6V35a3 3 0 0 0 3 3h6.4l1.3-4.6-1.3-4.7L5 28z"/><path fill="#e94235" d="M9.4 2 0 11.4l4.7 1.3 4.7-1.3 1.4-4.4z"/><path fill="#2684fc" d="M9.4 11.4H0v17.2h9.4z"/><path fill="#00ac47" d="M37.9 6.8 31.6 12v17.2l6.3 5.1c1 .8 2.4.1 2.4-1.2V8c0-1.3-1.5-2-2.4-1.2zM27 20v8.6H9.4V38h17.2a3 3 0 0 0 3-3v-6.4z"/><path fill="#ffba00" d="M26.6 2H9.4v9.4H27V20l4.6-3.8V5a3 3 0 0 0-3-3z"/></svg>';
+
+/* ---------- MTN MoMo et virement bancaire ---------- */
+const codeMomo = m => (C.ussdMomo || '*126*1*1*{numero}*{montant}#').replace('{numero}', chiffres(C.numeroMomo || '').replace(/^237/, '')).replace('{montant}', Math.round(m));
+function prevenirPaiement(p, e, moyen){
+  return ouvrirLien(waLien(C.whatsappArchitecte || '', `Bonjour, je viens de payer « ${e.lib} » (${F(e.montant)}) par ${moyen} pour le projet ${p.nom}. Référence : `));
+}
+function payerMomo(id){
+  const p = P(), e = ech(p, id); if (!e) return;
+  const code = codeMomo(e.montant);
+  fenetre(`<span class="titre-logo"><img src="logo_momo.png" alt="">Payer avec MoMo</span>`,
+    `<div class="dim" style="margin:-4px 0 10px">Vers ${esc(ARCHI().nom || 'votre architecte')} · ${esc(telAff(C.numeroMomo || ''))}</div>
+     <div class="pay-montant"><span>${esc(e.lib)}</span><b>${F(e.montant)}</b></div>
+     <div class="lbl-avis" style="margin-top:12px">CODE À COMPOSER</div><div class="code-momo">${esc(code)}</div>
+     <p class="dim" style="line-height:1.5">Le téléphone s’ouvre avec le code ; validez avec votre code secret MoMo, puis prévenez votre architecte.</p>`,
+    [{ t: (typeof LOGO_WA !== 'undefined' ? LOGO_WA : I.wa) + ' Prévenir l’architecte', c: 'bt-wa', f: () => prevenirPaiement(p, e, 'MTN MoMo') },
+     { t: 'Composer le code MoMo', c: 'bt-momo', garder: true, f: () => { if (window.Android && Android.composer) Android.composer(code); else location.href = 'tel:' + code.replace(/#/g, '%23'); } }]);
+}
+function copier(txt, b){
+  const fini = () => { if (b){ const t = b.textContent; b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = t, 1400); } };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(fini, () => repli());
+  else repli();
+  function repli(){ const z = document.createElement('textarea'); z.value = txt; document.body.appendChild(z); z.select(); try { document.execCommand('copy'); fini(); } catch(x){} z.remove(); }
+}
+function payerVirement(id){
+  const p = P(), e = ech(p, id), b = C.rib || {}; if (!e) return;
+  const motif = (p.nom + ' – ' + e.lib).toUpperCase().slice(0, 60);
+  const l = (k, v) => `<div class="rib-l"><div><small>${k}</small><b>${esc(v)}</b></div><button class="rib-cp" onclick="copier(${esc(JSON.stringify(v))}, this)">Copier</button></div>`;
+  fenetre(`<span class="titre-logo"><img src="logo_afriland.png" alt="">Virement bancaire</span>`,
+    `<div class="dim" style="margin:-4px 0 10px">${esc(b.banque || '')} · ${esc(b.agence || '')}</div>
+     <div class="rib"><div class="rib-l"><div><small>TITULAIRE</small><b>${esc(b.titulaire || '')}</b></div></div>
+       ${l('IBAN', b.iban || '')}${l('BANQUE · GUICHET · COMPTE · CLÉ', [b.codeBanque, b.guichet, b.compte, b.cle].join(' '))}${l('SWIFT', b.swift || '')}${l('MOTIF À INDIQUER', motif)}</div>
+     <div class="pay-montant"><span>Montant</span><b>${F(e.montant)}</b></div>`,
+    [{ t: 'Fermer', c: 'ghost' }, { t: 'J’ai fait le virement', f: () => prevenirPaiement(p, e, 'virement bancaire') }]);
+}
+
 async function payerOM(id){
   const p = P(), e = ech(p, id); if (!e) return;
   const code = codeOM(e.montant), num = telAff(C.numeroOrangeMoney || '');
@@ -200,7 +250,7 @@ async function actualiserDonnees(){
     if (!e.cancelable) return annuler();
     e.preventDefault();
     pret = dy >= seuil;
-    indice.textContent = pret ? 'Relâchez pour actualiser' : 'Tirez pour actualiser';
+    indice.textContent = ''; indice.classList.toggle('pret', pret); indice.style.setProperty('--tire', Math.min(1, dy / seuil));
     indice.hidden = false;
   }, { passive: false });
   app.addEventListener('touchend', e => {
@@ -218,6 +268,8 @@ async function charger(){
     S.moi = p[0]; S.role = p[0].role;
   }
   S.projets = (await req('/rest/v1/projets?select=' + SELECT + ORDRE)).map(versModele);
+  try { const rs = await req('/rest/v1/reunions?select=*&order=cree_le.desc'); S.projets.forEach(p => p.reunions = rs.filter(x => x.projet_id === p.id)); }
+  catch(e){ S.projets.forEach(p => p.reunions = []); }       // table pas encore installée
   if (S.role === 'architecte'){ try { S.activites = await req('/rest/v1/activites?select=id,client_id,projet_id,type,titre,texte,cree_le&order=id.desc&limit=300'); } catch(e){ S.activites = []; } }
   if (S.role === 'architecte'){ try { S.jauges = await req('/rest/v1/rpc/jauges', { method:'POST', body:{} }); } catch(e){ S.jauges = null; } }
   S.pret = true;
@@ -570,6 +622,107 @@ function profilArchitecte(){
   m.classList.add('on');
 }
 
+/* ---------- Réunions (Google Meet ou à l'agence) ---------- */
+const reunionsDe = p => (p && p.reunions) || [];
+const toutesReunions = () => S.projets.flatMap(p => reunionsDe(p).map(x => Object.assign({ p }, x)));
+const quandR = iso => { if (!iso) return 'date à fixer'; const d = new Date(iso); return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toTimeString().slice(0, 5); };
+const ETAT_R = { demandee: ['at', 'En attente'], confirmee: ['ok', 'Confirmée'], refusee: ['mo', 'Non retenue'], annulee: ['mo', 'Annulée'] };
+const pilR = x => `<span class="pill-v ${ETAT_R[x.statut][0]}">${ETAT_R[x.statut][1]}</span>`;
+function carteReunion(x, archi){
+  const rejoindre = x.statut === 'confirmee' && x.lien ? `<button class="bt-meet" onclick="ouvrirLien(${esc(JSON.stringify(x.lien))})">${MEET_LOGO} Rejoindre</button>` : '';
+  const lieu = x.lieu === 'meet' ? 'Google Meet' : 'À l’agence';
+  return `<div class="reu ${x.statut}"><div class="reu-date">${x.debut ? `<small>${new Date(x.debut).toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '').toUpperCase()}</small><b>${new Date(x.debut).getDate()}</b>` : PIC('reunions')}</div>
+    <div class="grow"><div class="titre">${esc(x.objet)}</div><div class="dim">${x.debut ? quandR(x.debut) : (x.creneaux ? 'Proposé : ' + esc(x.creneaux) : 'date à fixer')} · ${lieu}${archi && x.p ? ' · ' + esc(x.p.client.nom) : ''}</div>
+      ${archi && x.statut === 'demandee' ? `<div class="duo-r"><button class="bt" onclick="accepterReunion('${x.id}')">Accepter</button><button class="bt ghost rouge" onclick="refuserReunion('${x.id}')">Refuser</button></div>` : ''}
+      ${archi && x.statut === 'confirmee' ? `<button class="lien" onclick="editerReunion('${x.id}')">Modifier / annuler</button>` : ''}</div>
+    <div class="reu-d">${pilR(x)}${rejoindre}</div></div>`;
+}
+// client
+function blocReunionsClient(p){
+  const rs = reunionsDe(p).filter(x => x.statut !== 'annulee').slice(0, 3);
+  return `<button class="card carte-reu" onclick="demanderReunion()"><span class="ic-reu">${PIC('reunions')}</span><span class="grow"><b>Demander une réunion</b><span class="dim">En ligne (Google Meet) ou à l’agence</span></span><span class="chev">›</span></button>
+    ${rs.length ? `<div class="card"><h3>Vos réunions</h3>${rs.map(x => carteReunion(x, false)).join('')}</div>` : ''}`;
+}
+function demanderReunion(){
+  const p = P(); if (!p) return;
+  const m = $('#modal');
+  m.innerHTML = `<div class="card depot"><h3>Demander une réunion</h3>
+    <label>Objet<input type="text" id="rq-objet" placeholder="Ex. : choix des finitions de la cuisine"></label>
+    <div class="lbl-avis" style="margin-top:12px">OÙ ?</div>
+    <div class="puces-r"><button class="on" data-l="meet" onclick="choixPuce(this)">En ligne · Google Meet</button><button data-l="agence" onclick="choixPuce(this)">À l’agence</button></div>
+    <label>Vos disponibilités<textarea id="rq-cren" rows="2" placeholder="Ex. : lundi 15 au matin, mardi 16 vers 14 h"></textarea></label>
+    <div class="actions"><button class="bt ghost" onclick="fermer()">Annuler</button><button class="bt" onclick="envoyerDemandeReunion()">Envoyer la demande</button></div></div>`;
+  m.classList.add('on'); setTimeout(() => $('#rq-objet').focus(), 50);
+}
+function choixPuce(b){ b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); }
+function envoyerDemandeReunion(){
+  const p = P(), objet = $('#rq-objet').value.trim(), cren = $('#rq-cren').value.trim(), lieu = (document.querySelector('.puces-r .on') || {}).dataset.l || 'meet';
+  if (!objet){ toast('Indiquez l’objet de la réunion'); return; }
+  fermer();
+  const corps = { projet_id: p.id, objet, lieu, creneaux: cren };
+  agir(() => { p.reunions = [Object.assign({ id: 'r' + Date.now(), statut: 'demandee', debut: null, lien: '', duree_min: 45, cree_le: new Date().toISOString() }, corps)].concat(reunionsDe(p)); },
+       () => req('/rest/v1/reunions', { method: 'POST', body: corps }), 'Demande envoyée : votre architecte va vous répondre');
+}
+// architecte
+const trouverReunion = id => { for (const p of S.projets) { const x = reunionsDe(p).find(y => y.id === id); if (x) return [p, x]; } return [null, null]; };
+function panneauReunions(){
+  const t = toutesReunions(), dem = t.filter(x => x.statut === 'demandee'), av = t.filter(x => x.statut === 'confirmee' && (!x.debut || new Date(x.debut) > Date.now() - 36e5)).sort((a, b) => (a.debut || '9') < (b.debut || '9') ? -1 : 1);
+  return `${dem.length ? `<div class="card alerte-v"><div class="k">${dem.length > 1 ? dem.length + ' DEMANDES À TRAITER' : 'DEMANDE À TRAITER'}</div>${dem.map(x => carteReunion(x, true)).join('')}</div>` : ''}
+    <div class="card"><h3>À venir</h3>${av.map(x => carteReunion(x, true)).join('') || '<p class="dim">Aucune réunion prévue.</p>'}</div>
+    <button class="bt ghost large creer-reu" onclick="creerReunion()">＋ Créer une réunion</button>`;
+}
+function formReunion(titre, x, projets, bouton, sur){
+  const m = $('#modal'), d = x && x.debut ? new Date(x.debut) : null;
+  const loc = d ? new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : '';
+  m.innerHTML = `<div class="card depot"><h3>${titre}</h3>
+    ${projets ? `<label>Projet et client<select id="fr-p">${S.projets.map(p => `<option value="${p.id}" ${S.sel === p.id ? 'selected' : ''}>${esc(p.nom)} · ${esc(p.client.nom)}</option>`).join('')}</select></label>` : ''}
+    <label>Objet<input type="text" id="fr-objet" value="${esc(x ? x.objet : '')}"></label>
+    ${x && x.creneaux ? `<p class="dim" style="margin:8px 0 0">Disponibilités du client : <b style="color:var(--cream)">${esc(x.creneaux)}</b></p>` : ''}
+    <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:8px"><label>Date et heure<input type="datetime-local" id="fr-debut" value="${loc}"></label><label>Durée<select id="fr-duree">${[30, 45, 60, 90].map(n => `<option ${((x && x.duree_min) || 45) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>
+    <div class="lbl-avis" style="margin-top:12px">OÙ ?</div>
+    <div class="puces-r"><button class="${!x || x.lieu === 'meet' ? 'on' : ''}" data-l="meet" onclick="choixPuce(this);$('#fr-meet').hidden=false">Google Meet</button><button class="${x && x.lieu === 'agence' ? 'on' : ''}" data-l="agence" onclick="choixPuce(this);$('#fr-meet').hidden=true">À l’agence</button></div>
+    <div id="fr-meet" ${x && x.lieu === 'agence' ? 'hidden' : ''}><label>Lien Google Meet<input type="text" id="fr-lien" placeholder="meet.google.com/…" value="${esc(x ? x.lien : '')}"></label>
+      <p class="dim" style="margin:6px 0 0">« Créer le lien » ouvre Google Meet : copiez le lien de la réunion et collez-le ici.</p>
+      <button class="bt ghost" style="margin-top:8px" onclick="ouvrirLien('https://meet.google.com/new')">${MEET_LOGO} Créer le lien ↗</button></div>
+    <div class="actions">${sur || ''}<button class="bt ghost" onclick="fermer()">Annuler</button><button class="bt" id="fr-ok">${bouton}</button></div></div>`;
+  m.classList.add('on');
+  return new Promise(res => { $('#fr-ok').onclick = () => {
+    const v = { projet: projets ? $('#fr-p').value : null, objet: $('#fr-objet').value.trim(), debut: $('#fr-debut').value, duree: +$('#fr-duree').value,
+                lieu: (document.querySelector('.puces-r .on') || {}).dataset.l || 'meet', lien: ($('#fr-lien').value || '').trim() };
+    if (!v.objet || !v.debut){ toast('Indiquez l’objet, la date et l’heure'); return; }
+    if (v.lieu === 'meet' && v.lien && !/^https?:\/\//.test(v.lien)) v.lien = 'https://' + v.lien;
+    fermer(); res(v); }; });
+}
+async function accepterReunion(id){
+  const [p, x] = trouverReunion(id); if (!x) return;
+  const v = await formReunion('Accepter la réunion', x, false, 'Confirmer au client'); if (!v) return;
+  const corps = { objet: v.objet, debut: new Date(v.debut).toISOString(), duree_min: v.duree, lieu: v.lieu, lien: v.lieu === 'meet' ? v.lien : '', statut: 'confirmee' };
+  agir(() => Object.assign(x, corps), () => patch('reunions', id, corps), 'Réunion confirmée : le client est prévenu');
+}
+async function refuserReunion(id){
+  const [, x] = trouverReunion(id); if (!x) return;
+  const v = await formulaire('Refuser la demande', [{ k: 'note', l: 'Un mot pour le client (facultatif)', ph: 'Ex. : je vous propose plutôt jeudi' }], 'Refuser'); if (!v) return;
+  agir(() => Object.assign(x, { statut: 'refusee', note: v.note }), () => patch('reunions', id, { statut: 'refusee', note: v.note }), 'Demande refusée');
+}
+async function creerReunion(){
+  const v = await formReunion('Créer une réunion', null, true, 'Envoyer au client'); if (!v) return;
+  const p = S.projets.find(q => q.id === v.projet); if (!p) return;
+  const corps = { projet_id: p.id, objet: v.objet, debut: new Date(v.debut).toISOString(), duree_min: v.duree, lieu: v.lieu, lien: v.lieu === 'meet' ? v.lien : '', statut: 'confirmee', demande_par_client: false };
+  agir(() => { p.reunions = [Object.assign({ id: 'r' + Date.now(), creneaux: '', cree_le: new Date().toISOString() }, corps)].concat(reunionsDe(p)); },
+       () => req('/rest/v1/reunions', { method: 'POST', body: corps }), 'Réunion envoyée au client');
+}
+async function editerReunion(id){
+  const [, x] = trouverReunion(id); if (!x) return;
+  const v = await formReunion('Modifier la réunion', x, false, 'Enregistrer', `<button class="lien" style="color:#fda4af;margin-right:auto" onclick="fermer();annulerReunion('${id}')">Annuler la réunion</button>`); if (!v) return;
+  const corps = { objet: v.objet, debut: new Date(v.debut).toISOString(), duree_min: v.duree, lieu: v.lieu, lien: v.lieu === 'meet' ? v.lien : '' };
+  agir(() => Object.assign(x, corps), () => patch('reunions', id, corps), 'Réunion modifiée');
+}
+async function annulerReunion(id){
+  const [, x] = trouverReunion(id); if (!x) return;
+  if (!await confirmer('Annuler « ' + x.objet + ' » ? Le client sera prévenu.', 'Annuler la réunion')) return;
+  agir(() => { x.statut = 'annulee'; }, () => patch('reunions', id, { statut: 'annulee' }), 'Réunion annulée');
+}
+
 /* ---------- Validation des plans : séries de versions et décisions du client ---------- */
 const serieDe = (p, d) => p.docs.filter(x => (x.serie || x.id) === (d.serie || d.id)).sort((x, y) => (x.v || 1) - (y.v || 1));
 const derniers = p => p.docs.filter(d => !p.docs.some(x => (x.serie || x.id) === (d.serie || d.id) && (x.v || 1) > (d.v || 1)));
@@ -683,7 +836,7 @@ async function envoyerAvis(id){
 }
 
 /* ---------- Historique des activités des clients (connexions, PDF ouverts) ---------- */
-const ICO_ACT = { connexion: '👤', telechargement: '⬇️', validation: '✅' };
+const ICO_ACT = { connexion: PIC('clients'), telechargement: PIC('telecharge'), validation: PIC('valide'), reunion: PIC('reunions') };
 const nonLues = () => (S.activites || []).filter(a => a.id > (LS.get('st_act_vue') || 0)).length;
 function ouvrirActivite(client){
   if (window.rArchiMobile){ S.filtreAct = { type: '', client: client || '' }; return ouvrirActiviteMobile(); }
@@ -708,8 +861,8 @@ function rActivite(){
   if (jour) html += '</div>';
   const puce = (cle, val, txt) => `<button class="puce ${(f[cle] || '') === val ? 'on' : ''}" onclick="filtrerAct('${cle}','${val}')">${txt}</button>`;
   return `<main class="view">
-    <div class="entete"><div><span class="badge"><i></i>CLIENTS</span><h1 class="grad">Activité des clients</h1><div class="muted">Connexions et PDF ouverts, tous projets confondus · ${toutes.length} événement(s)</div></div></div>
-    <div class="filtres-act">${puce('type', '', 'Tout')}${puce('type', 'connexion', '👤 Connexions')}${puce('type', 'telechargement', '⬇️ PDF ouverts')}
+    <div class="entete"><div><span class="badge"><i></i>CLIENTS</span><h1 class="grad">Activité des clients</h1><div class="muted">Connexions, PDF ouverts, avis et réunions · tous projets · ${toutes.length} événement(s)</div></div></div>
+    <div class="filtres-act">${puce('type', '', 'Tout')}${puce('type', 'connexion', PIC('clients') + ' Connexions')}${puce('type', 'telechargement', PIC('telecharge') + ' PDF ouverts')}${puce('type', 'validation', PIC('valide') + ' Avis')}${puce('type', 'reunion', PIC('reunions') + ' Réunions')}
       <select onchange="filtrerAct('client', this.value)"><option value="">Tous les clients</option>${clients.map(c => `<option value="${c.id}" ${f.client === c.id ? 'selected' : ''}>${esc(c.nom)}</option>`).join('')}</select></div>
     ${html || '<div class="card vide">Aucune activité pour l’instant.<br>Elle apparaîtra dès qu’un client se connecte ou ouvre un PDF.</div>'}
   </main>`;
@@ -748,10 +901,42 @@ function rConnexion(){
   </div>`;
 }
 /* Notifications Android : l'APK vérifie toutes les ~15 min les événements du client (jeton secret, sans mot de passe) */
+/* ---------- Notifications sur ordinateur (Windows, macOS…) : version web, tant qu'un onglet du site est ouvert ---------- */
+const NOTIF_WEB = { minuterie: 0, dernier: 0 };
+const notifsWebPossibles = () => typeof SUR_WEB === 'function' && SUR_WEB() && 'Notification' in window && !DEMO;
+async function activerNotifsWeb(demander){
+  if (!notifsWebPossibles() || !session) return;
+  if (demander && Notification.permission === 'default'){ await Notification.requestPermission(); render(); }
+  if (Notification.permission !== 'granted') return;
+  clearInterval(NOTIF_WEB.minuterie);
+  const table = S.role === 'architecte' ? 'activites' : 'evenements';
+  const lire = async () => {
+    try {
+      const l = await req(`/rest/v1/${table}?select=id,titre,texte&order=id.desc&limit=5`);
+      if (!NOTIF_WEB.dernier){ NOTIF_WEB.dernier = l.length ? l[0].id : -1; return; }
+      l.filter(x => x.id > NOTIF_WEB.dernier).reverse().forEach(x => {
+        const n = new Notification(x.titre, { body: x.texte, icon: 'icone-192.png', badge: 'icone-192.png', tag: 'st' + x.id });
+        n.onclick = () => { window.focus(); n.close(); if (typeof actualiserDonnees === 'function') actualiserDonnees(); };
+      });
+      if (l.length) NOTIF_WEB.dernier = Math.max(NOTIF_WEB.dernier, l[0].id);
+    } catch(e){}
+  };
+  await lire();
+  NOTIF_WEB.minuterie = setInterval(lire, 60000);
+  if (demander) toast('Notifications activées sur cet ordinateur');
+}
+function blocNotifsWeb(){
+  if (!notifsWebPossibles() || window.innerWidth < 760) return '';
+  if (Notification.permission === 'granted') return `<p class="version-app">${PIC('activite')} Notifications activées sur cet ordinateur (onglet ouvert)</p>`;
+  if (Notification.permission === 'denied') return `<p class="version-app">Notifications bloquées par le navigateur : autorisez-les dans les réglages du site (cadenas à gauche de l’adresse).</p>`;
+  return `<button class="bt-notif" onclick="activerNotifsWeb(true)">${PIC('activite')}<span><b>Activer les notifications sur cet ordinateur</b><small>Une alerte Windows à chaque nouveauté, tant que le site reste ouvert</small></span></button>`;
+}
+
 async function activerNotifs(){
   if (DEMO) return;
   // le client signale sa connexion (l'architecte en est prévenu ; au plus une fois par 30 min côté serveur)
   if (S.role === 'client') req('/rest/v1/rpc/noter_connexion', { method:'POST', body:{} }).catch(() => {});
+  if (!window.Android) activerNotifsWeb(false);
   if (!window.Android || !Android.notifications) return;
   try {
     const archi = S.role === 'architecte';
@@ -789,7 +974,7 @@ function rClient(){
   const a = av(p), T = tot(p), Pa = paye(p), cours = p.phases.findIndex(f => f.av < 100);
   const proch = p.echeances.find(e => !e.paye), dern = derniers(p), nbF = dern.filter(d => !libre(p, d)).length;
   const aValider = dern.filter(d => etatDoc(d) === 'attente' && libre(p, d));
-  const nb = (id, ic, l) => `<button class="${id === 'accueil' ? 'on' : ''}" onclick="aller('${id}',this)">${I[ic]}${l}</button>`;
+  const nb = (id, ic, l) => `<button class="${id === 'accueil' ? 'on' : ''}" onclick="aller('${id}',this)">${PIC({ home: 'accueil', cash: 'paiements', file: 'documents', steps: 'etapes' }[ic] || ic)}${l}</button>`;
   return `<div class="client view" id="accueil">
   <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc(p.client.nom)}</b></div><button class="ib" title="Se déconnecter" onclick="deconnexion()">${I.out}</button></div>
   ${!DEMO && S.projets.length > 1 ? `<select style="width:100%;margin-bottom:12px" onchange="choisir(this.value)">${S.projets.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select>` : ''}
@@ -799,13 +984,16 @@ function rClient(){
     <div class="rond">${anneau(a, 70)}<div><div class="pc">${a} %</div><div class="muted" style="color:#cfdada">${cours < 0 ? 'Projet terminé' : 'En cours : ' + esc(p.phases[cours].n)}</div></div></div>
   </div>
   ${carteArchi()}
+  ${blocReunionsClient(p)}
   ${aValider.map(d => `<div class="card alerte-v"><div class="k">À VALIDER</div><b>${esc(d.t)} ${VER(d)}</b><div class="dim">Votre architecte attend votre avis depuis le ${D(String(d.le || '').slice(0, 10))}.</div><button class="bt large" style="margin-top:10px" onclick="avisDoc('${d.id}')">Voir et donner mon avis</button></div>`).join('')}
   <div class="card" id="paiements"><h3>Paiements <small>${F(Pa)} payés sur ${F(T)}</small></h3>
     <div class="k">Reste à payer</div><div class="gros num">${F(T - Pa)}</div>
     ${pile(p)}
     <div class="leg3"><span><b style="background:var(--rev)"></b>Payé</span><span><b style="background:var(--epa)"></b>Prochaine échéance</span><span><b style="background:rgba(255,255,255,.15)"></b>À venir</span></div>
     ${proch ? `<div class="prochaine"><b>Prochaine échéance :</b> ${esc(proch.lib)} – ${F(proch.montant)}${proch.date ? ' · avant le ' + D(proch.date) : ''}${p.docs.some(d => d.e === proch.id) ? '<br>Elle débloquera ' + p.docs.filter(d => d.e === proch.id).length + ' document(s).' : ''}</div>
-      ${C.numeroOrangeMoney ? `<button class="bt om large" onclick="payerOM('${proch.id}')"><img src="${LOGO_OM}" alt="">Payer avec Orange Money</button>` : ''}` : ''}
+      ${C.numeroOrangeMoney ? `<button class="bt om large" onclick="payerOM('${proch.id}')"><img src="${LOGO_OM}" alt="">Payer avec Orange Money</button>` : ''}
+      ${C.numeroMomo ? `<button class="bt momo large" onclick="payerMomo('${proch.id}')"><img src="logo_momo.png" alt="">Payer avec MoMo</button>` : ''}
+      ${C.rib ? `<button class="bt virement large" onclick="payerVirement('${proch.id}')"><img src="logo_afriland.png" alt="">Payer par virement</button>` : ''}` : ''}
     <div style="margin-top:14px">${p.echeances.map(e => `<div class="ligne"><div class="grow"><div class="titre">${esc(e.lib)}</div><div class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : 'Prévu ' + (e.date ? 'le ' + D(e.date) : ': à définir')}</div></div><div style="text-align:right"><div class="montant" style="font-weight:700;${e.paye ? 'color:#99f6e4' : ''}">${F(e.montant)}</div>${e.paye ? `<span class="etat-paye"><span class="am-statut ok mini-statut">${I.ok}</span>Payé</span>` : (e === proch ? '<span class="chip du">À payer</span>' : '<span class="chip avenir">À venir</span>')}</div></div>`).join('')}</div>
   </div>
   <div class="card" id="documents"><h3>Documents <small>${dern.length - nbF} disponibles · ${nbF} verrouillés</small></h3>
@@ -827,9 +1015,9 @@ function rClient(){
   </div>
   ${p.actus.length ? `<div class="card"><h3>Nouvelles de l’architecte</h3>${p.actus.map(n => `<div class="actu"><div class="dim">${D(n.d)}</div>${esc(n.t).replace(/\n/g, '<br>')}</div>`).join('')}</div>` : ''}
   <p style="text-align:center;margin-top:8px"><button class="lien" onclick="changerMdp()">Changer mon mot de passe</button></p>
-  ${blocApk()}${ligneVersion()}
+  ${blocNotifsWeb()}${blocApk()}${ligneVersion()}
   </div>
-  <nav class="nav"><div class="in">${nb('accueil','home','Accueil')}${nb('paiements','cash','Paiements')}<button class="fab" title="Écrire à l’architecte" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, au sujet de mon projet ${esc(p.nom).replace(/&#39;/g, '’')} : '))">${I.wa}</button>${nb('documents','file','Documents')}${nb('etapes','steps','Étapes')}</div></nav>`;
+  <nav class="nav"><div class="in">${nb('accueil','home','Accueil')}${nb('paiements','cash','Paiements')}<button class="fab fab-wa" title="Écrire à l’architecte sur WhatsApp" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, au sujet de mon projet ${esc(p.nom).replace(/&#39;/g, '’')} : '))">${WA_PLEIN}</button>${nb('documents','file','Documents')}${nb('etapes','steps','Étapes')}</div></nav>`;
 }
 function aller(id, b){
   document.querySelectorAll('.nav button').forEach(x => x.classList.remove('on')); b.classList.add('on');
@@ -949,6 +1137,7 @@ function demo(){
    { id:'p1', nom:'Villa R+1', lieu:'Kotto, Douala', programme:'Maison individuelle R+1 · 280 m²', client:{ id:'c1', nom:'M. & Mme Ebongue', tel:'237699000001' }, phases: ph([100,100,60,0,0,0]),
      echeances:[{id:'e1',lib:'Acompte à la signature',montant:1300000,date:'2026-09-02',paye:'2026-09-03',mode:'Orange Money'},{id:'e2',lib:'Remise de l’esquisse',montant:975000,date:'2026-09-30',paye:'2026-10-01',mode:'Virement'},{id:'e3',lib:'Remise de l’APS',montant:650000,date:'2026-11-01',paye:'2026-11-04',mode:'MTN MoMo'},{id:'e4',lib:'Remise de l’APD',montant:1300000,date:'2026-12-15',paye:null,mode:''},{id:'e5',lib:'Dossier de permis de construire',montant:975000,date:'2027-01-20',paye:null,mode:''},{id:'e6',lib:'Remise du DCE',montant:650000,date:'2027-03-01',paye:null,mode:''},{id:'e7',lib:'Suivi de chantier (solde)',montant:650000,date:'',paye:null,mode:''}],
      docs:[{id:'d1',t:'Contrat d’architecte signé',e:'',taille:'0,4 Mo',le:'2026-09-03'},{id:'d2',t:'Esquisse – plans et volumes',e:'e2',taille:'6,1 Mo',le:'2026-10-01'},{id:'d3',t:'APS – plans, coupes, façades',e:'e3',taille:'8,7 Mo',le:'2026-11-04',v:3,av:true,val:{dec:'approuve',com:'',le:'2026-11-04T16:20:00'}},{id:'d8',t:'Plans APD',e:'',taille:'9,1 Mo',le:'2026-11-10',serie:'sAPD',v:1,av:true,val:{dec:'modifs',com:'Agrandir le salon, et l’escalier gêne la vue sur le jardin.',le:'2026-11-15T18:05:00'}},{id:'d9',t:'Plans APD',e:'',taille:'9,8 Mo',le:'2026-11-28',serie:'sAPD',v:2,av:true,ch:'Salon agrandi de 1,20 m comme demandé, escalier déplacé côté jardin.',val:null},{id:'d4',t:'APS – perspectives 3D',e:'e3',taille:'12,3 Mo'},{id:'d5',t:'APD – plans cotés 1/50',e:'e4',taille:'9,8 Mo'},{id:'d6',t:'APD – notice descriptive',e:'e4',taille:'1,2 Mo'},{id:'d7',t:'Dossier de permis de construire',e:'e5',taille:'—'}],
+     reunions:[{id:'r1',projet_id:'p1',objet:'Revue des plans APD',lieu:'meet',creneaux:'',debut:'2026-12-10T09:00:00Z',duree_min:45,lien:'https://meet.google.com/abc-defg-hij',statut:'confirmee',demande_par_client:false},{id:'r2',projet_id:'p1',objet:'Choix des finitions de la cuisine',lieu:'meet',creneaux:'lundi 15 au matin, mardi 16 vers 14 h',debut:null,duree_min:45,lien:'',statut:'demandee',demande_par_client:true}],
      actus:[{id:'a1',d:'2026-11-26',t:'Les plans cotés de l’APD sont en cours. Je vous propose une réunion de validation le 10 décembre à l’agence.'},{id:'a2',d:'2026-11-04',t:'Paiement de l’APS bien reçu, merci. Les plans et les perspectives 3D sont disponibles.'}] },
    { id:'p2', nom:'Immeuble R+3', lieu:'Bonabéri, Douala', programme:'Logements et commerces · 1 150 m²', client:{ id:'c2', nom:'SCI Les Palmiers', tel:'237677000002' }, phases: ph([100,100,100,100,40,0]),
      echeances:[{id:'g1',lib:'Acompte',montant:3600000,date:'2026-03-01',paye:'2026-03-02',mode:'Virement'},{id:'g2',lib:'APS + APD',montant:5400000,date:'2026-06-01',paye:'2026-06-10',mode:'Virement'},{id:'g3',lib:'Permis de construire',montant:3600000,date:'2026-09-01',paye:'2026-09-15',mode:'Virement'},{id:'g4',lib:'DCE',montant:2700000,date:'2026-12-10',paye:null,mode:''},{id:'g5',lib:'Suivi de chantier',montant:2700000,date:'',paye:null,mode:''}],
@@ -967,7 +1156,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.12.6', code: 23 };
+const VERSION_APP = { nom: '1.13', code: 24 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;

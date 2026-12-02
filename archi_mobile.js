@@ -76,7 +76,9 @@ const termine = p => av(p) >= 100 && !prochaine(p);
 const barreM = p => { const T = tot(p) || 1, pr = prochaine(p); return `<div class="am-barre"><i style="width:${paye(p) / T * 100}%;background:var(--rev)"></i><i style="width:${(pr ? pr.montant : 0) / T * 100}%;background:var(--epa)"></i></div>`; };
 const navM = () => {
   const n = nonLues(), b = (k, i, t) => `<button class="${M.page === k ? 'on' : ''}" onclick="amAller('${k}')"><span class="am-ic">${i}</span>${t}${k === 'activite' && n && M.page !== 'activite' ? `<span class="am-pas">${n}</span>` : ''}</button>`;
-  return `<nav class="nav am-nav"><div class="in">${b('projets', '🏠', 'Projets')}${b('activite', '🔔', 'Activité')}<button class="fab" title="Nouveau projet" onclick="nouveauProjet()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>${b('encaissements', '💰', 'Encaissements')}${b('clients', '👤', 'Clients')}</div></nav>`;
+  const nr = toutesReunions().filter(x => x.statut === 'demandee').length;
+  const b2 = (k, i, t, cpt) => b(k, PIC(i), t).replace('</button>', cpt && M.page !== k ? `<span class="am-pas">${cpt}</span></button>` : '</button>');
+  return `<nav class="nav am-nav"><div class="in">${b2('projets', 'accueil', 'Projets')}${b2('reunions', 'reunions', 'Réunions', nr)}<button class="fab" title="Nouveau projet" onclick="nouveauProjet()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>${b2('encaissements', 'encaissements', 'Encaissements')}${b2('clients', 'clients', 'Clients')}</div></nav>`;
 };
 
 /* ---------- ① Projets ---------- */
@@ -86,7 +88,7 @@ function amProjets(){
   const nbC = S.projets.filter(p => !termine(p)).length;
   const puce = (k, t) => `<button class="puce ${f === k ? 'on' : ''}" onclick="M.filtreProjets='${k}';render()">${t}</button>`;
   return `<div class="am">
-    <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc((S.moi && S.moi.nom) || 'Architecte').split(' ')[0]}</b></div><button class="ib-av" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(36, true)}</button><button class="ib" title="Compte" onclick="amCompte()">⚙️</button></div>
+    <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc((S.moi && S.moi.nom) || 'Architecte').split(' ')[0]}</b></div><button class="ib cloche" title="Activité des clients" onclick="amAller('activite')">${PIC('activite')}${nonLues() ? `<span class="am-pas">${nonLues()}</span>` : ''}</button><button class="ib-av" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(36, true)}</button><button class="ib" title="Compte" onclick="amCompte()">⚙️</button></div>
     <div class="card hero"><div class="k">Reste à encaisser · ${S.projets.length} projet(s)</div><div class="gros num" style="margin:6px 0 2px">${F(gT - gP)}</div><div class="muted">Encaissé : ${F(gP)}</div></div>
     ${jaugeR2()}
     <div class="filtres-act">${puce('cours', `En cours (${nbC})`)}${puce('fini', 'Terminés')}${puce('tous', 'Tous')}</div>
@@ -280,7 +282,11 @@ function amCompte(){
     [{ t: 'Mon profil (vu par les clients)', c: 'ghost', f: () => setTimeout(profilArchitecte, 50) }, { t: '🔑 Changer mon mot de passe', c: 'ghost', f: () => changerMdp() }, { t: '↩ Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
 }
 
+function amReunions(){
+  return `<div class="am"><div class="hdr"><div class="t"><small>Agenda</small><b>Réunions</b></div></div>${panneauReunions()}</div>${navM()}`;
+}
 function rArchiMobile(){
+  if (M.page === 'reunions') return amReunions();
   if (M.page === 'projet') return amPageProjet();
   if (M.page === 'activite') return amActivite();
   if (M.page === 'encaissements') return amEncaissements();
@@ -303,12 +309,13 @@ function rArchiBureau(){
     ${(() => { const gT = S.projets.reduce((a, x) => a + tot(x), 0), gP = S.projets.reduce((a, x) => a + paye(x), 0);
       return `<button class="side-total" title="Voir les encaissements" onclick="amAller('encaissements')"><span class="k">Reste à encaisser · ${S.projets.length} projet(s)</span><b class="num">${F(gT - gP)}</b><span class="muted">Encaissé : ${F(gP)}</span>${gT ? `<span class="side-barre"><i style="width:${Math.round(gP / gT * 100)}%"></i></span>` : ''}</button>`; })()}
     ${jaugeR2().replace('card am-quota am-r2', 'am-quota am-r2 side-r2')}
-    ${it('projets', '🏠', 'Projets')}${it('activite', '🔔', 'Activité des clients', n && M.page !== 'activite' ? `<span class="pas">${n}</span>` : '')}${it('encaissements', '💰', 'Encaissements')}${it('clients', '👤', 'Clients')}
+    ${it('projets', PIC('accueil'), 'Projets')}${it('activite', PIC('activite'), 'Activité des clients', n && M.page !== 'activite' ? `<span class="pas">${n}</span>` : '')}${it('reunions', PIC('reunions'), 'Réunions', toutesReunions().some(x => x.statut === 'demandee') && M.page !== 'reunions' ? `<span class="pas">${toutesReunions().filter(x => x.statut === 'demandee').length}</span>` : '')}${it('encaissements', PIC('encaissements'), 'Encaissements')}${it('clients', PIC('clients'), 'Clients')}
     <div class="sep"></div><div class="sous">PROJETS EN COURS</div>${enCours.map(pj).join('') || '<p class="dim" style="padding:0 12px">Aucun</p>'}
     ${finis.length ? `<div class="sous" style="margin-top:10px">TERMINÉS</div>${finis.map(pj).join('')}` : ''}
-    <button class="bt large shine bt-n" onclick="nouveauProjet()">+ Nouveau projet</button>${blocApk()}${ligneVersion()}</aside>`;
+    <button class="bt large shine bt-n" onclick="nouveauProjet()">+ Nouveau projet</button>${blocNotifsWeb()}${blocApk()}${ligneVersion()}</aside>`;
   let corps;
-  if (M.page === 'activite') corps = rActivite().replace('<main class="view">', '<div class="view">').replace(/<\/main>\s*$/, '</div>');
+  if (M.page === 'activite') corps = `<div class="deux-col"><div>${rActivite().replace('<main class="view">', '<div class="view">').replace(/<\/main>\s*$/, '</div>')}</div><aside class="col-reu"><h3 class="titre-col">${PIC('reunions')} Réunions</h3>${panneauReunions()}</aside></div>`;
+  else if (M.page === 'reunions') corps = `<div class="entete"><div><span class="badge"><i></i>AGENDA</span><h1 class="grad">Réunions</h1></div></div><div class="col-reu large">${panneauReunions()}</div>`;
   else if (M.page === 'encaissements') corps = sansNav(amEncaissements());
   else if (M.page === 'clients') corps = sansNav(amClients());
   else if (!p) corps = '<div class="card vide">Aucun projet pour l’instant.<br>Créez le premier avec « + Nouveau projet ».</div>';

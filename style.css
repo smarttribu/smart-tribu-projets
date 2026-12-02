@@ -481,3 +481,64 @@ body.lecteur-ouvert{overflow:hidden}
 
 @media (pointer: coarse){html,body{overscroll-behavior-y:contain}}
 #tirage{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translateX(-50%);z-index:32;pointer-events:none;white-space:nowrap;padding:9px 16px;border-radius:20px;background:var(--cream);color:var(--brand);font-size:14px;box-shadow:0 3px 14px #0004}
+
+/* ===== v1.13 (02/12) : pictogrammes style A, vrai WhatsApp, MoMo, virement, réunions, web pleine largeur ===== */
+svg.pic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.nav button svg.pic{width:23px;height:23px}
+.nav button.on{position:relative}
+.filtres-act .puce svg.pic{width:15px;height:15px;vertical-align:-3px}
+.fab.fab-wa{background:#25d366!important;border-radius:50%!important;box-shadow:0 0 0 4px var(--bg),0 10px 24px -6px rgba(37,211,102,.7)!important;color:#fff}
+.fab.fab-wa .wa-glyph{width:30px;height:30px;fill:#fff}
+.bureau .side .mn svg.pic{width:18px;height:18px}
+.ib.cloche{position:relative;color:#cfe3e1}.ib.cloche svg.pic{width:20px;height:20px}
+.ib.cloche .am-pas{position:absolute;top:-5px;right:-5px}
+.icone[class*="act-"] svg.pic{width:18px;height:18px}
+.icone.act-reunion{background:rgba(0,172,71,.15);color:#4ade80}
+/* actualiser : rond qui tourne, sans texte */
+#tirage{width:38px;height:38px;padding:0!important;border-radius:50%!important;display:grid;place-items:center;font-size:0!important;background:rgba(8,28,34,.95)!important;border:1px solid rgba(255,255,195,.3)}
+#tirage:after{content:"";width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,195,.25);border-top-color:#ffffc3;transform:rotate(calc(var(--tire,0) * 300deg))}
+#tirage.pret:after{border-color:#ffffc3;border-top-color:transparent}
+/* paiements */
+.bt.momo{white-space:nowrap;background:#ffcc00;color:#0d3b5c;box-shadow:0 10px 28px -10px rgba(255,204,0,.7);margin-top:9px;font-weight:800}
+.bt.momo img{width:26px;height:26px;border-radius:7px}
+.bt.virement{white-space:nowrap;background:#ffffc3;color:#073640;box-shadow:0 10px 28px -10px rgba(255,255,195,.5);margin-top:9px;font-weight:800}
+.bt.virement img{width:26px;height:26px;border-radius:7px;background:#fff;padding:2px;object-fit:contain}
+.bt.bt-momo{background:#ffcc00;color:#0d3b5c;font-weight:800}
+.titre-logo{display:inline-flex;align-items:center;gap:10px}.titre-logo img{width:34px;height:34px;border-radius:9px;object-fit:contain;background:#fff;padding:1px}
+.pay-montant{display:flex;justify-content:space-between;align-items:baseline;padding:10px 12px;border-radius:13px;background:rgba(245,176,65,.08);border:1px solid rgba(245,176,65,.3)}
+.pay-montant span{font-size:12.5px;color:var(--muted)}.pay-montant b{font-size:19px;color:#fde68a}
+.code-momo{font-family:Consolas,monospace;font-size:16px;font-weight:800;text-align:center;color:#ffcc00;background:#0d3b5c;border-radius:13px;padding:13px 6px;margin:4px 0 10px;word-break:break-all}
+.rib{border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--border);padding:2px 12px;margin-bottom:10px}
+.rib-l{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border)}.rib-l:first-child{border-top:0}
+.rib-l small{display:block;font-size:10px;color:var(--muted);letter-spacing:.05em}.rib-l b{font-size:13px;font-family:Consolas,monospace;word-break:break-all}
+.rib-cp{margin-left:auto;flex:none;font-size:11px;font-weight:700;color:var(--cream);background:none;border:1px solid rgba(255,255,195,.35);border-radius:8px;padding:4px 8px;cursor:pointer}
+/* réunions */
+.carte-reu{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex!important;align-items:center;gap:12px;padding:13px 15px!important;margin-bottom:12px;background:var(--card);border:1px solid rgba(45,212,191,.35);border-radius:18px}
+.carte-reu b{display:block;font-size:14px}.carte-reu .dim{font-size:11.5px}
+.ic-reu{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(45,212,191,.14);color:#5eead4;flex:none}
+.reu{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--border)}
+.card h3+.reu,.alerte-v .k+.reu{border-top:0}
+.reu-date{flex:none;width:46px;text-align:center;border-radius:11px;background:rgba(255,255,195,.08);border:1px solid rgba(255,255,195,.25);padding:4px 0;color:var(--cream)}
+.reu-date small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.08em}.reu-date b{font-size:18px;color:var(--text)}
+.reu-date svg.pic{margin:6px auto;display:block}
+.reu .grow{flex:1;min-width:0}.reu .titre{font-weight:700;font-size:13.5px}
+.reu-d{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.bt-meet{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:6px 10px;border-radius:10px;background:rgba(0,137,123,.18);border:1px solid rgba(0,191,165,.45);color:#5eead4;cursor:pointer}
+.duo-r{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}.duo-r .bt{padding:9px;font-size:13px}
+.bt.rouge{color:#fda4af!important;border-color:rgba(251,113,133,.4)!important}
+.puces-r{display:flex;gap:8px;flex-wrap:wrap}
+.puces-r button{font-size:12.5px;padding:8px 12px;border-radius:99px;border:1px solid var(--border2);background:none;color:#cfd8d8;cursor:pointer}
+.puces-r button.on{background:rgba(255,255,195,.12);border-color:rgba(255,255,195,.55);color:var(--cream)}
+.creer-reu{border-style:dashed!important}
+/* ordinateur : pleine largeur + colonne réunions */
+.bureau .main{max-width:none!important}
+.deux-col{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:24px;align-items:start}
+.col-reu .titre-col{display:flex;align-items:center;gap:8px;font-size:17px;margin:6px 0 12px}
+.col-reu.large{max-width:760px}
+@media (max-width:1100px){.deux-col{grid-template-columns:1fr}}
+
+/* Activer les notifications sur ordinateur */
+.bt-notif{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:center;gap:12px;margin:12px 0 0;padding:11px 13px;border-radius:15px;background:rgba(45,212,191,.08);border:1px solid rgba(45,212,191,.4);color:var(--text)}
+.bt-notif svg.pic{color:#5eead4;width:24px;height:24px}
+.bt-notif b{display:block;font-size:13px}.bt-notif small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.version-app svg.pic{width:13px;height:13px;vertical-align:-2px}

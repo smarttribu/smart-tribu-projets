@@ -11,5 +11,11 @@ window.CONFIG = {
                 adresse: 'Makepe, Douala', twitter: 'churckyhermann', instagram: 'https://www.instagram.com/smarttribu/', photo: 'architecte.jpg' },
   // Paiement Orange Money : le bouton compose ce code USSD (transfert) ; le client valide avec son code secret.
   numeroOrangeMoney: '+237699635969',
+  // MTN MoMo : code de transfert pré-rempli vers ce numéro (à vérifier une fois sur un vrai téléphone)
+  numeroMomo: '+237683183338',
+  ussdMomo: '*126*1*1*{numero}*{montant}#',
+  // Virement bancaire (RIB affiché aux clients)
+  rib: { banque: 'Afriland First Bank', agence: 'Agence Makepe, Douala', titulaire: 'TCHOKOAYEU DJIETCHEU HERMAN',
+         iban: 'CM21 10005 00059 09611351051 10', codeBanque: '10005', guichet: '00059', compte: '09611351051', cle: '10', swift: 'CCEICMCX' },
   ussdOrangeMoney: '#150*1*1*{numero}*{montant}#'   // a verifier une fois avec un petit montant
 };

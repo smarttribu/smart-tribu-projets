@@ -1,21 +1,25 @@
 {
-    "nom":  "1.12.6",
-    "code":  23,
+    "nom":  "1.13",
+    "code":  24,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-02",
     "nouveautes_architecte":  [
-                                  "Tirer vers le bas pour actualiser",
-                                  "Bulles des documents plus lisibles",
-                                  "Numéro de version et bouton Android"
+                                  "Réunions Google Meet : accepter, refuser, créer",
+                                  "Paiement MoMo et virement pour vos clients",
+                                  "Nouveaux pictogrammes et version web pleine largeur",
+                                  "Notifications Windows sur la version web",
+                                  "Icône Smart Tribu dans la barre de notifications"
                               ],
     "nouveautes_client":  [
-                              "Tirer vers le bas pour actualiser",
-                              "« Donner mon avis » corrigé",
-                              "Documents plus lisibles"
+                              "Payer avec MoMo ou par virement",
+                              "Demander une réunion avec votre architecte (Google Meet)",
+                              "Nouveaux pictogrammes et vrai bouton WhatsApp",
+                              "Icône Smart Tribu dans la barre de notifications"
                           ],
     "nouveautes":  [
-                       "Tirer vers le bas pour actualiser",
-                       "« Donner mon avis » corrigé",
-                       "Documents plus lisibles"
+                       "Payer avec MoMo ou par virement",
+                       "Demander une réunion avec votre architecte (Google Meet)",
+                       "Nouveaux pictogrammes et vrai bouton WhatsApp",
+                       "Icône Smart Tribu dans la barre de notifications"
                    ]
 }
