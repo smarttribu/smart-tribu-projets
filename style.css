@@ -555,3 +555,12 @@ svg.pic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 .bt-apk.bt-win .ic{background:#0078d4;color:#fff}
 .bt-apk.bt-win .ico{color:#60b2ff}
 .bt-apk.bt-win+.bt-apk{margin-top:8px}
+
+/* Barres de défilement sombres (appli Windows et version web) */
+:root{color-scheme:dark}
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,195,.22) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#051419}
+::-webkit-scrollbar-thumb{background:rgba(255,255,195,.16);border-radius:10px;border:2px solid #051419}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,195,.32)}
+::-webkit-scrollbar-corner{background:#051419}
