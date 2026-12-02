@@ -114,7 +114,7 @@ async function req(chemin, o = {}){
   let body = o.body;
   if (body !== undefined && !(body instanceof Blob)){ h['Content-Type'] = 'application/json'; body = JSON.stringify(body); }
   let r;
-  try { r = await fetch(BASE + chemin, { method: o.method || 'GET', headers: h, body }); }
+  try { r = await fetch(BASE + chemin, { method: o.method || 'GET', headers: h, body, signal: o.signal }); }
   catch(e){ throw new Error(traduire(String(e.message || e))); }
   const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch(e){}
   if (!r.ok){
@@ -141,19 +141,75 @@ const SELECT = 'id,nom,lieu,programme,client_id,cree_le,quota_mo,client:profils(
   'documents(id,titre,echeance_id,chemin,taille,cree_le,serie,version,a_valider,changements,validations(decision,commentaire,cree_le)),actualites(id,texte,cree_le)';
 const ORDRE = '&order=cree_le.desc&phases.order=ordre&echeances.order=ordre&documents.order=cree_le&actualites.order=cree_le.desc';
 
+function avisEnregistre(validation){
+  const v = Array.isArray(validation) ? validation[0] : validation;
+  return v ? { dec: v.decision, com: v.commentaire || '', le: v.cree_le } : null;
+}
 function versModele(r){
   const cl = r.client || {};
   return { id: r.id, nom: r.nom, lieu: r.lieu || '', programme: r.programme || '', quota: +r.quota_mo || 100,
     client: { id: r.client_id, nom: cl.nom || '', tel: cl.telephone || '' },
     phases: (r.phases || []).map(f => ({ id: f.id, n: f.nom, av: f.avancement, ordre: f.ordre })),
     echeances: (r.echeances || []).map(e => ({ id: e.id, lib: e.libelle, montant: +e.montant, date: e.date_prevue || '', paye: e.paye_le, mode: e.mode || '', ordre: e.ordre })),
-    docs: (r.documents || []).map(d => { const v = (d.validations || [])[0];
+    docs: (r.documents || []).map(d => {
       return { id: d.id, t: d.titre, e: d.echeance_id || '', taille: taille(d.taille), octets: +d.taille || 0, chemin: d.chemin, le: d.cree_le,
                serie: d.serie || d.id, v: d.version || 1, av: !!d.a_valider, ch: d.changements || '',
-               val: v ? { dec: v.decision, com: v.commentaire || '', le: v.cree_le } : null }; }),
+               val: avisEnregistre(d.validations) }; }),
     actus: (r.actualites || []).map(a => ({ id: a.id, d: a.cree_le, t: a.texte })) };
 }
 
+let actualisationEnCours = false;
+async function actualiserDonnees(){
+  if (actualisationEnCours || (!DEMO && !session)) return;
+  if (!DEMO && navigator.onLine === false) return toast('Hors connexion. Réessayez une fois connecté.');
+  actualisationEnCours = true;
+  attente(true);
+  try {
+    if (DEMO) S.projets = LS.get('st_demo') || S.projets;
+    else await charger();
+    render();
+    toast(DEMO ? 'Données de démonstration actualisées.' : 'Projets actualisés.');
+  } catch (e) {
+    toast(e.message || 'Actualisation impossible. Réessayez.');
+  } finally {
+    attente(false);
+    actualisationEnCours = false;
+  }
+}
+
+// Tirer depuis le haut, puis relâcher pour recharger les données de la vue active.
+(function installerTirage(){
+  const app = $('#app'), indice = $('#tirage'), seuil = 80;
+  let depart = null, pret = false;
+  function annuler(){ depart = null; pret = false; indice.hidden = true; }
+  app.addEventListener('touchstart', e => {
+    annuler();
+    if (e.touches.length !== 1 || (!DEMO && (!session || !S.pret)) ||
+        actualisationEnCours || window.scrollY > 1 || document.querySelector('#charge, #modal.on, #lecteur.on, #intro') ||
+        e.target.closest('input,textarea,select,label,[contenteditable="true"],.am-poignee,.nav')) return;
+    if (Array.from(app.querySelectorAll('textarea')).some(el => el.value.trim())) return;
+    const t = e.touches[0];
+    depart = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+  app.addEventListener('touchmove', e => {
+    if (!depart) return;
+    if (e.touches.length !== 1 || window.scrollY > 1) return annuler();
+    const t = e.touches[0], dx = Math.abs(t.clientX - depart.x), dy = t.clientY - depart.y;
+    if (dy < -4 || (dx > 8 && dx >= dy)) return annuler();
+    if (dy < 8){ pret = false; indice.hidden = true; return; }
+    if (!e.cancelable) return annuler();
+    e.preventDefault();
+    pret = dy >= seuil;
+    indice.textContent = pret ? 'Relâchez pour actualiser' : 'Tirez pour actualiser';
+    indice.hidden = false;
+  }, { passive: false });
+  app.addEventListener('touchend', e => {
+    const lancer = depart && pret && !e.touches.length && e.changedTouches[0].clientY - depart.y >= seuil;
+    annuler();
+    if (lancer) actualiserDonnees();
+  }, { passive: true });
+  app.addEventListener('touchcancel', annuler, { passive: true });
+})();
 async function charger(){
   if (DEMO) return;
   if (!S.moi){
@@ -540,8 +596,11 @@ function frise(p, d, archi, jusqua){
     return `<div class="e ${cls}"><b>${titre}</b><span>${sous}</span>${x.val && x.val.com ? `<q>« ${esc(x.val.com)} »</q>` : ''}${x.ch && !x.val ? `<q style="font-style:normal;color:#8fa3a6">Ce qui change : ${esc(x.ch)}</q>` : ''}</div>`; }).join('')}</div>`;
 }
 // Client : écran « donner son avis » (ou confirmation si déjà répondu)
+const envoisAvis = new Set();
 function avisDoc(id){
-  const [p, d] = trouverDoc(id), m = $('#modal'), prec = serieDe(p, d).filter(x => (x.v || 1) < (d.v || 1)).pop();
+  const [p, d] = trouverDoc(id), m = $('#modal');
+  if (!d) return;
+  const prec = serieDe(p, d).filter(x => (x.v || 1) < (d.v || 1)).pop();
   if (d.val){
     const ok = d.val.dec === 'approuve';
     m.innerHTML = `<div class="card avis"><div class="gros-ok ${ok ? '' : 'non'}">${ok ? SVG_OK.replace(/14/g, '40') : d.val.dec === 'modifs' ? SVG_MOD.replace(/13/g, '34') : SVG_NON.replace(/12/g, '30')}</div>
@@ -560,21 +619,67 @@ function avisDoc(id){
        ['modifs', SVG_MOD, 'Je demande des modifications', 'J’explique ce que je souhaite changer.'],
        ['refuse', SVG_NON, 'Je n’approuve pas', 'Je souhaite en discuter avec l’architecte.']].map(([k, ic, t, s]) =>
       `<button class="choix" data-dec="${k}" onclick="document.querySelectorAll('.choix').forEach(x=>x.classList.toggle('sel',x===this))"><span class="r">${ic}</span><span><b>${t}</b><span>${s}</span></span></button>`).join('')}
-    <textarea id="avis-com" rows="3" placeholder="Un commentaire ? (obligatoire pour une modification)"></textarea>
+    <textarea id="avis-com" maxlength="2000" rows="3" placeholder="Un commentaire ? (obligatoire pour une modification)"></textarea>
     <p class="mention">Votre accord porte sur cette version uniquement. Il ne remplace ni le permis de construire ni les validations techniques.</p>
     ${prec ? `<div class="sous-card"><h4>Versions précédentes</h4>${frise(p, prec, false, prec.v || 1)}</div>` : ''}
-    <div class="actions"><button class="bt ghost" onclick="fermer()">Plus tard</button><button class="bt" onclick="envoyerAvis('${d.id}')">Envoyer ma décision</button></div></div>`;
+    <p id="avis-erreur" role="alert" hidden></p>
+    <div class="actions"><button class="bt ghost" onclick="fermer()">Fermer</button><button class="bt" id="avis-envoi" data-doc="${d.id}" onclick="envoyerAvis('${d.id}')">Envoyer ma décision</button></div></div>`;
   m.classList.add('on');
+  if (envoisAvis.has(id)) afficherEnvoiAvis(true);
 }
-function envoyerAvis(id){
-  const [, d] = trouverDoc(id), sel = document.querySelector('.choix.sel'), com = ($('#avis-com').value || '').trim();
-  if (!sel){ toast('Choisissez votre décision'); return; }
+function afficherEnvoiAvis(enCours){
+  const bouton = $('#avis-envoi');
+  bouton.disabled = enCours;
+  bouton.textContent = enCours ? 'Envoi en cours…' : 'Envoyer ma décision';
+  $('#avis-com').disabled = enCours;
+  document.querySelectorAll('#modal .choix').forEach(c => c.disabled = enCours);
+}
+async function requeteAvis(chemin, options){
+  const controle = new AbortController();
+  const limite = setTimeout(() => controle.abort(), 15000);
+  try { return await req(chemin, { ...options, signal: controle.signal }); }
+  catch (e){ if (controle.signal.aborted) throw new Error('Le serveur tarde à répondre.'); throw e; }
+  finally { clearTimeout(limite); }
+}
+async function envoyerAvis(id){
+  const [, d] = trouverDoc(id);
+  if (!d || d.val || envoisAvis.has(id) || $('#avis-envoi')?.dataset.doc !== id) return;
+  const etat = S, sel = document.querySelector('#modal .choix.sel'), com = $('#avis-com').value.trim();
+  const erreur = message => { const zone = $('#avis-erreur'); zone.textContent = message; zone.hidden = !message; };
+  if (!sel) return erreur('Choisissez votre décision.');
   const dec = sel.dataset.dec;
-  if (dec === 'modifs' && !com){ toast('Expliquez les modifications souhaitées'); $('#avis-com').focus(); return; }
-  agir(() => { d.val = { dec, com, le: new Date().toISOString() }; },
-       () => req('/rest/v1/rpc/donner_avis', { method:'POST', body:{ p_doc: id, p_decision: dec, p_commentaire: com } }),
-       dec === 'approuve' ? 'Merci, votre accord est enregistré' : 'Merci, votre architecte est prévenu')
-    .then(() => { const [, d2] = trouverDoc(id); if (d2 && d2.val) avisDoc(id); });
+  if (dec === 'modifs' && !com){ erreur('Expliquez les modifications souhaitées.'); $('#avis-com').focus(); return; }
+  const formulaireOuvert = () => S === etat && $('#modal').classList.contains('on') && $('#avis-envoi')?.dataset.doc === id;
+  erreur(''); envoisAvis.add(id); afficherEnvoiAvis(true);
+  try {
+    let val;
+    if (DEMO) val = { dec, com, le: new Date().toISOString() };
+    else {
+      try {
+        const rep = await requeteAvis('/rest/v1/rpc/donner_avis', { method:'POST', body:{ p_doc: id, p_decision: dec, p_commentaire: com } });
+        if (!rep?.ok || !rep.le) throw new Error('Confirmation du serveur manquante.');
+        val = { dec, com, le: rep.le };
+      } catch (e){
+        if (S !== etat) return;
+        // Le serveur peut avoir enregistré la décision avant la coupure.
+        const lignes = await requeteAvis('/rest/v1/validations?select=decision,commentaire,cree_le&document_id=eq.' + encodeURIComponent(id) + '&limit=1')
+          .catch(() => { throw new Error('Impossible de vérifier l’enregistrement. Actualisez votre espace dès que la connexion revient.'); });
+        val = avisEnregistre(lignes);
+        if (!val) throw e;
+      }
+    }
+    if (S !== etat) return;
+    const [, actuel] = trouverDoc(id);
+    if (!actuel) return;
+    actuel.val = val;
+    if (DEMO) LS.set('st_demo', S.projets);
+    render();
+    if (formulaireOuvert()) avisDoc(id);
+  } catch (e){ if (formulaireOuvert()) erreur(e.message); }
+  finally {
+    envoisAvis.delete(id);
+    if (formulaireOuvert()) afficherEnvoiAvis(false);
+  }
 }
 
 /* ---------- Historique des activités des clients (connexions, PDF ouverts) ---------- */
@@ -705,7 +810,17 @@ function rClient(){
   </div>
   <div class="card" id="documents"><h3>Documents <small>${dern.length - nbF} disponibles · ${nbF} verrouillés</small></h3>
     ${dern.length ? [...dern].sort((x, y) => (etatDoc(y) === 'attente' && libre(p, y)) - (etatDoc(x) === 'attente' && libre(p, x))).map(d => { const ok = libre(p, d), e = ech(p, d.e), et = etatDoc(d);
-      return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}" ${ok && et ? `onclick="avisDoc('${d.id}')" style="cursor:pointer"` : ''}><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre">${esc(d.t)} ${VER(d)}</div><div class="dim">${ok ? 'PDF · ' + esc(d.taille) + (d.le ? ' · publié le ' + D(String(d.le).slice(0, 10)) : '') : 'Après le paiement : ' + esc(e.lib) + ' (' + F(e.montant) + ')'}</div></div>${ok ? (et ? pilEtat(d, false) : `<button class="ouvrir" onclick="ouvrirDoc('${d.id}')">${I.dl}Ouvrir</button>`) : ''}</div>`; }).join('') : '<p class="dim">Aucun document pour le moment.</p>'}
+      const balise = ok ? 'button' : 'div';
+      const action = ok ? `type="button" onclick="${et ? 'avisDoc' : 'ouvrirDoc'}('${d.id}')"` : '';
+      const statut = et && ok ? pilEtat(d, false) : '';
+      const version = VER(d);
+      return `<${balise} class="ligne doc ${ok ? 'libre' : 'ferme'}" ${action}>
+        <span class="icone" aria-hidden="true">${ok ? I.pdf : I.lock}</span>
+        <span class="doc-contenu">
+          <span class="titre" dir="auto">${esc(d.t).replace(/_/g, '_<wbr>')}</span>
+          <span class="dim">${ok ? 'PDF · ' + esc(d.taille) + (d.le ? ' · ' + D(String(d.le).slice(0, 10)) : '') : 'Après le paiement : ' + esc(e.lib) + ' (' + F(e.montant) + ')'}</span>
+          ${version || ok ? `<span class="doc-reperes">${version}${statut || (ok ? `<span class="ouvrir">${I.dl} Ouvrir</span>` : '')}</span>` : ''}
+        </span></${balise}>`; }).join('') : '<p class="dim">Aucun document pour le moment.</p>'}
   </div>
   <div class="card phases" id="etapes"><h3>Étapes du projet</h3>
     ${p.phases.map((f, i) => `<div class="ph ${f.av >= 100 ? 'fini' : (i === cours ? 'cours' : '')}"><div class="pt">${f.av >= 100 ? I.ok : ''}</div><div class="grow"><div class="titre" style="font-weight:${i === cours ? 700 : 500};color:${i === cours ? 'var(--cream)' : 'inherit'}">${esc(f.n)}</div><div class="dim">${f.av >= 100 ? 'Terminé' : (f.av > 0 ? f.av + ' % réalisé' : 'À venir')}</div></div></div>`).join('')}
@@ -852,7 +967,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.12.2', code: 19 };
+const VERSION_APP = { nom: '1.12.6', code: 23 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;

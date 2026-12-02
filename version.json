@@ -1,18 +1,21 @@
 {
-    "nom":  "1.12.2",
-    "code":  19,
+    "nom":  "1.12.6",
+    "code":  23,
     "apk":  "SmartTribuProjets.apk",
-    "date":  "2026-12-01",
+    "date":  "2026-12-02",
     "nouveautes_architecte":  [
-                                  "Numéro de version affiché dans l’appli",
-                                  "Bouton permanent pour télécharger l’application Android (version web)"
+                                  "Tirer vers le bas pour actualiser",
+                                  "Bulles des documents plus lisibles",
+                                  "Numéro de version et bouton Android"
                               ],
     "nouveautes_client":  [
-                              "Numéro de version affiché dans l’appli",
-                              "Lecteur PDF intégré et profil de votre architecte"
+                              "Tirer vers le bas pour actualiser",
+                              "« Donner mon avis » corrigé",
+                              "Documents plus lisibles"
                           ],
     "nouveautes":  [
-                       "Numéro de version affiché dans l’appli",
-                       "Lecteur PDF intégré et profil de votre architecte"
+                       "Tirer vers le bas pour actualiser",
+                       "« Donner mon avis » corrigé",
+                       "Documents plus lisibles"
                    ]
 }
