@@ -1,25 +1,19 @@
 {
-    "nom":  "1.13",
-    "code":  24,
+    "nom":  "1.13.1",
+    "code":  25,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-02",
     "nouveautes_architecte":  [
-                                  "Réunions Google Meet : accepter, refuser, créer",
-                                  "Paiement MoMo et virement pour vos clients",
-                                  "Nouveaux pictogrammes et version web pleine largeur",
-                                  "Notifications Windows sur la version web",
-                                  "Icône Smart Tribu dans la barre de notifications"
+                                  "Orange Money présenté comme MoMo",
+                                  "Le rond d’actualisation n’apparaît plus en permanence",
+                                  "Colonne de gauche à 1/3 de l’écran sur ordinateur"
                               ],
     "nouveautes_client":  [
-                              "Payer avec MoMo ou par virement",
-                              "Demander une réunion avec votre architecte (Google Meet)",
-                              "Nouveaux pictogrammes et vrai bouton WhatsApp",
-                              "Icône Smart Tribu dans la barre de notifications"
+                              "Paiement Orange Money plus clair, comme MoMo",
+                              "Le rond d’actualisation n’apparaît plus en permanence"
                           ],
     "nouveautes":  [
-                       "Payer avec MoMo ou par virement",
-                       "Demander une réunion avec votre architecte (Google Meet)",
-                       "Nouveaux pictogrammes et vrai bouton WhatsApp",
-                       "Icône Smart Tribu dans la barre de notifications"
+                       "Paiement Orange Money plus clair, comme MoMo",
+                       "Le rond d’actualisation n’apparaît plus en permanence"
                    ]
 }

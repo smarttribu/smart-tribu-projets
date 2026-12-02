@@ -82,17 +82,17 @@ function payerVirement(id){
     [{ t: 'Fermer', c: 'ghost' }, { t: 'J’ai fait le virement', f: () => prevenirPaiement(p, e, 'virement bancaire') }]);
 }
 
-async function payerOM(id){
+function payerOM(id){
+  // même présentation que MoMo : logo, montant, code dans un bandeau orange, Composer + Prévenir l'architecte
   const p = P(), e = ech(p, id); if (!e) return;
-  const code = codeOM(e.montant), num = telAff(C.numeroOrangeMoney || '');
-  const ok = await confirmer(`Payer « ${e.lib} » : ${F(e.montant)} par Orange Money au ${num}.\n\nLe téléphone va composer ${code}. Vérifiez le nom du bénéficiaire puis validez avec votre code secret Orange Money.`, 'Composer le code');
-  if (!ok) return;
-  if (window.Android && Android.composer) Android.composer(code);
-  else location.href = 'tel:' + code.replace(/#/g, '%23');
-  setTimeout(() => fenetre('Après le paiement',
-    `<p style="font-size:14px;line-height:1.5">Une fois le paiement fait, prévenez l’architecte avec la référence du SMS Orange Money. Il validera le paiement et vos documents seront débloqués.</p>`,
-    [{ t:'Plus tard', c:'ghost' }, { t: (typeof LOGO_WA !== 'undefined' ? LOGO_WA : I.wa) + ' Prévenir l’architecte', c:'bt-wa', f: () => ouvrirLien(waLien(C.whatsappArchitecte || '',
-      `Bonjour, je viens de payer « ${e.lib} » (${F(e.montant)}) par Orange Money pour le projet ${p.nom}. Référence : `)) }]), 1500);
+  const code = codeOM(e.montant);
+  fenetre(`<span class="titre-logo"><img src="${LOGO_OM}" alt="" style="background:#000">Payer avec Orange Money</span>`,
+    `<div class="dim" style="margin:-4px 0 10px">Vers ${esc(ARCHI().nom || 'votre architecte')} · ${esc(telAff(C.numeroOrangeMoney || ''))}</div>
+     <div class="pay-montant"><span>${esc(e.lib)}</span><b>${F(e.montant)}</b></div>
+     <div class="lbl-avis" style="margin-top:12px">CODE À COMPOSER</div><div class="code-om">${esc(code)}</div>
+     <p class="dim" style="line-height:1.5">Le téléphone s’ouvre avec le code ; vérifiez le nom du bénéficiaire, validez avec votre code secret Orange Money, puis prévenez votre architecte.</p>`,
+    [{ t: (typeof LOGO_WA !== 'undefined' ? LOGO_WA : I.wa) + ' Prévenir l’architecte', c: 'bt-wa', f: () => prevenirPaiement(p, e, 'Orange Money') },
+     { t: 'Composer le code Orange Money', c: 'bt-om', garder: true, f: () => { if (window.Android && Android.composer) Android.composer(code); else location.href = 'tel:' + code.replace(/#/g, '%23'); } }]);
 }
 
 /* ---------- Animation d'ouverture ---------- */
@@ -1156,7 +1156,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.13', code: 24 };
+const VERSION_APP = { nom: '1.13.1', code: 25 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
