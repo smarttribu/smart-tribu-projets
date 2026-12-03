@@ -867,3 +867,7 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),label:focus:not(:fo
 .bt-recu svg{width:14px;height:14px}
 .bt-recu.fait{color:#99f6e4;border-color:rgba(45,212,191,.4)}
 #recus-archi .icone svg{width:20px;height:20px}
+/* 1.18.1 : montants alignés à droite (le .grow des lignes cv-* n'avait pas flex:1) */
+.cv .grow,.cv-hl .grow,.cv-fl .grow,.cv-rg .grow,.cv-avis .grow,.cv-ajour>span{flex:1;min-width:0}
+.cv-hm{margin-left:auto;min-width:92px;text-align:right}
+.cv-hm>b{display:block;text-align:right}

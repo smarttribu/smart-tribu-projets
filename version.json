@@ -1,23 +1,18 @@
 {
-    "nom":  "1.18",
-    "code":  33,
+    "nom":  "1.18.1",
+    "code":  34,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-04",
     "nouveautes_architecte":  [
-                                  "Reçus de paiement automatiques avec QR de vérification, liste des reçus émis dans Encaissements",
-                                  "Espace client refait : Accueil, Paiements, Plans, Suivi",
-                                  "Rappels d’échéance J-7 et J-1 et avis de fin de projet (après installation de v118.sql)"
+                                  "Montants bien alignés dans l’historique des paiements du client",
+                                  "Rappels d’échéance J-7 et J-1 actifs (8 h chaque jour) pour les échéances datées"
                               ],
     "nouveautes_client":  [
-                              "Votre espace est refait : accueil, paiements, plans et suivi",
-                              "Vos reçus de paiement à télécharger",
-                              "Validation des plans en un geste et registre de vos décisions",
-                              "Consultation hors connexion des documents déjà ouverts"
+                              "Montants mieux alignés dans l’historique des paiements",
+                              "Rappel avant chaque échéance"
                           ],
     "nouveautes":  [
-                       "Votre espace est refait : accueil, paiements, plans et suivi",
-                       "Vos reçus de paiement à télécharger",
-                       "Validation des plans en un geste et registre de vos décisions",
-                       "Consultation hors connexion des documents déjà ouverts"
+                       "Montants mieux alignés dans l’historique des paiements",
+                       "Rappel avant chaque échéance"
                    ]
 }
