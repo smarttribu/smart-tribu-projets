@@ -442,21 +442,72 @@ async function supprimerDoc(id){
        async () => { await effacerPdfs([d.chemin]); await req('/rest/v1/documents?id=eq.' + id, { method:'DELETE' }); },
        'Document supprimé');
 }
+// Lien temporaire (10 min) vers le PDF stocké (Cloudflare R2 ou Supabase), gardé 8 min pour ne pas le redemander
+const LIENS_DOC = {};
+async function lienDoc(d){
+  const c = LIENS_DOC[d.id]; if (c && Date.now() - c.t < 8 * 60000) return c.url;
+  let url;
+  if (estR2(d.chemin)) url = (await r2({ action:'lire', chemin: d.chemin })).url;
+  else { const j = await req('/storage/v1/object/sign/documents/' + d.chemin, { method:'POST', body: { expiresIn: 600 } });
+         url = BASE + '/storage/v1' + (j.signedURL || j.signedUrl); }
+  LIENS_DOC[d.id] = { url, t: Date.now() };
+  return url;
+}
+const titreDoc = d => d.t + ((d.v || 1) > 1 ? ' · V' + d.v : '');
+// pdf de démonstration : une page dessinée à la volée (le mode démo n'a pas de vrais fichiers)
+function pdfDemo(titre){
+  const t = String(titre).replace(/[()\\]/g, '').normalize('NFD').replace(/[^\x20-\x7e]/g, '');
+  const flux = `0.03 0.21 0.25 RG 3 w 60 300 475 420 re S 300 300 m 300 720 l S 60 520 m 420 520 l S 420 300 m 420 520 l S BT /F1 22 Tf 60 770 Td (${t}) Tj ET BT /F1 12 Tf 90 680 Td (SEJOUR) Tj ET BT /F1 12 Tf 330 680 Td (CUISINE) Tj ET BT /F1 12 Tf 90 400 Td (CHAMBRE 1) Tj ET BT /F1 12 Tf 330 400 Td (SDB) Tj ET BT /F1 12 Tf 440 400 Td (CH. 2) Tj ET BT /F1 9 Tf 400 80 Td (SMART TRIBU - demonstration) Tj ET`;
+  const objs = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${flux.length} >>\nstream\n${flux}\nendstream`, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'];
+  let s = '%PDF-1.4\n', pos = [];
+  objs.forEach((o, i) => { pos.push(s.length); s += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const x = s.length;
+  s += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + pos.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
+  return URL.createObjectURL(new Blob([s], { type: 'application/pdf' }));
+}
 async function ouvrirDoc(id){
   const [, d] = trouverDoc(id);
   if (DEMO){ toast('Démo : le PDF « ' + d.t + ' » s’ouvrirait ici'); return; }
   try {
     attente(true);
-    let url;
-    if (estR2(d.chemin)) url = (await r2({ action:'lire', chemin: d.chemin })).url;
-    else { const j = await req('/storage/v1/object/sign/documents/' + d.chemin, { method:'POST', body: { expiresIn: 600 } });
-           url = BASE + '/storage/v1' + (j.signedURL || j.signedUrl); }
+    const url = await lienDoc(d);
     // lecteur intégré (lecteur.js) ; s'il échoue, le PDF s'ouvre comme avant (navigateur / téléchargement)
-    if (window.lirePdf){ try { await lirePdf(url, d.t + ((d.v || 1) > 1 ? ' · V' + d.v : ''), url); } catch(x){ ouvrirLien(url); } }
+    if (window.lirePdf){ try { await lirePdf(url, titreDoc(d), url); } catch(x){ ouvrirLien(url); } }
     else ouvrirLien(url);
     req('/rest/v1/rpc/noter_telechargement', { method:'POST', body:{ p_doc: id } }).catch(() => {});   // jauge des téléchargements
   } catch(e){ toast(/not found|not_found|unauthorized|verrouill|403|400/i.test(e.message) ? 'Ce document n’est pas encore débloqué.' : e.message); }
   finally { attente(false); }
+}
+// 1.16 : l'architecte lit un PDF déposé (même verrouillé pour le client) ; sa lecture n'est PAS comptée comme un téléchargement du client
+async function lireDocArchi(id, ev){
+  if (ev) ev.stopPropagation();
+  const [, d] = trouverDoc(id); if (!d) return;
+  try {
+    attente(true);
+    const url = DEMO ? pdfDemo(titreDoc(d)) : await lienDoc(d);
+    attente(false);
+    if (window.lirePdf){ try { await lirePdf(url, titreDoc(d), url); } catch(x){ if (!DEMO) ouvrirLien(url); else toast('Lecture impossible'); } }
+    else ouvrirLien(url);
+  } catch(e){ toast(e.message || 'PDF introuvable'); }
+  finally { attente(false); }
+}
+// aperçu de la 1re page dans la fiche du document (petite image, nombre de pages)
+async function apercuDoc(id){
+  const [, d] = trouverDoc(id), boite = document.getElementById('ap-doc'); if (!d || !boite) return;
+  try {
+    const url = DEMO ? pdfDemo(titreDoc(d)) : await lienDoc(d);
+    const lib = await chargerPdfJs();
+    const doc = await lib.getDocument({ url, disableRange: true, disableStream: true, isEvalSupported: false }).promise;
+    const page = await doc.getPage(1), v1 = page.getViewport({ scale: 1 }), sc = 160 / v1.width, v = page.getViewport({ scale: sc });
+    const cv = document.createElement('canvas'); cv.width = v.width; cv.height = v.height;
+    await page.render({ canvasContext: cv.getContext('2d'), viewport: v }).promise;
+    if (!document.body.contains(boite)) return;
+    const vign = boite.querySelector('.ap-page'); vign.innerHTML = ''; vign.appendChild(cv); vign.classList.add('ok');
+    const n = boite.querySelector('.ap-n'); if (n) n.textContent = doc.numPages + (doc.numPages > 1 ? ' pages' : ' page') + (d.taille ? ' · ' + d.taille : '');
+    doc.destroy();
+  } catch(e){ const vign = boite.querySelector('.ap-page'); if (vign) vign.classList.add('ko'); }
 }
 function publier(){
   const t = ($('#actu').value || '').trim(), p = P(); if (!t) return;
@@ -1102,7 +1153,7 @@ function rArchi(){
     </div>
   </div><div>
     <div class="card"><h3>Documents <small>${p.docs.filter(d => libre(p, d)).length}/${p.docs.length} visibles par le client</small></h3>
-      ${p.docs.map(d => { const ok = libre(p, d); return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}"><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre" style="display:flex;gap:6px;align-items:center"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.t)}</span><button class="mini" title="Ouvrir" onclick="ouvrirDocArchi('${d.id}')">${I.dl}</button><button class="mini" title="Supprimer" onclick="supprimerDoc('${d.id}')">${I.del}</button></div><select style="margin-top:6px;max-width:100%" onchange="lierDoc('${d.id}',this.value)"><option value="">Libre (toujours visible)</option>${p.echeances.map(e => `<option value="${e.id}" ${d.e === e.id ? 'selected' : ''}>Après : ${esc(e.lib)}</option>`).join('')}</select></div>${ok ? '<span class="chip ok">Visible</span>' : '<span class="chip lock">Verrouillé</span>'}</div>`; }).join('') || '<p class="dim">Aucun document.</p>'}
+      ${p.docs.map(d => { const ok = libre(p, d); return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}"><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre" style="display:flex;gap:6px;align-items:center"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.t)}</span><button class="bt-lire" title="Lire le PDF" onclick="lireDocArchi('${d.id}', event)">${OEIL} Lire</button><button class="mini" title="Supprimer" onclick="supprimerDoc('${d.id}')">${I.del}</button></div><select style="margin-top:6px;max-width:100%" onchange="lierDoc('${d.id}',this.value)"><option value="">Libre (toujours visible)</option>${p.echeances.map(e => `<option value="${e.id}" ${d.e === e.id ? 'selected' : ''}>Après : ${esc(e.lib)}</option>`).join('')}</select></div>${ok ? '<span class="chip ok">Visible</span>' : '<span class="chip lock">Verrouillé</span>'}</div>`; }).join('') || '<p class="dim">Aucun document.</p>'}
       <label class="bt ghost large" style="margin-top:12px;cursor:pointer">+ Déposer des PDF<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
     </div>
     <div class="card"><h3>Nouvelles pour le client</h3>
@@ -1162,7 +1213,7 @@ function rJauges(){
     ${+j.stockage ? jauge('Supabase (anciens PDF)', +j.stockage, 1073741824, 'Dossier d’avant R2 : copies de sauvegarde') : ''}</div>`;
 }
 /* l'architecte peut ouvrir tous les PDF (règle « documents architecte ») */
-const ouvrirDocArchi = ouvrirDoc;
+const ouvrirDocArchi = lireDocArchi;   // 1.16 : lecture architecte, non comptée chez le client
 
 /* ---------- démo ---------- */
 let vueDemo = QS.get('vue') || 'archi';
@@ -1192,7 +1243,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.15.1', code: 29 };
+const VERSION_APP = { nom: '1.16', code: 30 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;

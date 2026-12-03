@@ -177,19 +177,22 @@ function amDocuments(p){
         : (et === 'modifs' || et === 'refuse') && d.val.com ? `<span style="color:#fda4af">« ${esc(d.val.com)} »</span>`
         : et === 'approuve' ? 'Approuvé le ' + D(d.val.le.slice(0, 10))
         : (e ? 'après ' + esc(e.lib) + (ok ? '' : ' (' + F(e.montant) + ')') : 'libre') + ' · ' + esc(d.taille) + (d.av === false && (d.v || 1) === 1 ? '' : '');
-      return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}" onclick="amDoc('${d.id}')"><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre">${esc(d.t)} ${VER(d)}</div><div class="dim">${sous}</div></div>${et ? pilEtat(d, true) : ok ? '<span class="chip ok">Visible</span>' : '<span class="chip lock">Verrouillé</span>'}</div>`; }).join('') || '<p class="dim">Aucun document.</p>'}</div>
-    <p class="dim" style="text-align:center">Touchez un document pour suivre ses versions, le lier, l’ouvrir ou le supprimer</p>`;
+      return `<div class="ligne doc ${ok ? 'libre' : 'ferme'}" onclick="amDoc('${d.id}')"><div class="icone">${ok ? I.pdf : I.lock}</div><div class="grow"><div class="titre">${esc(d.t)} ${VER(d)}</div><div class="dim">${sous}</div><div class="doc-etat">${et ? pilEtat(d, true) : ok ? '<span class="chip ok">Visible</span>' : '<span class="chip lock">Verrouillé</span>'}</div></div><button class="bt-lire" title="Lire le PDF" onclick="lireDocArchi('${d.id}', event)">${OEIL} Lire</button></div>`; }).join('') || '<p class="dim">Aucun document.</p>'}</div>
+    <p class="dim" style="text-align:center">« Lire » ouvre le PDF · touchez la ligne pour modifier</p>`;
 }
 function amDoc(id){
   const [p, d] = trouverDoc(id), versions = serieDe(p, d), et = etatDoc(d);
   const relance = `Bonjour, la version ${d.v || 1} de « ${d.t} » vous attend dans votre espace Smart Tribu : pouvez-vous me donner votre avis ?`;
-  fenetre(esc(d.t) + ' ' + VER(d), `${versions.length > 1 || d.av ? `<div class="sous-card" style="margin-top:0"><h4>Suivi des versions <small>${versions.length} version${versions.length > 1 ? 's' : ''}</small></h4>${frise(p, d, true)}</div>` : ''}
+  setTimeout(() => apercuDoc(id), 60);
+  fenetre(esc(d.t) + ' ' + VER(d), `<div class="ap-doc" id="ap-doc"><button class="ap-page" title="Lire le PDF" onclick="fermer();lireDocArchi('${d.id}')">${I.pdf}</button>
+      <div class="grow"><b class="ap-n">${esc(d.taille || 'PDF')}</b><div class="dim">${d.le ? 'Déposé le ' + D(String(d.le).slice(0, 10)) : 'Document PDF'}</div>
+      <button class="bt large ap-lire" onclick="fermer();lireDocArchi('${d.id}')">${OEIL} Lire le PDF</button></div></div>
+    ${versions.length > 1 || d.av ? `<div class="sous-card" style="margin-top:0"><h4>Suivi des versions <small>${versions.length} version${versions.length > 1 ? 's' : ''}</small></h4>${frise(p, d, true)}</div>` : ''}
     <label class="dim" style="display:block;margin:10px 0 6px">Visible par le client</label>
     <select id="am-lien" style="width:100%"><option value="">Toujours (document libre)</option>${p.echeances.map(e => `<option value="${e.id}" ${d.e === e.id ? 'selected' : ''}>Après : ${esc(e.lib)}</option>`).join('')}</select>
     ${!d.val ? `<label class="interr doc-interr"><span class="grow"><b>Demander l’avis du client</b><span class="dim">sur cette version (V${d.v || 1})</span></span><input type="checkbox" id="am-avis" class="sw-in" ${d.av ? 'checked' : ''}></label>` : ''}
     ${et === 'attente' ? `<button class="bt bt-wa large" style="margin-top:10px" onclick="ouvrirLien(waLien('${p.client.tel}', ${esc(JSON.stringify(relance))}))">${LOGO_WA} Relancer sur WhatsApp</button>` : ''}
-    <div class="doc-boutons"><button class="bt ghost" onclick="fermer();ouvrirDocArchi('${d.id}')">${I.dl} Ouvrir</button>
-      <label class="bt ghost">＋ Nouvelle version<input type="file" accept="application/pdf" hidden onchange="fermer();deposer(this,'${d.serie || d.id}')"></label></div>
+    <div class="doc-boutons un"><label class="bt ghost">＋ Nouvelle version<input type="file" accept="application/pdf" hidden onchange="fermer();deposer(this,'${d.serie || d.id}')"></label></div>
     <button class="lien doc-suppr" onclick="fermer();supprimerDoc('${d.id}')">${I.del} Supprimer ce document</button>`,
     [{ t: 'Fermer', c: 'ghost' },
      { t: 'Enregistrer', f: () => { const v = $('#am-lien').value, a = $('#am-avis') ? $('#am-avis').checked : d.av;

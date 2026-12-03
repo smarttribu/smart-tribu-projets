@@ -1,23 +1,17 @@
 {
-    "nom":  "1.15.1",
-    "code":  29,
+    "nom":  "1.16",
+    "code":  30,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-03",
     "nouveautes_architecte":  [
-                                  "L’écran se met à jour tout seul, plus besoin d’actualiser",
-                                  "Le contenu reste sous l’heure et la batterie",
-                                  "Suppression de compte : maintenir 10 s, façon téléchargement",
-                                  "Une demande validée disparaît aussitôt",
-                                  "Nouveau reflet sur la carte Reste à encaisser"
+                                  "Bouton Lire sur chaque PDF déposé, même verrouillé pour le client",
+                                  "Aperçu de la première page dans la fiche du document",
+                                  "Vos lectures ne comptent plus comme téléchargements du client"
                               ],
     "nouveautes_client":  [
-                              "L’écran se met à jour tout seul, plus besoin d’actualiser",
-                              "Le contenu reste sous l’heure et la batterie",
-                              "Nouveau reflet sur la carte de votre projet"
+                              "Améliorations de l’affichage des documents"
                           ],
     "nouveautes":  [
-                       "L’écran se met à jour tout seul, plus besoin d’actualiser",
-                       "Le contenu reste sous l’heure et la batterie",
-                       "Nouveau reflet sur la carte de votre projet"
+                       "Améliorations de l’affichage des documents"
                    ]
 }
