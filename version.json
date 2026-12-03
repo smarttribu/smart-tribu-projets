@@ -1,15 +1,23 @@
 {
-    "nom":  "1.16.1",
-    "code":  31,
+    "nom":  "1.18",
+    "code":  33,
     "apk":  "SmartTribuProjets.apk",
-    "date":  "2026-12-03",
+    "date":  "2026-12-04",
     "nouveautes_architecte":  [
-                                  "Nouveau bouton Maintenir pour supprimer : le rouge remplit le bouton avec une vague, puis un dernier appui"
+                                  "Reçus de paiement automatiques avec QR de vérification, liste des reçus émis dans Encaissements",
+                                  "Espace client refait : Accueil, Paiements, Plans, Suivi",
+                                  "Rappels d’échéance J-7 et J-1 et avis de fin de projet (après installation de v118.sql)"
                               ],
     "nouveautes_client":  [
-                              "Petites améliorations de l’affichage"
+                              "Votre espace est refait : accueil, paiements, plans et suivi",
+                              "Vos reçus de paiement à télécharger",
+                              "Validation des plans en un geste et registre de vos décisions",
+                              "Consultation hors connexion des documents déjà ouverts"
                           ],
     "nouveautes":  [
-                       "Petites améliorations de l’affichage"
+                       "Votre espace est refait : accueil, paiements, plans et suivi",
+                       "Vos reçus de paiement à télécharger",
+                       "Validation des plans en un geste et registre de vos décisions",
+                       "Consultation hors connexion des documents déjà ouverts"
                    ]
 }

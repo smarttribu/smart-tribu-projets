@@ -137,18 +137,12 @@ function amPaiements(p){
       <span class="am-statut ${st}">${st === 'ok' ? STATUT_OK : st === 'du' ? STATUT_DU : ''}</span>
       <div class="grow"><div class="titre">${esc(e.lib)}</div>
         <div class="dim">${e.paye ? `<span class="pai-date">Payé le ${D(e.paye)}</span>${e.mode ? ' · ' + esc(e.mode) : ''}` : (e.date ? (st === 'du' ? 'À régler avant le ' : 'Prévu le ') + D(e.date) : 'Date à définir') + (p.docs.some(d => d.e === e.id) ? ' · ' + p.docs.filter(d => d.e === e.id).length + ' doc. liés' : '')}</div></div>
-      <div class="pai-droite"><b class="num pai-montant">${F(e.montant)}</b>${e.paye ? '' : `<button class="bt ${st === 'du' ? 'rev' : 'ghost'} petit" onclick="amChoisirMode('${e.id}')">Marquer payé</button>`}</div>
+      <div class="pai-droite"><b class="num pai-montant">${F(e.montant)}</b>${e.paye ? ((DEMO || S.recusOk) ? `<button class="bt ghost petit bt-recu ${e.recu ? 'fait' : ''}" onclick="menuRecu('${e.id}')">${e.recu ? I.pdf + ' ' + esc(e.recu.numero) : '＋ Reçu'}</button>` : '') : `<button class="bt ${st === 'du' ? 'rev' : 'ghost'} petit" onclick="amChoisirMode('${e.id}')">Marquer payé</button>`}</div>
       <button class="mini am-crayon" title="Modifier" onclick="amEditerEcheance('${e.id}')">${I.edit}</button></div>`; }).join('')}</div>
     <button class="bt ghost large" onclick="editerEcheance()">＋ Ajouter une échéance</button>
     <p class="dim" style="text-align:center;margin-top:10px">Touchez le crayon pour modifier (montant, dates, mode) ou annuler un paiement · maintenez une échéance appuyée puis glissez-la pour changer l’ordre</p>`;
 }
-function amChoisirMode(id){
-  const e = trouverEch(id), modes = ['Orange Money', 'MTN MoMo', 'Virement', 'Espèces', 'Chèque'];
-  fenetre('Marquer payé', `<p style="font-size:14px;line-height:1.5">« ${esc(e.lib)} » – <b>${F(e.montant)}</b></p>
-    <label class="dim" style="display:block;margin:10px 0 6px">Date du paiement</label><input type="date" id="am-date" value="${aujourdhui()}" max="${aujourdhui()}" style="width:100%">
-    <p class="dim" style="margin-top:12px">Comment le client a-t-il payé ?</p>`,
-    modes.map(m2 => ({ t: m2, c: m2 === 'Orange Money' ? '' : 'ghost', f: () => marquer(id, m2, ($('#am-date') || {}).value || aujourdhui()) })).concat([{ t: 'Annuler', c: 'ghost' }]));
-}
+/* amChoisirMode : dans recu.js (v1.17 : référence de la transaction + reçu) */
 /* modifier une échéance : libellé, montant, date prévue ; et, si elle est payée, la vraie date et le mode de paiement */
 async function amEditerEcheance(id){
   const e = trouverEch(id); if (!e) return;
@@ -272,7 +266,8 @@ function amEncaissements(){
   return `<div class="am"><div class="hdr"><div class="t"><small>Tous les projets</small><b>Encaissements</b></div></div>
     <div class="card hero"><div class="k">Encaissé ce mois-ci</div><div class="gros num" style="color:#99f6e4;margin:6px 0 2px">${F(ceMois)}</div><div class="muted">Reste à encaisser : ${F(gT - gP)} · total encaissé : ${F(gP)}</div></div>
     <div class="card"><h3>À encaisser bientôt</h3>${aVenir.map(x => l(x, false)).join('') || '<p class="dim">Rien en attente.</p>'}</div>
-    <div class="card"><h3>Derniers encaissements</h3>${recus.map(x => l(x, true)).join('') || '<p class="dim">Aucun encaissement.</p>'}</div></div>${navM()}`;
+    <div class="card"><h3>Derniers encaissements</h3>${recus.map(x => l(x, true)).join('') || '<p class="dim">Aucun encaissement.</p>'}</div>
+    ${window.blocRecusArchi ? blocRecusArchi() : ''}</div>${navM()}`;
 }
 function listeClients(){
   const cl = [];

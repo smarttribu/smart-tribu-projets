@@ -304,6 +304,8 @@ async function charger(){
   if (S.role === 'architecte'){ try { S.jauges = await req('/rest/v1/rpc/jauges', { method:'POST', body:{} }); } catch(e){ S.jauges = null; } }
   if (S.role === 'architecte'){ try { S.clients = await req('/rest/v1/profils?select=id,nom,telephone,note&role=eq.client&order=nom'); } catch(e){ S.clients = null; } }
   try { S.demandes = await req('/rest/v1/demandes?select=*&order=cree_le.desc'); } catch(e){ S.demandes = []; }   // table installée par v115.sql
+  if (S.role === 'architecte' && window.chargerRecus) await chargerRecus();                                   // v1.17 : recus.sql
+  if (S.role !== 'architecte' && window.chargerClientV2) await chargerClientV2();                             // 1.18 : avis + copie hors connexion
   S.pret = true;
 }
 
@@ -328,18 +330,25 @@ function avancement(id, v){
   agir(() => { for (const p of S.projets) p.phases.forEach(f => { if (f.id === id) f.av = v; }); },
        () => patch('phases', id, { avancement: v }), 'Avancement enregistré');
 }
-function marquer(id, modeChoisi, dateChoisie){
+async function marquer(id, modeChoisi, dateChoisie, refChoisie){
   const mode = modeChoisi || ($('#mode-' + id) || {}).value || '';
   const jour = dateChoisie || aujourdhui();   // date réelle du paiement (par défaut : aujourd'hui)
+  const ref = String(refChoisie || '').trim().slice(0, 80);
+  const recus = DEMO || S.recusOk;            // v1.17 : référence + reçu automatique (après recus.sql)
   const p = P(), e = trouverEch(id), n = p.docs.filter(d => d.e === id).length;
-  agir(() => { e.paye = jour; e.mode = mode; },
-       () => patch('echeances', id, { paye_le: jour, mode }),
+  await agir(() => { e.paye = jour; e.mode = mode; e.reference = ref; },
+       () => patch('echeances', id, Object.assign({ paye_le: jour, mode }, recus ? { reference: ref } : {})),
        '« ' + e.lib + ' » marqué payé' + (n ? ' – ' + n + ' document(s) débloqué(s)' : ''));
+  const e2 = trouverEch(id);
+  if (recus && e2 && e2.paye && window.faireRecu) faireRecu(id);
 }
 async function annuler(id){
   if (!await confirmer('Annuler ce paiement ? Les documents liés seront de nouveau verrouillés.')) return;
   const e = trouverEch(id);
-  agir(() => { e.paye = null; e.mode = ''; }, () => patch('echeances', id, { paye_le: null, mode: '' }), 'Paiement annulé');
+  agir(() => { if (e.recu){ const st = LS.get('st_demo_recus') || {}; if (st[e.recu.code]) st[e.recu.code].annule = true; LS.set('st_demo_recus', st); e.recu = null; }
+               e.paye = null; e.mode = ''; e.reference = ''; },
+       () => patch('echeances', id, Object.assign({ paye_le: null, mode: '' }, S.recusOk ? { reference: '' } : {})),
+       e.recu ? 'Paiement annulé – le reçu ' + e.recu.numero + ' est annulé' : 'Paiement annulé');
 }
 async function editerEcheance(id){
   const e = id ? trouverEch(id) : null, p = P();
@@ -470,9 +479,13 @@ function pdfDemo(titre){
 async function ouvrirDoc(id){
   const [, d] = trouverDoc(id);
   if (DEMO){ toast('Démo : le PDF « ' + d.t + ' » s’ouvrirait ici'); return; }
+  if (window.pdfCache && (navigator.onLine === false || S.horsLigne)){   // 1.18 : lecture hors connexion
+    if (!(await pdfCache.ouvrir(d))) toast('Hors connexion : ce document n’a pas encore été ouvert sur ce téléphone.');
+    return; }
   try {
     attente(true);
     const url = await lienDoc(d);
+    if (window.pdfCache) pdfCache.garder(d, url);
     // lecteur intégré (lecteur.js) ; s'il échoue, le PDF s'ouvre comme avant (navigateur / téléchargement)
     if (window.lirePdf){ try { await lirePdf(url, titreDoc(d), url); } catch(x){ ouvrirLien(url); } }
     else ouvrirLien(url);
@@ -486,7 +499,7 @@ async function lireDocArchi(id, ev){
   const [, d] = trouverDoc(id); if (!d) return;
   try {
     attente(true);
-    const url = DEMO ? pdfDemo(titreDoc(d)) : await lienDoc(d);
+    const url = DEMO ? (d.blob || pdfDemo(titreDoc(d))) : await lienDoc(d);
     attente(false);
     if (window.lirePdf){ try { await lirePdf(url, titreDoc(d), url); } catch(x){ if (!DEMO) ouvrirLien(url); else toast('Lecture impossible'); } }
     else ouvrirLien(url);
@@ -497,7 +510,7 @@ async function lireDocArchi(id, ev){
 async function apercuDoc(id){
   const [, d] = trouverDoc(id), boite = document.getElementById('ap-doc'); if (!d || !boite) return;
   try {
-    const url = DEMO ? pdfDemo(titreDoc(d)) : await lienDoc(d);
+    const url = DEMO ? (d.blob || pdfDemo(titreDoc(d))) : await lienDoc(d);
     const lib = await chargerPdfJs();
     const doc = await lib.getDocument({ url, disableRange: true, disableStream: true, isEvalSupported: false }).promise;
     const page = await doc.getPage(1), v1 = page.getViewport({ scale: 1 }), sc = 160 / v1.width, v = page.getViewport({ scale: sc });
@@ -921,7 +934,7 @@ async function envoyerAvis(id){
 }
 
 /* ---------- Historique des activités des clients (connexions, PDF ouverts) ---------- */
-const ICO_ACT = { connexion: PIC('clients'), telechargement: PIC('telecharge'), validation: PIC('valide'), reunion: PIC('reunions'), demande: PIC('accueil') };
+const ICO_ACT = { connexion: PIC('clients'), telechargement: PIC('telecharge'), validation: PIC('valide'), reunion: PIC('reunions'), demande: PIC('accueil'), avis: PIC('valide') };
 const nonLues = () => (S.activites || []).filter(a => a.id > (LS.get('st_act_vue') || 0)).length;
 function ouvrirActivite(client){
   if (window.rArchiMobile){ S.filtreAct = { type: '', client: client || '' }; return ouvrirActiviteMobile(); }
@@ -1052,59 +1065,7 @@ function deconnexion(silence){
 }
 
 /* ---------- Client ---------- */
-function rClient(){
-  const p = P();
-  if (!p) return `<div class="client"><div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc(S.moi ? S.moi.nom : '')}</b></div><button class="ib" onclick="deconnexion()">${I.out}</button></div>
-    <div class="card vide">Votre architecte n’a pas encore créé votre projet.<br>Vous pouvez lui en demander un ci-dessous.</div>${blocDemandesClient()}${carteArchi()}</div>`;
-  const a = av(p), T = tot(p), Pa = paye(p), cours = p.phases.findIndex(f => f.av < 100);
-  const proch = p.echeances.find(e => !e.paye), dern = derniers(p), nbF = dern.filter(d => !libre(p, d)).length;
-  const aValider = dern.filter(d => etatDoc(d) === 'attente' && libre(p, d));
-  const nb = (id, ic, l) => `<button class="${id === 'accueil' ? 'on' : ''}" onclick="aller('${id}',this)">${PIC({ home: 'accueil', cash: 'paiements', file: 'documents', steps: 'etapes' }[ic] || ic)}${l}</button>`;
-  return `<div class="client view" id="accueil">
-  <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc(p.client.nom)}</b></div><button class="ib" title="Se déconnecter" onclick="deconnexion()">${I.out}</button></div>
-  ${!DEMO && S.projets.length > 1 ? `<select style="width:100%;margin-bottom:12px" onchange="choisir(this.value)">${S.projets.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select>` : ''}
-  <div class="card hero">
-    <span class="badge"><i></i>VOTRE PROJET</span>
-    <h1 class="grad">${esc(p.nom)}</h1><div class="lieu">${esc([p.lieu, p.programme].filter(Boolean).join(' · '))}</div>
-    <div class="rond">${anneau(a, 70)}<div><div class="pc">${a} %</div><div class="muted" style="color:#cfdada">${cours < 0 ? 'Projet terminé' : 'En cours : ' + esc(p.phases[cours].n)}</div></div></div>
-  </div>
-  ${blocDemandesClient()}
-  ${carteArchi()}
-  ${blocReunionsClient(p)}
-  ${aValider.map(d => `<div class="card alerte-v"><div class="k">À VALIDER</div><b>${esc(d.t)} ${VER(d)}</b><div class="dim">Votre architecte attend votre avis depuis le ${D(String(d.le || '').slice(0, 10))}.</div><button class="bt large" style="margin-top:10px" onclick="avisDoc('${d.id}')">Voir et donner mon avis</button></div>`).join('')}
-  <div class="card" id="paiements"><h3>Paiements <small>${F(Pa)} payés sur ${F(T)}</small></h3>
-    <div class="k">Reste à payer</div><div class="gros num">${F(T - Pa)}</div>
-    ${pile(p)}
-    <div class="leg3"><span><b style="background:var(--rev)"></b>Payé</span><span><b style="background:var(--epa)"></b>Prochaine échéance</span><span><b style="background:rgba(255,255,255,.15)"></b>À venir</span></div>
-    ${proch ? `<div class="prochaine"><b>Prochaine échéance :</b> ${esc(proch.lib)} – ${F(proch.montant)}${proch.date ? ' · avant le ' + D(proch.date) : ''}${p.docs.some(d => d.e === proch.id) ? '<br>Elle débloquera ' + p.docs.filter(d => d.e === proch.id).length + ' document(s).' : ''}</div>
-      ${C.numeroOrangeMoney ? `<button class="bt om large" onclick="payerOM('${proch.id}')"><img src="${LOGO_OM}" alt="">Payer avec Orange Money</button>` : ''}
-      ${C.numeroMomo ? `<button class="bt momo large" onclick="payerMomo('${proch.id}')"><img src="logo_momo.png" alt="">Payer avec MoMo</button>` : ''}
-      ${C.rib ? `<button class="bt virement large" onclick="payerVirement('${proch.id}')"><img src="logo_afriland.png" alt="">Payer par virement</button>` : ''}` : ''}
-    <div style="margin-top:14px">${p.echeances.map(e => `<div class="ligne"><div class="grow"><div class="titre">${esc(e.lib)}</div><div class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : 'Prévu ' + (e.date ? 'le ' + D(e.date) : ': à définir')}</div></div><div style="text-align:right"><div class="montant" style="font-weight:700;${e.paye ? 'color:#99f6e4' : ''}">${F(e.montant)}</div>${e.paye ? `<span class="etat-paye"><span class="am-statut ok mini-statut">${I.ok}</span>Payé</span>` : (e === proch ? '<span class="chip du">À payer</span>' : '<span class="chip avenir">À venir</span>')}</div></div>`).join('')}</div>
-  </div>
-  <div class="card" id="documents"><h3>Documents <small>${dern.length - nbF} disponibles · ${nbF} verrouillés</small></h3>
-    ${dern.length ? [...dern].sort((x, y) => (etatDoc(y) === 'attente' && libre(p, y)) - (etatDoc(x) === 'attente' && libre(p, x))).map(d => { const ok = libre(p, d), e = ech(p, d.e), et = etatDoc(d);
-      const balise = ok ? 'button' : 'div';
-      const action = ok ? `type="button" onclick="${et ? 'avisDoc' : 'ouvrirDoc'}('${d.id}')"` : '';
-      const statut = et && ok ? pilEtat(d, false) : '';
-      const version = VER(d);
-      return `<${balise} class="ligne doc ${ok ? 'libre' : 'ferme'}" ${action}>
-        <span class="icone" aria-hidden="true">${ok ? I.pdf : I.lock}</span>
-        <span class="doc-contenu">
-          <span class="titre" dir="auto">${esc(d.t).replace(/_/g, '_<wbr>')}</span>
-          <span class="dim">${ok ? 'PDF · ' + esc(d.taille) + (d.le ? ' · ' + D(String(d.le).slice(0, 10)) : '') : 'Après le paiement : ' + esc(e.lib) + ' (' + F(e.montant) + ')'}</span>
-          ${version || ok ? `<span class="doc-reperes">${version}${statut || (ok ? `<span class="ouvrir">${I.dl} Ouvrir</span>` : '')}</span>` : ''}
-        </span></${balise}>`; }).join('') : '<p class="dim">Aucun document pour le moment.</p>'}
-  </div>
-  <div class="card phases" id="etapes"><h3>Étapes du projet</h3>
-    ${p.phases.map((f, i) => `<div class="ph ${f.av >= 100 ? 'fini' : (i === cours ? 'cours' : '')}"><div class="pt">${f.av >= 100 ? I.ok : ''}</div><div class="grow"><div class="titre" style="font-weight:${i === cours ? 700 : 500};color:${i === cours ? 'var(--cream)' : 'inherit'}">${esc(f.n)}</div><div class="dim">${f.av >= 100 ? 'Terminé' : (f.av > 0 ? f.av + ' % réalisé' : 'À venir')}</div></div></div>`).join('')}
-  </div>
-  ${p.actus.length ? `<div class="card"><h3>Nouvelles de l’architecte</h3>${p.actus.map(n => `<div class="actu"><div class="dim">${D(n.d)}</div>${esc(n.t).replace(/\n/g, '<br>')}</div>`).join('')}</div>` : ''}
-  <p style="text-align:center;margin-top:8px"><button class="lien" onclick="changerMdp()">Changer mon mot de passe</button></p>
-  ${blocNotifsWeb()}${blocApk()}${ligneVersion()}
-  </div>
-  <nav class="nav"><div class="in">${nb('accueil','home','Accueil')}${nb('paiements','cash','Paiements')}<button class="fab fab-wa" title="Écrire à l’architecte sur WhatsApp" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, au sujet de mon projet ${esc(p.nom).replace(/&#39;/g, '’')} : '))">${WA_PLEIN}</button>${nb('documents','file','Documents')}${nb('etapes','steps','Étapes')}</div></nav>`;
-}
+function rClient(){ return rClientV2(); }   // 1.18 : nouvel espace client (client.js) ; ancienne version : sauvegardes/avant_1.18_2026-12-04
 function aller(id, b){
   document.querySelectorAll('.nav button').forEach(x => x.classList.remove('on')); b.classList.add('on');
   const el = document.getElementById(id);
@@ -1139,8 +1100,8 @@ function rArchi(){
   ${rActiviteProjet(p)}
   <div class="card"><h3>Échéances <small>« Marquer payé » débloque les documents liés</small></h3>
     ${p.echeances.map(e => { const nd = p.docs.filter(d => d.e === e.id).length; return `<div class="ligne"><div class="grow"><div class="titre">${esc(e.lib)} <button class="mini" style="display:inline-grid;vertical-align:-3px" title="Modifier" onclick="editerEcheance('${e.id}')">${I.edit}</button></div><div class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : 'Prévu ' + (e.date ? 'le ' + D(e.date) : ': à définir')}${nd ? ' · ' + nd + ' document(s) lié(s)' : ''}</div></div><div class="montant" style="font-weight:600">${F(e.montant)}</div>
-      ${e.paye ? `<span class="chip ok">${I.ok} Payé</span><button class="bt ghost petit" onclick="annuler('${e.id}')">Annuler</button>`
-        : `<select id="mode-${e.id}"><option>Orange Money</option><option>MTN MoMo</option><option>Virement</option><option>Espèces</option><option>Chèque</option></select><button class="bt rev petit" onclick="marquer('${e.id}')">Marquer payé</button>`}</div>`; }).join('')}
+      ${e.paye ? `<span class="chip ok">${I.ok} Payé</span>${(DEMO || S.recusOk) ? `<button class="bt ghost petit bt-recu ${e.recu ? 'fait' : ''}" onclick="menuRecu('${e.id}')">${e.recu ? I.pdf + ' ' + esc(e.recu.numero) : '＋ Reçu'}</button>` : ''}<button class="bt ghost petit" onclick="annuler('${e.id}')">Annuler</button>`
+        : `<button class="bt rev petit" onclick="amChoisirMode('${e.id}')">Marquer payé</button>`}</div>`; }).join('')}
     <button class="bt ghost petit" style="margin-top:10px" onclick="editerEcheance()">+ Ajouter une échéance</button>
   </div>
   <div class="deux"><div>
@@ -1238,12 +1199,12 @@ function render(){
   $('#demo').innerHTML = DEMO ? `<div class="demo"><b>DÉMO</b> Voir comme : <button class="${vueDemo === 'archi' ? 'on' : ''}" onclick="vue('archi')">Architecte</button><button class="${vueDemo === 'client' ? 'on' : ''}" onclick="vue('client')">Client</button><button onclick="LS.del('st_demo');S.projets=demo();render()">Réinitialiser</button><button onclick="intro(true)">Rejouer l’animation</button></div>` : '';
   if (DEMO){ app.innerHTML = vueDemo === 'client' ? rClient() : rArchi(); return; }
   if (!session) app.innerHTML = rConnexion();
-  else if (!S.pret) app.innerHTML = '<div class="vide" style="padding-top:40vh">Chargement…</div>';
+  else if (!S.pret) app.innerHTML = '<div class="client cv-squelette" aria-label="Chargement…"><div class="hdr"><i class="sk" style="width:40px;height:40px;border-radius:10px"></i><i class="sk" style="width:55%;height:22px"></i></div>' + '<div class="card"><i class="sk" style="width:60%"></i><i class="sk"></i><i class="sk" style="width:80%"></i></div>'.repeat(3) + '</div>';   // 1.18 : blocs gris qui brillent
   else app.innerHTML = S.role === 'architecte' ? rArchi() : rClient();
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.16.1', code: 31 };
+const VERSION_APP = { nom: '1.18', code: 33 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -1355,6 +1316,7 @@ margesAndroid(); addEventListener('resize', margesAndroid); setTimeout(margesAnd
 
 // 1.15 : lancé après la lecture de tout le fichier (les constantes ajoutées plus bas sont alors prêtes)
 queueMicrotask(async function demarrer(){
+  if (QS.get('verif') && window.ecranVerif){ ecranVerif(QS.get('verif')); return; }   // v1.17 : QR d'un reçu
   intro();
   proposerApk();
   setTimeout(controleMaj, document.getElementById('intro') ? 4600 : 800);
@@ -1373,7 +1335,7 @@ queueMicrotask(async function demarrer(){
   render();
   if (session){
     try { await charger(); }
-    catch(e){ toast(e.message); if (!session) return; }
+    catch(e){ if (!(window.reprendreHorsLigne && reprendreHorsLigne(e))){ toast(e.message); if (!session) return; } }   // 1.18 : hors connexion
     render(); activerNotifs();
   }
 });
