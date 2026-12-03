@@ -11,6 +11,9 @@
    ===================================================================== */
 
 const RECU_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
+// 1.18.2 : l'APK ne contient plus les bibliothèques, polices et cachet des reçus (APK allégé, moins suspect pour Play Protect) :
+// dans l'APK on les lit sur le site, ailleurs (site, PC) à côté de l'appli
+const RECU_RES = location.hostname === 'appli.smarttribu.local' ? RECU_SITE : '';
 const lienVerif = code => RECU_SITE + '?verif=' + encodeURIComponent(code);
 
 /* ---------- chargement paresseux des bibliothèques ---------- */
@@ -24,9 +27,9 @@ function chargerScript(src){
 }
 let RESS = null;     // polices et images, lues une fois
 async function ressourcesRecu(){
-  await Promise.all(['lib_pdf-lib.min.js', 'lib_fontkit.min.js', 'lib_qrcode.js'].map(chargerScript));
+  await Promise.all(['lib_pdf-lib.min.js', 'lib_fontkit.min.js', 'lib_qrcode.js'].map(f => chargerScript(RECU_RES + f)));
   if (!RESS){
-    const octets = async f => { const r = await fetch(f); if (!r.ok) throw new Error(f + ' introuvable'); return new Uint8Array(await r.arrayBuffer()); };
+    const octets = async f => { const r = await fetch(RECU_RES + f).catch(() => { throw new Error('Connexion nécessaire pour créer le reçu.'); }); if (!r.ok) throw new Error(f + ' introuvable'); return new Uint8Array(await r.arrayBuffer()); };
     const [reg, med, semi, cachet] = await Promise.all(['Montserrat-Regular.ttf', 'Montserrat-Medium.ttf', 'Montserrat-SemiBold.ttf', 'cachet_hc.png'].map(octets));
     const lettres = Uint8Array.from(atob(LOGO.split(',')[1]), c => c.charCodeAt(0));
     RESS = { reg, med, semi, cachet, lettres };
