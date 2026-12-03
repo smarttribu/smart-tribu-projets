@@ -276,6 +276,8 @@ async function charger(){
   catch(e){ S.projets.forEach(p => p.reunions = []); }       // table pas encore installée
   if (S.role === 'architecte'){ try { S.activites = await req('/rest/v1/activites?select=id,client_id,projet_id,type,titre,texte,cree_le&order=id.desc&limit=300'); } catch(e){ S.activites = []; } }
   if (S.role === 'architecte'){ try { S.jauges = await req('/rest/v1/rpc/jauges', { method:'POST', body:{} }); } catch(e){ S.jauges = null; } }
+  if (S.role === 'architecte'){ try { S.clients = await req('/rest/v1/profils?select=id,nom,telephone,note&role=eq.client&order=nom'); } catch(e){ S.clients = null; } }
+  try { S.demandes = await req('/rest/v1/demandes?select=*&order=cree_le.desc'); } catch(e){ S.demandes = []; }   // table installée par v115.sql
   S.pret = true;
 }
 
@@ -462,27 +464,28 @@ async function supprimerProjet(){
          S.sel = null; LS.del('st_sel');
        }, '« ' + p.nom + ' » supprimé');
 }
-async function nouveauProjet(){
-  const v = await formulaire('Nouveau projet', [
-    { k:'nom', l:'Nom du projet', ph:'Villa R+1' },
-    { k:'lieu', l:'Lieu', ph:'Bonamoussadi, Douala' },
-    { k:'programme', l:'Programme', ph:'Maison individuelle R+1 · 250 m²' },
-    { k:'client', l:'Client', ph:'M. Nom Prénom' },
-    { k:'tel', l:'Téléphone du client (son identifiant)', type:'tel', ph:'699 00 00 00' },
+async function nouveauProjet(pre){
+  pre = pre || {};
+  const v = await formulaire(pre.titre || 'Nouveau projet', [
+    { k:'nom', l:'Nom du projet', ph:'Villa R+1', v: pre.nom },
+    { k:'lieu', l:'Lieu', ph:'Bonamoussadi, Douala', v: pre.lieu },
+    { k:'programme', l:'Programme', ph:'Maison individuelle R+1 · 250 m²', v: pre.programme },
+    { k:'client', l:'Client', ph:'M. Nom Prénom', v: pre.client },
+    { k:'tel', l:'Téléphone du client (son identifiant)', type:'tel', ph:'699 00 00 00', v: pre.tel ? telAff(pre.tel) : '' },
     { k:'hon', l:'Honoraires (F CFA)', type:'number', v:'5000000' }], 'Créer le projet',
-    'Échéancier proposé d’office (20 / 15 / 10 / 20 / 15 / 10 / 10 %), modifiable ensuite. Si le client a déjà un compte, le projet lui est ajouté.');
+    'Échéancier proposé d’office (20 / 15 / 10 / 20 / 15 / 10 / 10 %), modifiable ensuite. Les étapes sont à ajouter ensuite, selon le projet. Si le client a déjà un compte, le projet lui est ajouté.');
   if (!v) return;
   const tel = chiffres(v.tel);
   if (!v.nom || !v.client || tel.length < 11){ toast('Nom du projet, client et téléphone valides obligatoires'); return; }
   const h = +v.hon || 0, mdp = mdpProvisoire();
-  const phases = PHASES.map((n, i) => ({ nom: n, ordre: i + 1, avancement: 0 }));
+  const phases = [];                                    // 1.15 : un nouveau projet démarre sans étape
   const echs = ECHEANCIER.map(([pc, lib], i) => ({ libelle: lib, ordre: i + 1, montant: Math.round(h * pc / 100 / 5000) * 5000 }));
   let nouveau = true;
   try {
     attente(true);
     if (DEMO){
       const id = 'p' + Date.now();
-      S.projets.unshift({ id, nom: v.nom, lieu: v.lieu, programme: v.programme, client: { id: 'c' + tel, nom: v.client, tel },
+      S.projets.unshift({ id, nom: v.nom, lieu: v.lieu, programme: v.programme, client: { id: (listeClientsSur().find(c => chiffres(c.tel) === tel) || {}).id || 'c' + tel, nom: v.client, tel },
         phases: phases.map((f, i) => ({ id: id + 'f' + i, n: f.nom, av: 0 })),
         echeances: echs.map((e, i) => ({ id: id + 'e' + i, lib: e.libelle, montant: e.montant, date: '', paye: null, mode: '' })), docs: [], actus: [] });
       S.sel = id; LS.set('st_demo', S.projets);
@@ -500,7 +503,7 @@ async function nouveauProjet(){
       }
       const [pr] = await req('/rest/v1/projets', { method:'POST', headers: { Prefer: 'return=representation' },
         body: { client_id: uid, nom: v.nom, lieu: v.lieu, programme: v.programme } });
-      await req('/rest/v1/phases', { method:'POST', body: phases.map(f => Object.assign({ projet_id: pr.id }, f)) });
+      if (phases.length) await req('/rest/v1/phases', { method:'POST', body: phases.map(f => Object.assign({ projet_id: pr.id }, f)) });
       await req('/rest/v1/echeances', { method:'POST', body: echs.map(e => Object.assign({ projet_id: pr.id }, e)) });
       S.sel = pr.id; LS.set('st_sel', S.sel);
       await charger();
@@ -510,6 +513,7 @@ async function nouveauProjet(){
   finally { attente(false); }
   if (nouveau) montrerAcces(v.client, tel, mdp, 'Projet créé. Voici les accès du client :');
   else toast('Projet ajouté au compte existant du client');
+  return S.sel;
 }
 function montrerAcces(nom, tel, mdp, titre){
   // le lien en dernier : WhatsApp en tire l'aperçu (titre + image apercu.jpg avec le logo, balises og: de index.html)
@@ -840,7 +844,7 @@ async function envoyerAvis(id){
 }
 
 /* ---------- Historique des activités des clients (connexions, PDF ouverts) ---------- */
-const ICO_ACT = { connexion: PIC('clients'), telechargement: PIC('telecharge'), validation: PIC('valide'), reunion: PIC('reunions') };
+const ICO_ACT = { connexion: PIC('clients'), telechargement: PIC('telecharge'), validation: PIC('valide'), reunion: PIC('reunions'), demande: PIC('accueil') };
 const nonLues = () => (S.activites || []).filter(a => a.id > (LS.get('st_act_vue') || 0)).length;
 function ouvrirActivite(client){
   if (window.rArchiMobile){ S.filtreAct = { type: '', client: client || '' }; return ouvrirActiviteMobile(); }
@@ -974,7 +978,7 @@ function deconnexion(silence){
 function rClient(){
   const p = P();
   if (!p) return `<div class="client"><div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc(S.moi ? S.moi.nom : '')}</b></div><button class="ib" onclick="deconnexion()">${I.out}</button></div>
-    <div class="card vide">Votre architecte n’a pas encore créé votre projet.<br>Revenez bientôt.</div></div>`;
+    <div class="card vide">Votre architecte n’a pas encore créé votre projet.<br>Vous pouvez lui en demander un ci-dessous.</div>${blocDemandesClient()}${carteArchi()}</div>`;
   const a = av(p), T = tot(p), Pa = paye(p), cours = p.phases.findIndex(f => f.av < 100);
   const proch = p.echeances.find(e => !e.paye), dern = derniers(p), nbF = dern.filter(d => !libre(p, d)).length;
   const aValider = dern.filter(d => etatDoc(d) === 'attente' && libre(p, d));
@@ -987,6 +991,7 @@ function rClient(){
     <h1 class="grad">${esc(p.nom)}</h1><div class="lieu">${esc([p.lieu, p.programme].filter(Boolean).join(' · '))}</div>
     <div class="rond">${anneau(a, 70)}<div><div class="pc">${a} %</div><div class="muted" style="color:#cfdada">${cours < 0 ? 'Projet terminé' : 'En cours : ' + esc(p.phases[cours].n)}</div></div></div>
   </div>
+  ${blocDemandesClient()}
   ${carteArchi()}
   ${blocReunionsClient(p)}
   ${aValider.map(d => `<div class="card alerte-v"><div class="k">À VALIDER</div><b>${esc(d.t)} ${VER(d)}</b><div class="dim">Votre architecte attend votre avis depuis le ${D(String(d.le || '').slice(0, 10))}.</div><button class="bt large" style="margin-top:10px" onclick="avisDoc('${d.id}')">Voir et donner mon avis</button></div>`).join('')}
@@ -1081,6 +1086,7 @@ function rArchi(){
     </div>
   </div></div>
   <div class="card danger"><h3>Zone sensible</h3><div class="ligne"><div class="grow"><div class="titre">Supprimer ce projet</div><div class="dim">Phases, échéances, PDF et nouvelles seront effacés. Le compte du client est conservé.</div></div><button class="bt petit supp" onclick="supprimerProjet()">${I.del} Supprimer</button></div></div>
+  ${zoneSuppressionCompte(p.client)}
   </main></div>`;
 }
 /* Jauges de l'offre gratuite Supabase : 1 Go de PDF stockés (total), 5 Go de téléchargements par mois */
@@ -1160,7 +1166,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.14', code: 27 };
+const VERSION_APP = { nom: '1.15', code: 28 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -1257,7 +1263,8 @@ function proposerApk(){
   }, document.getElementById('intro') ? 4900 : 400);
 }
 
-(async function demarrer(){
+// 1.15 : lancé après la lecture de tout le fichier (les constantes ajoutées plus bas sont alors prêtes)
+queueMicrotask(async function demarrer(){
   intro();
   proposerApk();
   setTimeout(controleMaj, document.getElementById('intro') ? 4600 : 800);
@@ -1269,6 +1276,7 @@ function proposerApk(){
       { id: 4, client_id: 'c2', type: 'telechargement', titre: 'SCI Les Palmiers a ouvert un PDF', texte: 'Permis de construire – dossier complet (Immeuble R+3)', cree_le: il(1, 18, 40) },
       { id: 3, client_id: 'c2', type: 'connexion', titre: 'SCI Les Palmiers s’est connectée', texte: 'Projet : Immeuble R+3', cree_le: il(1, 18, 38) },
       { id: 2, client_id: 'c1', type: 'connexion', titre: 'M. & Mme Ebongue se sont connectés', texte: 'Projet : Villa R+1', cree_le: il(3, 9, 14) } ];
+    S.demandes = [{ id: 'd1', client_id: 'c1', type: 'Construction neuve', nom: 'Duplex à Logpom', lieu: 'Logpom, Douala', surface: '400 m²', niveaux: 'R+1', budget: '60 M F', demarrage: 'mars 2027', besoin: '4 chambres, une grande terrasse, garage pour 2 voitures', statut: 'attente', message: '', cree_le: il(0, 9, 12) }];
     render(); if (QS.get('archi') === 'activite') ouvrirActivite();
     const am = QS.get('am'); if (am && window.rArchiMobile){ const [pg, og] = am.split(':'); if (pg === 'projet') amProjet('p1', og); else amAller(pg); }   // ?am=projets|activite|encaissements|clients|projet:apercu… (captures)
     return; }   // ?archi=activite : captures
@@ -1278,4 +1286,285 @@ function proposerApk(){
     catch(e){ toast(e.message); if (!session) return; }
     render(); activerNotifs();
   }
+});
+
+/* ---------- 1.15 : petite vibration (Android : retour haptique du système, sans autorisation) ---------- */
+function vibrer(fort){
+  try { if (window.Android && Android.vibrer) return Android.vibrer(fort ? 1 : 0); if (navigator.vibrate) navigator.vibrate(fort ? 30 : 8); } catch(e){}
+}
+
+/* ---------- 1.15 : supprimer un compte client (maintenir 2 s, puis appuyer dans les 5 s) ---------- */
+function zoneSuppressionCompte(c){
+  if (!c || !c.id) return '';
+  const ps = S.projets.filter(p => p.client && p.client.id === c.id), n = f => ps.reduce((a, p) => a + f(p), 0);
+  const nd = n(p => p.docs.length), nm = n(p => (p.actus || []).length), np = n(p => p.echeances.filter(e => e.paye).length), nr = n(p => (p.reunions || []).length);
+  return `<div class="card danger zone-compte"><h3 style="color:#fda4af">Supprimer le compte de ${esc(c.nom)}</h3>
+    <p class="dim" style="margin:0 0 10px">Seront effacés : son accès, son profil, <b>${ps.length} projet(s)</b>, ${nd} PDF, ${nm} message(s), ${np} paiement(s) et ${nr} réunion(s). Impossible d’annuler.</p>
+    <button type="button" class="bt-maintien" data-client="${c.id}" data-nom="${esc(c.nom)}"><i></i><span>${I.del} Maintenir pour supprimer</span></button>
+    <div class="aide-maintien">Maintiens le bouton 2 secondes</div></div>`;
+}
+(function installerMaintien(){
+  let enCours = null, t0 = 0, raf = 0, minuteur = 0;
+  const lab = (b, t) => { b.querySelector('span').innerHTML = I.del + ' ' + t; };
+  const aide = (b, t) => { const a = b.nextElementSibling; if (a) a.textContent = t; };
+  function vider(b){ cancelAnimationFrame(raf); clearInterval(minuteur); b.classList.remove('charge', 'arme'); b.querySelector('i').style.width = '0'; lab(b, 'Maintenir pour supprimer'); aide(b, 'Maintiens le bouton 2 secondes'); }
+  document.addEventListener('contextmenu', e => { if (e.target.closest('.bt-maintien')) e.preventDefault(); });
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest('.bt-maintien'); if (!b) return;
+    if (b.classList.contains('arme')){ const id = b.dataset.client, nom = b.dataset.nom; vider(b); vibrer(true); supprimerCompte(id, nom); return; }
+    enCours = b; t0 = performance.now(); b.classList.add('charge'); aide(b, 'Continue de maintenir · lâche pour annuler');
+    const pas = () => {
+      const k = Math.min(1, (performance.now() - t0) / 2000);
+      b.querySelector('i').style.width = (k * 100) + '%'; lab(b, 'Maintenir… ' + Math.round(k * 100) + ' %');
+      if (k < 1){ raf = requestAnimationFrame(pas); return; }
+      enCours = null; b.classList.remove('charge'); b.classList.add('arme'); vibrer(true);
+      let s = 5; lab(b, 'Appuyer pour supprimer · 5 s'); aide(b, 'Armé : appuie encore pour confirmer');
+      minuteur = setInterval(() => { if (--s <= 0) vider(b); else lab(b, 'Appuyer pour supprimer · ' + s + ' s'); }, 1000);
+    };
+    raf = requestAnimationFrame(pas);
+  });
+  const lacher = () => { if (enCours){ vider(enCours); enCours = null; } };
+  document.addEventListener('pointerup', lacher); document.addEventListener('pointercancel', lacher);
 })();
+async function supprimerCompte(id, nom){
+  const ps = S.projets.filter(p => p.client && p.client.id === id);
+  const chemins = ps.flatMap(p => p.docs.map(d => d.chemin)).filter(Boolean);
+  attente(true);
+  try {
+    if (!DEMO){
+      if (chemins.length) await effacerPdfs(chemins);
+      await req('/rest/v1/rpc/supprimer_client', { method:'POST', body: { p_client: id } });
+    }
+    S.projets = S.projets.filter(p => !(p.client && p.client.id === id));
+    if (S.clients) S.clients = S.clients.filter(c => c.id !== id);
+    if (DEMO) LS.set('st_demo', S.projets);
+    S.sel = null; LS.del('st_sel');
+    if (typeof M !== 'undefined'){ M.page = 'clients'; M.projet = null; }
+    render(); window.scrollTo(0, 0);
+    toast(`Compte « ${nom} » supprimé · ${ps.length} projet(s) et ${chemins.length} PDF effacés`);
+  } catch(e){ toast('Suppression impossible : ' + e.message); }
+  finally { attente(false); }
+}
+
+/* ---------- 1.15 : clics « ressort » : onde crème depuis le doigt + micro-vibration ---------- */
+const CIBLES_ONDE = '.bt,.ligne,.mini,.chip-f,.am-onglets .onglet,.am-actions>*,.card.cliquable';
+const CIBLES_VIBRE = CIBLES_ONDE + ',.nav .in>*,.fab,.ib,.lien';
+document.addEventListener('pointerdown', e => {
+  const v = e.target.closest(CIBLES_VIBRE);
+  if (!v || v.disabled || v.closest('#intro,#lecteur') || v.classList.contains('bt-maintien')) return;
+  if (e.pointerType === 'touch') vibrer(false);
+  const p = e.target.closest(CIBLES_ONDE); if (!p) return;
+  const r = p.getBoundingClientRect(), s = Math.max(r.width, r.height) * 2.2;
+  if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
+  p.classList.add('a-onde');
+  const o = document.createElement('i'); o.className = 'onde';
+  o.style.cssText = `left:${e.clientX - r.left}px;top:${e.clientY - r.top}px;width:${s}px;height:${s}px`;
+  p.appendChild(o); setTimeout(() => o.remove(), 650);
+}, { passive: true });
+
+/* 1.15 : la pastille crème glisse d'un onglet à l'autre, puis les cartes arrivent l'une après l'autre */
+let ongletPrec = null;
+function apresRendu(){
+  const b = document.querySelector('.am-onglets');
+  if (!b || typeof M === 'undefined'){ ongletPrec = null; return; }
+  const on = b.querySelector('.onglet.on'); if (!on) return;
+  const pa = document.createElement('i'); pa.className = 'pastille'; b.prepend(pa); b.classList.add('pa');
+  const pos = el => `left:${el.offsetLeft}px;top:${el.offsetTop}px;width:${el.offsetWidth}px;height:${el.offsetHeight}px`;
+  const change = ongletPrec && ongletPrec.projet === M.projet && ongletPrec.onglet !== M.onglet;
+  const avant = change && b.querySelector(`.onglet[onclick*="'${ongletPrec.onglet}'"]`);
+  if (avant){ pa.style.cssText = pos(avant) + ';transition:none'; void pa.offsetWidth; }
+  pa.style.cssText = pos(on);
+  if (change && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    let n = b.nextElementSibling, k = 0;
+    while (n){ if (n.tagName !== 'NAV'){ n.classList.add('entre1'); n.style.animationDelay = Math.min(k, 4) * 0.045 + 's'; k++; } n = n.nextElementSibling; }
+  }
+  ongletPrec = { projet: M.projet, onglet: M.onglet };
+}
+{ const rendreAvant = render; render = function(){ rendreAvant(); try { apresRendu(); } catch(e){} }; }
+
+/* ---------- 1.15 : écrans de découverte (après l'animation, si personne n'est connecté) : 3 rendus, dégradé Smart Tribu, GO → connexion ---------- */
+const DECOUVERTE = [
+  { img: 'accueil_1.jpg', h: 'Vos projets,<br><b>en toute clarté.</b>', t: 'Suivez l’avancement de votre projet d’architecture, de l’esquisse au chantier.' },
+  { img: 'accueil_2.jpg', h: 'Vos plans,<br><b>validés d’un geste.</b>', t: 'Consultez chaque version de vos plans, donnez votre avis et validez depuis votre téléphone.', cadre: 'top:-26%;bottom:30%' },
+  { img: 'accueil_3.jpg', h: 'Vos paiements,<br><b>sans surprise.</b>', t: 'Échéances, reçus et rendez-vous avec votre architecte, réunis au même endroit.' }];
+function decouverte(){
+  if (document.getElementById('decouverte')) return;
+  document.body.insertAdjacentHTML('beforeend', `<div id="decouverte"><div class="dc-piste">${DECOUVERTE.map(d => `<section class="dc-ecran">
+      <div class="dc-photo" style="background-image:url(${d.img});${d.cadre || ''}"></div><div class="dc-degrade"></div>
+      <div class="dc-texte"><h1>${d.h}</h1><p>${d.t}</p></div></section>`).join('')}</div>
+    <button class="dc-passer" type="button">Passer</button>
+    <div class="dc-pied"><div class="dc-tirets">${DECOUVERTE.map((d, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><button class="dc-go" type="button" aria-label="Aller à la connexion">GO</button></div></div>`);
+  const el = $('#decouverte'), piste = el.querySelector('.dc-piste'), tirets = [...el.querySelectorAll('.dc-tirets i')];
+  let k = 0, auto = setInterval(() => { if (k < DECOUVERTE.length - 1) piste.scrollTo({ left: (k + 1) * piste.clientWidth, behavior: 'smooth' }); else clearInterval(auto); }, 4500);
+  piste.addEventListener('scroll', () => { const n = Math.round(piste.scrollLeft / piste.clientWidth); if (n !== k){ k = n; tirets.forEach((t, i) => t.classList.toggle('on', i === k)); } }, { passive: true });
+  piste.addEventListener('pointerdown', () => clearInterval(auto), { passive: true });
+  const fin = () => { clearInterval(auto); el.classList.add('out'); setTimeout(() => el.remove(), 600); const c = document.querySelector('#app input'); if (c) setTimeout(() => c.focus(), 650); };
+  el.querySelector('.dc-go').onclick = fin; el.querySelector('.dc-passer').onclick = fin;
+}
+// affichée sous l'animation d'ouverture : elle apparaît quand l'animation s'efface
+setTimeout(() => { if ((!session && !DEMO) || QS.has('decouverte')) decouverte(); }, 0);
+
+/* ---------- 1.15 : le bouton + (nouveau projet ou client potentiel) ---------- */
+function ouvrirPlus(){
+  const fab = document.querySelector('.am-nav .fab'); if (fab) fab.classList.add('x');
+  fenetre('Que veux-tu créer ?', `<button type="button" class="choix-plus" onclick="fermer();nouveauProjet()"><span class="cp-ic cp-a">${PIC('accueil')}</span><span><b>Nouveau projet</b><small>nom, lieu, client, honoraires</small></span><span class="cp-fl">›</span></button>
+    <button type="button" class="choix-plus" onclick="fermer();nouveauClient()"><span class="cp-ic cp-b">${PIC('clients')}</span><span><b>Client potentiel</b><small>juste son nom et son numéro, sans projet</small></span><span class="cp-fl">›</span></button>`,
+    [{ t: 'Fermer', c: 'ghost' }]);
+  $('#modal').classList.add('feuille');
+  const obs = new MutationObserver(() => { if (!$('#modal').classList.contains('on')){ $('#modal').classList.remove('feuille'); if (fab) fab.classList.remove('x'); obs.disconnect(); } });
+  obs.observe($('#modal'), { attributes: true, attributeFilter: ['class'] });
+}
+
+/* ---------- 1.15 : client potentiel (compte sans projet) ---------- */
+async function nouveauClient(){
+  const v = await formulaire('Client potentiel', [
+    { k:'nom', l:'Nom', ph:'M. Nom Prénom' },
+    { k:'tel', l:'Téléphone (son identifiant)', type:'tel', ph:'699 00 00 00' },
+    { k:'note', l:'Note (facultatif)', ph:'Duplex à Logpom · recommandé par…' }], 'Ajouter le client',
+    'Son compte est créé sans projet. Tu pourras lui créer un projet plus tard depuis sa fiche (onglet Clients).');
+  if (!v) return;
+  const tel = chiffres(v.tel);
+  if (!v.nom || tel.length < 11){ toast('Nom et téléphone valides obligatoires'); return; }
+  const mdp = mdpProvisoire();
+  let id;
+  try {
+    attente(true);
+    if (DEMO){ id = 'c' + tel; S.clients = (S.clients || []).concat({ id, nom: v.nom, telephone: tel, note: v.note }); }
+    else {
+      try {
+        const j = await req('/auth/v1/signup', { method:'POST', auth:false, body: { email: versEmail(tel), password: mdp, data: { nom: v.nom, telephone: tel } } });
+        id = (j.user || j).id;
+        if (!id) throw new Error('Compte non créé.');
+      } catch(e){ if (/déjà un compte/.test(e.message)) throw new Error('Ce numéro a déjà un compte : cherchez-le dans Clients.'); throw e; }
+      if (v.note) try { await patch('profils', id, { note: v.note }); } catch(e){}
+      await charger();
+    }
+  } catch(e){ toast(e.message); return; }
+  finally { attente(false); }
+  if (typeof M !== 'undefined'){ M.page = 'fiche'; M.client = id; navPousser(); }
+  render(); window.scrollTo(0, 0);
+  montrerAcces(v.nom, tel, mdp, 'Client ajouté. Voici ses accès :');
+}
+async function noteClient(id){
+  const c = listeClients().find(x => x.id === id); if (!c) return;
+  const v = await formulaire('Note sur ' + esc(c.nom), [{ k:'note', l:'Note', v: c.note, ph:'Projet envisagé, recommandé par…' }], 'Enregistrer');
+  if (!v) return;
+  agir(() => { const x = (S.clients || []).find(y => y.id === id); if (x) x.note = v.note; else S.clients = (S.clients || []).concat({ id, nom: c.nom, telephone: c.tel, note: v.note }); },
+       () => patch('profils', id, { note: v.note }), 'Note enregistrée');
+}
+async function nouveauMdp(id){
+  const c = listeClients().find(x => x.id === id); if (!c) return;
+  if (!await confirmer('Créer un nouveau mot de passe provisoire pour ' + c.nom + ' ?')) return;
+  const mdp = mdpProvisoire();
+  try { attente(true); if (!DEMO) await req('/rest/v1/rpc/reinitialiser_mdp', { method:'POST', body: { p_client: id, p_mdp: mdp } }); }
+  catch(e){ toast(e.message); return; } finally { attente(false); }
+  montrerAcces(c.nom, c.tel, mdp, 'Nouveau mot de passe provisoire');
+}
+
+/* ---------- 1.15 : ajouter des étapes : catalogue groupé par phase + étape personnalisée ---------- */
+const CATALOGUE_ETAPES = [
+  ['Études préalables', ['Visite du site', 'Rapport de visite du site', 'Relevé de l’existant', 'Programme', 'Étude de faisabilité', 'Étude de sol']],
+  ['Conception', ['Esquisse', 'Avant-projet sommaire (APS)', 'Avant-projet détaillé (APD)', 'Perspectives 3D', 'Aménagement intérieur']],
+  ['Autorisations', ['Permis de construire', 'Dossier administratif']],
+  ['Exécution', ['Plans d’exécution', 'Devis quantitatif estimatif (DQE)', 'Dossier de consultation (DCE)', 'Consultation des entreprises']],
+  ['Chantier', ['Suivi de chantier', 'Réception des travaux', 'Levée des réserves']]];
+function choisirEtapes(){
+  const p = P(); if (!p) return;
+  const deja = new Set(p.phases.map(f => f.n.toLowerCase()));
+  fenetre('Ajouter des étapes', `<div class="cat-etapes">${CATALOGUE_ETAPES.map(([g, l]) => `<div class="grp">${esc(g)}</div><div class="puces-e">${l.map(n => `<button type="button" class="pe ${deja.has(n.toLowerCase()) ? 'deja' : ''}" ${deja.has(n.toLowerCase()) ? 'disabled title="Déjà dans le projet"' : ''} onclick="this.classList.toggle('on');majBoutonEtapes()">${esc(n)}</button>`).join('')}</div>`).join('')}
+    <div class="grp">Personnalisée</div><input id="etape-perso" placeholder="Ex. : Choix des carreaux avec le client" oninput="majBoutonEtapes()"></div>`,
+    [{ t: 'Annuler', c: 'ghost' }, { t: 'Ajouter', garder: true, f: ajouterEtapesChoisies }]);
+  $('#modal').classList.add('feuille');
+  majBoutonEtapes();
+}
+function etapesChoisies(){
+  const l = [...document.querySelectorAll('.cat-etapes .pe.on')].map(b => b.textContent.trim());
+  const perso = ($('#etape-perso') || {}).value; if (perso && perso.trim()) l.push(perso.trim());
+  return l;
+}
+function majBoutonEtapes(){ const n = etapesChoisies().length, b = document.querySelector('#modal .actions button:last-child'); if (b){ b.textContent = n ? `Ajouter ${n} étape${n > 1 ? 's' : ''}` : 'Ajouter'; b.disabled = !n; } }
+function ajouterEtapesChoisies(){
+  const p = P(), noms = etapesChoisies(); if (!noms.length) return;
+  fermer(); $('#modal').classList.remove('feuille');
+  let ordre = p.phases.reduce((mx, x) => Math.max(mx, x.ordre || 0), 0);
+  const lignes = noms.map(n => ({ projet_id: p.id, nom: n, ordre: ++ordre, avancement: 0 }));
+  agir(() => lignes.forEach((l, i) => p.phases.push({ id: 'f' + Date.now() + i, n: l.nom, av: 0, ordre: l.ordre })),
+       async () => { await req('/rest/v1/phases', { method:'POST', body: lignes }); await charger(); },
+       noms.length > 1 ? noms.length + ' étapes ajoutées' : 'Étape ajoutée');
+}
+
+/* ---------- 1.15 : demandes de nouveau projet (client → architecte : attente → étude → validée / refusée) ---------- */
+const TYPES_PROJET = ['Construction neuve', 'Rénovation', 'Extension', 'Intérieur', 'Autre'];
+const ETAT_DEMANDE = { attente: ['EN ATTENTE', 'att'], etude: ['EN ÉTUDE', 'etu'], validee: ['VALIDÉE', 'ok'], refusee: ['NON RETENUE', 'ref'], annulee: ['ANNULÉE', 'ref'] };
+const pilDemande = d => `<span class="pil-d ${ETAT_DEMANDE[d.statut][1]}"><i></i>${ETAT_DEMANDE[d.statut][0]}</span>`;
+function demanderProjet(){
+  fenetre('Nouveau projet', `<p class="dim" style="margin:-4px 0 12px">Votre architecte étudie votre demande et vous répond dans l’application.</p>
+    <div class="lab-d">Type de projet</div><div class="puces-e" id="dp-type">${TYPES_PROJET.map((t, i) => `<button type="button" class="pe ${i ? '' : 'on'}" onclick="this.parentNode.querySelectorAll('.pe').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${t}</button>`).join('')}</div>
+    <label>Nom du projet<input id="dp-nom" placeholder="Ex. : Duplex à Logpom"></label>
+    <label>Lieu<input id="dp-lieu" placeholder="Quartier, ville"></label>
+    <div class="deux-champs"><label>Terrain / surface<input id="dp-surface" placeholder="400 m²"></label><label>Niveaux<input id="dp-niveaux" placeholder="R+1"></label></div>
+    <div class="deux-champs"><label>Budget (facultatif)<input id="dp-budget" placeholder="60 M F"></label><label>Démarrage souhaité<input id="dp-demarrage" placeholder="mars 2027"></label></div>
+    <label>Votre besoin<textarea id="dp-besoin" placeholder="Nombre de chambres, terrasse, garage…"></textarea></label>`,
+    [{ t: 'Annuler', c: 'ghost' }, { t: 'Envoyer la demande', garder: true, f: envoyerDemande }]);
+}
+async function envoyerDemande(){
+  const val = k => ($('#dp-' + k).value || '').trim();
+  const d = { type: ($('#dp-type .pe.on') || {}).textContent || 'Autre', nom: val('nom'), lieu: val('lieu'), surface: val('surface'), niveaux: val('niveaux'), budget: val('budget'), demarrage: val('demarrage'), besoin: val('besoin') };
+  if (!d.nom || !d.lieu){ toast('Le nom du projet et le lieu sont obligatoires'); return; }
+  try {
+    attente(true);
+    if (DEMO) S.demandes = [Object.assign({ id: 'd' + Date.now(), client_id: (S.moi || {}).id || 'c1', statut: 'attente', message: '', cree_le: new Date().toISOString() }, d)].concat(S.demandes || []);
+    else { const [x] = await req('/rest/v1/demandes', { method:'POST', headers: { Prefer: 'return=representation' }, body: d }); S.demandes = [x].concat(S.demandes || []); }
+  } catch(e){ toast(/demandes/.test(e.message) ? 'Service pas encore disponible, réessayez plus tard.' : e.message); return; }
+  finally { attente(false); }
+  fermer(); render(); vibrer(true);
+  toast('Demande envoyée : votre architecte est prévenu');
+}
+function blocDemandesClient(){
+  const l = (S.demandes || []).filter(d => ['attente', 'etude'].includes(d.statut) || (d.statut === 'refusee' && Date.now() - new Date(d.maj_le || d.cree_le) < 30 * 864e5));
+  const etape = (n, t, on) => `<b class="${on ? '' : 'v'}">${on && n < 3 ? '✓' : n}</b>${t}`;
+  return l.map(d => `<div class="card demande-c ${d.statut}">${pilDemande(d)}<h3 style="margin:8px 0 2px">${esc(d.nom)}</h3>
+      <div class="dim">${d.statut === 'refusee' ? (d.message ? esc(d.message) : 'Votre architecte ne peut pas retenir ce projet pour le moment.') : 'Envoyée le ' + D(String(d.cree_le).slice(0, 10)) + (d.statut === 'etude' ? ' · votre architecte étudie votre demande' : ' · en attente de lecture')}</div>
+      ${d.statut !== 'refusee' ? `<div class="frise-d">${etape(1, 'Envoyée', true)}<s></s>${etape(2, 'En étude', d.statut === 'etude').replace('✓', '2')}<s></s>${etape(3, 'Validée', false)}</div>
+      <button class="lien" style="margin-top:8px" onclick="annulerDemande('${d.id}')">Annuler ma demande</button>` : ''}</div>`).join('')
+    + `<button class="card bt-demande" onclick="demanderProjet()"><span class="bd-ic">+</span><span><b>Demander un nouveau projet</b><small>construction, rénovation, intérieur…</small></span></button>`;
+}
+async function annulerDemande(id){
+  if (!await confirmer('Annuler cette demande de projet ?', 'Annuler la demande')) return;
+  majDemande(id, { statut: 'annulee' }, 'Demande annulée');
+}
+async function majDemande(id, champs, msg){
+  const d = (S.demandes || []).find(x => x.id === id); if (!d) return;
+  agir(() => Object.assign(d, champs), () => req('/rest/v1/demandes?id=eq.' + id, { method:'PATCH', body: champs }), msg);
+}
+function carteDemandeArchi(d){
+  const c = listeClientsSur().find(x => x.id === d.client_id) || { nom: 'Client', tel: '' };
+  const l = (k, v) => v ? `<div class="ld"><span>${k}</span>${esc(v)}</div>` : '';
+  return `<div class="card demande-a ${d.statut}"><div class="am-ln">${pilDemande(d)}<span class="dim">${ilYa(d.cree_le)}</span></div>
+    <h3 style="margin:8px 0 2px">${esc(d.nom)}</h3><div class="dim" style="margin-bottom:6px">${esc(c.nom)}${c.tel ? ' · ' + esc(telAff(c.tel)) : ''}</div>
+    ${l('Type', d.type)}${l('Lieu', d.lieu)}${l('Surface · niveaux', [d.surface, d.niveaux].filter(Boolean).join(' · '))}${l('Budget', d.budget)}${l('Démarrage', d.demarrage)}
+    ${d.besoin ? `<div class="besoin">« ${esc(d.besoin)} »</div>` : ''}
+    ${d.statut === 'attente' ? `<button class="bt large" style="margin-top:10px" onclick="majDemande('${d.id}', { statut: 'etude' }, 'Demande en étude : le client est prévenu')">Étudier</button>`
+      : `<div class="act-d"><button class="bt ghost refus" onclick="refuserDemande('${d.id}')">Refuser</button><button class="bt" onclick="validerDemande('${d.id}')">Valider</button></div>
+         ${c.tel ? `<button class="lien" style="display:block;margin:9px auto 0" onclick="ouvrirLien(waLien('${c.tel}','Bonjour, à propos de votre demande « ${esc(d.nom).replace(/'/g, '’')} » : '))">Écrire au client sur WhatsApp</button>` : ''}`}</div>`;
+}
+const listeClientsSur = () => (typeof listeClients === 'function' ? listeClients() : []);
+function blocDemandesArchi(){
+  const l = (S.demandes || []).filter(d => ['attente', 'etude'].includes(d.statut));
+  return l.length ? `<div class="demandes-archi">${l.map(carteDemandeArchi).join('')}</div>` : '';
+}
+async function refuserDemande(id){
+  const d = (S.demandes || []).find(x => x.id === id); if (!d) return;
+  const v = await formulaire('Refuser « ' + esc(d.nom) + ' »', [{ k:'msg', l:'Message pour le client (facultatif)', ph:'Ex. : Mon planning est complet jusqu’en juin.' }], 'Refuser la demande');
+  if (!v) return;
+  majDemande(id, { statut: 'refusee', message: v.msg }, 'Demande refusée : le client est prévenu');
+}
+async function validerDemande(id){
+  const d = (S.demandes || []).find(x => x.id === id); if (!d) return;
+  const c = listeClientsSur().find(x => x.id === d.client_id) || {};
+  const pid = await nouveauProjet({ titre: 'Valider : nouveau projet', nom: d.nom, lieu: d.lieu, programme: [d.type, d.niveaux, d.surface].filter(Boolean).join(' · '), client: c.nom, tel: c.tel });
+  if (!pid) return;
+  Object.assign(d, { statut: 'validee', projet_id: pid });
+  if (!DEMO) try { await req('/rest/v1/demandes?id=eq.' + id, { method:'PATCH', body: { statut: 'validee', projet_id: pid } }); } catch(e){ toast(e.message); }
+  render();
+}

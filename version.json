@@ -1,21 +1,24 @@
 {
-    "nom":  "1.14",
-    "code":  27,
+    "nom":  "1.15",
+    "code":  28,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-03",
     "nouveautes_architecte":  [
-                                  "L’application couvre tout l’écran, du haut jusqu’en bas",
-                                  "Tirer pour actualiser : l’écran glisse vers le bas, sans cercle en haut",
-                                  "Votre logo Smart Tribu dans les notifications"
+                                  "Écrans d’accueil avec les rendus du cabinet",
+                                  "Bouton + : nouveau projet ou client potentiel",
+                                  "Nouveau projet sans étape, catalogue d’étapes au choix",
+                                  "Demandes de nouveau projet des clients : étudier, valider ou refuser",
+                                  "Supprimer un compte client (maintenir puis appuyer)",
+                                  "Clics plus fluides"
                               ],
     "nouveautes_client":  [
-                              "L’application couvre tout l’écran, du haut jusqu’en bas",
-                              "Tirer pour actualiser : l’écran glisse vers le bas, sans cercle en haut",
-                              "Le logo Smart Tribu dans les notifications"
+                              "Demandez un nouveau projet à votre architecte depuis l’application",
+                              "Écrans d’accueil renouvelés",
+                              "Clics plus fluides"
                           ],
     "nouveautes":  [
-                       "L’application couvre tout l’écran, du haut jusqu’en bas",
-                       "Tirer pour actualiser : l’écran glisse vers le bas, sans cercle en haut",
-                       "Le logo Smart Tribu dans les notifications"
+                       "Demandez un nouveau projet à votre architecte depuis l’application",
+                       "Écrans d’accueil renouvelés",
+                       "Clics plus fluides"
                    ]
 }

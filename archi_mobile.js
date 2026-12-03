@@ -18,7 +18,7 @@ function amOnglet(o, sens){ if (o === M.onglet) return; M.onglet = o; navPousser
    Chaque écran est noté dans l'historique : le retour du navigateur ou d'Android y revient au lieu de quitter l'appli.
    Les onglets d'un même projet remplacent l'entrée (le retour ramène à la liste des projets). */
 let navRestaure = false;
-const navEtat = () => ({ st: 1, page: M.page, projet: M.projet, onglet: M.onglet });
+const navEtat = () => ({ st: 1, page: M.page, projet: M.projet, onglet: M.onglet, client: M.client });
 function navPousser(remplacer){
   if (navRestaure) return;
   try { const n = (history.state && history.state.n) || 0;
@@ -29,7 +29,7 @@ window.addEventListener('popstate', ev => {
   if (window.lecteurOuvert && lecteurOuvert()){ fermerLecteur(true); return; }      // retour = fermer le lecteur PDF
   if ($('#modal').classList.contains('on')){ fermer(); try { history.pushState(Object.assign(navEtat(), { n: ((ev.state && ev.state.n) || 0) + 1 }), ''); } catch(e){} return; }
   const s = ev.state; if (!s || !s.st || S.role !== 'architecte') return;
-  navRestaure = true; M.page = s.page; M.projet = s.projet; M.onglet = s.onglet || 'apercu'; if (s.projet) S.sel = s.projet;
+  navRestaure = true; M.page = s.page; M.projet = s.projet; M.onglet = s.onglet || 'apercu'; M.client = s.client; if (s.projet) S.sel = s.projet;
   render(); window.scrollTo(0, 0); navRestaure = false;
 });
 try { if (!history.state) history.replaceState(Object.assign(navEtat(), { n: 0 }), ''); } catch(e){}
@@ -78,7 +78,7 @@ const navM = () => {
   const n = nonLues(), b = (k, i, t) => `<button class="${M.page === k ? 'on' : ''}" onclick="amAller('${k}')"><span class="am-ic">${i}</span>${t}${k === 'activite' && n && M.page !== 'activite' ? `<span class="am-pas">${n}</span>` : ''}</button>`;
   const nr = toutesReunions().filter(x => x.statut === 'demandee').length;
   const b2 = (k, i, t, cpt) => b(k, PIC(i), t).replace('</button>', cpt && M.page !== k ? `<span class="am-pas">${cpt}</span></button>` : '</button>');
-  return `<nav class="nav am-nav"><div class="in">${b2('projets', 'accueil', 'Projets')}${b2('reunions', 'reunions', 'Réunions', nr)}<button class="fab" title="Nouveau projet" onclick="nouveauProjet()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>${b2('encaissements', 'encaissements', 'Encaissements')}${b2('clients', 'clients', 'Clients')}</div></nav>`;
+  return `<nav class="nav am-nav"><div class="in">${b2('projets', 'accueil', 'Projets', (S.demandes || []).filter(d => d.statut === 'attente').length)}${b2('reunions', 'reunions', 'Réunions', nr)}<button class="fab" title="Nouveau projet ou client" onclick="ouvrirPlus()"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>${b2('encaissements', 'encaissements', 'Encaissements')}${b2('clients', 'clients', 'Clients')}</div></nav>`;
 };
 
 /* ---------- ① Projets ---------- */
@@ -89,7 +89,7 @@ function amProjets(){
   const puce = (k, t) => `<button class="puce ${f === k ? 'on' : ''}" onclick="M.filtreProjets='${k}';render()">${t}</button>`;
   return `<div class="am">
     <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc((S.moi && S.moi.nom) || 'Architecte').split(' ')[0]}</b></div><button class="ib cloche" title="Activité des clients" onclick="amAller('activite')">${PIC('activite')}${nonLues() ? `<span class="am-pas">${nonLues()}</span>` : ''}</button><button class="ib-av" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(36, true)}</button><button class="ib" title="Compte" onclick="amCompte()">⚙️</button></div>
-    <div class="card hero"><div class="k">Reste à encaisser · ${S.projets.length} projet(s)</div><div class="gros num" style="margin:6px 0 2px">${F(gT - gP)}</div><div class="muted">Encaissé : ${F(gP)}</div></div>
+    ${blocDemandesArchi()}<div class="card hero"><div class="k">Reste à encaisser · ${S.projets.length} projet(s)</div><div class="gros num" style="margin:6px 0 2px">${F(gT - gP)}</div><div class="muted">Encaissé : ${F(gP)}</div></div>
     ${jaugeR2()}
     <div class="filtres-act">${puce('cours', `En cours (${nbC})`)}${puce('fini', 'Terminés')}${puce('tous', 'Tous')}</div>
     ${liste.map(p => { const pr = prochaine(p), a = derniereAct(p);
@@ -197,6 +197,7 @@ function amDoc(id){
          if (a !== d.av) agir(() => { d.av = a; }, () => patch('documents', id, { a_valider: a }), a ? 'Avis du client demandé' : 'Document pour information'); } }]);
 }
 function amEtapes(p){
+  if (!p.phases.length) return `<div class="card vide-etapes"><div class="ve-ic">${I.steps}</div><b>Aucune étape pour l’instant</b><div class="dim">Ajoute seulement les étapes prévues pour ce projet.</div><button class="bt large" onclick="choisirEtapes()">+ Ajouter une étape</button></div>`;
   return `<div class="card hero"><div class="k">Avancement global</div><div class="gros num" style="color:var(--cream);margin:4px 0 8px">${av(p)} %</div><div class="am-barre"><i style="width:${av(p)}%;background:var(--cream)"></i></div></div>
     <div class="card am-liste-tri" data-table="phases">${p.phases.map(f => `<div class="ligne am-tri" data-id="${f.id}" style="flex-wrap:wrap;cursor:default">
       <span class="am-poignee" title="Maintenir pour déplacer">⋮⋮</span>
@@ -204,7 +205,7 @@ function amEtapes(p){
       <span class="montant" style="font-weight:700;color:${f.av >= 100 ? '#99f6e4' : f.av > 0 ? 'var(--cream)' : 'var(--muted)'}">${f.av} %</span>
       <button class="mini am-crayon" title="Modifier" onclick="amEditerEtape('${f.id}')">${I.edit}</button>
       <input type="range" min="0" max="100" step="10" value="${f.av}" style="width:100%" oninput="this.parentNode.querySelector('.montant').textContent=this.value+' %'" onchange="avancement('${f.id}',+this.value)"></div>`).join('') || '<p class="dim">Aucune étape.</p>'}</div>
-    <button class="bt ghost large" onclick="amEditerEtape()">＋ Ajouter une étape</button>
+    <button class="bt ghost large" onclick="choisirEtapes()">＋ Ajouter une étape</button>
     <p class="dim" style="text-align:center;margin-top:10px">Touchez le crayon pour modifier · maintenez une étape appuyée puis glissez-la pour changer l’ordre</p>`;
 }
 /* déplacer une étape ou une échéance d'un cran (renumérote l'ordre et n'enregistre que ce qui change) */
@@ -247,7 +248,7 @@ function amClient(p){
     <button class="bt ghost large" style="margin-bottom:8px" onclick="modifierClient()">${I.edit} Modifier le nom ou le numéro</button>
     <button class="bt ghost large" style="margin-bottom:8px" onclick="reinitialiser()">🔑 Nouveau mot de passe provisoire</button>
     <button class="bt ghost large" onclick="ouvrirLien(waLien('${p.client.tel}','Bonjour, voici le lien de votre espace projet Smart Tribu : https://smarttribu.github.io/smart-tribu-projets/'))">${LOGO_WA} Envoyer le lien par WhatsApp</button>
-    <div class="card danger" style="margin-top:16px"><h3 style="color:#fda4af">Zone sensible</h3><div class="ligne"><div class="grow"><div class="titre">Supprimer ce projet</div><div class="dim">phases, échéances, PDF et messages</div></div><button class="bt petit supp" onclick="supprimerProjet()">Supprimer</button></div></div>`;
+    <div class="card danger" style="margin-top:16px"><h3 style="color:#fda4af">Zone sensible</h3><div class="ligne"><div class="grow"><div class="titre">Supprimer ce projet</div><div class="dim">phases, échéances, PDF et messages</div></div><button class="bt petit supp" onclick="supprimerProjet()">Supprimer</button></div></div>${zoneSuppressionCompte(p.client)}`;
 }
 function amPageProjet(){
   const p = S.projets.find(x => x.id === M.projet);
@@ -270,12 +271,36 @@ function amEncaissements(){
     <div class="card"><h3>À encaisser bientôt</h3>${aVenir.map(x => l(x, false)).join('') || '<p class="dim">Rien en attente.</p>'}</div>
     <div class="card"><h3>Derniers encaissements</h3>${recus.map(x => l(x, true)).join('') || '<p class="dim">Aucun encaissement.</p>'}</div></div>${navM()}`;
 }
+function listeClients(){
+  const cl = [];
+  S.projets.forEach(p => { let c = cl.find(x => x.id === p.client.id); if (!c){ c = { id: p.client.id, nom: p.client.nom, tel: p.client.tel, note: '', projets: [] }; cl.push(c); } c.projets.push(p); });
+  (S.clients || []).forEach(x => { const c = cl.find(y => y.id === x.id); if (c) c.note = x.note || ''; else cl.push({ id: x.id, nom: x.nom || 'Client', tel: x.telephone || '', note: x.note || '', projets: [] }); });
+  return cl;
+}
+const initiales = n => esc(String(n || '?').replace(/^(M\.|Mme|SCI|&)\s*/g, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase());
 function amClients(){
-  const cl = []; S.projets.forEach(p => { let c = cl.find(x => x.id === p.client.id); if (!c){ c = { id: p.client.id, nom: p.client.nom, tel: p.client.tel, projets: [] }; cl.push(c); } c.projets.push(p); });
-  return `<div class="am"><div class="hdr"><div class="t"><small>${cl.length} client(s)</small><b>Clients</b></div></div>
+  const cl = listeClients().sort((a, b) => (a.projets.length ? 1 : 0) - (b.projets.length ? 1 : 0) || a.nom.localeCompare(b.nom));
+  const nbPot = cl.filter(c => !c.projets.length).length;
+  return `<div class="am"><div class="hdr"><div class="t"><small>${cl.length} client(s)${nbPot ? ' · ' + nbPot + ' potentiel(s)' : ''}</small><b>Clients</b></div><button class="ib" title="Ajouter un client potentiel" onclick="nouveauClient()">${PIC('clients')}</button></div>
     <div class="card">${cl.map(c => { const a = (S.activites || []).find(x => x.client_id === c.id);
-      return `<div class="ligne" onclick="amProjet('${c.projets[0].id}','client')"><div class="av">${esc(c.nom.replace(/^(M\.|Mme|SCI|&)\s*/g, '').split(/\s+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase())}</div><div class="grow"><div class="titre">${esc(c.nom)}</div><div class="dim">${esc(telAff(c.tel))} · ${c.projets.map(p => esc(p.nom)).join(', ')}</div></div><span class="dim" style="white-space:nowrap">${a ? ilYa(a.cree_le) : ''}</span></div>`; }).join('') || '<p class="dim">Aucun client.</p>'}</div>
-    <p class="dim" style="text-align:center">Touchez un client pour ses accès et son projet</p></div>${navM()}`;
+      return `<div class="ligne" onclick="ficheClient('${c.id}')"><div class="av">${initiales(c.nom)}</div><div class="grow"><div class="titre">${esc(c.nom)}</div><div class="dim">${esc(telAff(c.tel))} · ${c.projets.length ? c.projets.map(p => esc(p.nom)).join(', ') : (c.note ? esc(c.note) : 'aucun projet')}</div></div>${c.projets.length ? `<span class="chip ok">${c.projets.length} projet${c.projets.length > 1 ? 's' : ''}</span>` : '<span class="chip du">Potentiel</span>'}</div>`; }).join('') || '<p class="dim">Aucun client.</p>'}</div>
+    <p class="dim" style="text-align:center">Touchez un client pour sa fiche</p></div>${navM()}`;
+}
+function ficheClient(id){ M.page = 'fiche'; M.client = id; M.projet = null; navPousser(); render(); window.scrollTo(0, 0); }
+function amFicheClient(){
+  const c = listeClients().find(x => x.id === M.client);
+  if (!c){ M.page = 'clients'; return amClients(); }
+  const dem = (S.demandes || []).filter(d => d.client_id === c.id && ['attente', 'etude'].includes(d.statut));
+  return `<div class="am"><div class="am-retour"><button class="ib" onclick="amAller('clients')">‹</button><div><b>${esc(c.nom)}</b><span>${c.projets.length ? c.projets.length + ' projet(s)' : 'client potentiel · sans projet'}</span></div></div>
+    <div class="card"><div class="ligne"><div class="grow"><div class="dim">Identifiant de connexion</div><b class="num">${esc(telAff(c.tel))}</b></div>${c.projets.length ? '<span class="chip ok">Client</span>' : '<span class="chip du">Potentiel</span>'}</div>
+      ${c.note ? `<div class="ligne"><div class="grow"><div class="dim">Note</div><b style="font-weight:500">${esc(c.note)}</b></div></div>` : ''}</div>
+    ${dem.map(carteDemandeArchi).join('')}
+    ${c.projets.length ? `<div class="card"><h3>Ses projets</h3>${c.projets.map(p => `<div class="ligne" onclick="amProjet('${p.id}')"><div class="grow"><div class="titre">${esc(p.nom)}</div><div class="dim">${esc(p.lieu || '')}</div></div><b>${av(p)} %</b></div>`).join('')}</div>` : ''}
+    <button class="bt large" style="margin-bottom:8px" onclick="nouveauProjet({ client: '${esc(c.nom).replace(/'/g, '&#39;')}', tel: '${c.tel}' })">+ Créer un projet pour ce client</button>
+    <button class="bt ghost large" style="margin-bottom:8px" onclick="noteClient('${c.id}')">${I.edit} Modifier la note</button>
+    <button class="bt ghost large" style="margin-bottom:8px" onclick="nouveauMdp('${c.id}')">🔑 Nouveau mot de passe provisoire</button>
+    <button class="bt ghost large" onclick="ouvrirLien(waLien('${c.tel}','Bonjour ${esc(c.nom).replace(/'/g, '’')}, '))">${LOGO_WA} Écrire sur WhatsApp</button>
+    ${zoneSuppressionCompte(c)}</div>${navM()}`;
 }
 function amCompte(){
   fenetre('Compte', `${rJauges().replace('class="card jauges"', 'class="jauges" style="margin-bottom:10px"')}${blocApk()}${ligneVersion()}`,
@@ -291,6 +316,7 @@ function rArchiMobile(){
   if (M.page === 'activite') return amActivite();
   if (M.page === 'encaissements') return amEncaissements();
   if (M.page === 'clients') return amClients();
+  if (M.page === 'fiche') return amFicheClient();
   return amProjets();
 }
 
@@ -312,14 +338,16 @@ function rArchiBureau(){
     ${it('projets', PIC('accueil'), 'Projets')}${it('activite', PIC('activite'), 'Activité des clients', n && M.page !== 'activite' ? `<span class="pas">${n}</span>` : '')}${it('reunions', PIC('reunions'), 'Réunions', toutesReunions().some(x => x.statut === 'demandee') && M.page !== 'reunions' ? `<span class="pas">${toutesReunions().filter(x => x.statut === 'demandee').length}</span>` : '')}${it('encaissements', PIC('encaissements'), 'Encaissements')}${it('clients', PIC('clients'), 'Clients')}
     <div class="sep"></div><div class="sous">PROJETS EN COURS</div>${enCours.map(pj).join('') || '<p class="dim" style="padding:0 12px">Aucun</p>'}
     ${finis.length ? `<div class="sous" style="margin-top:10px">TERMINÉS</div>${finis.map(pj).join('')}` : ''}
-    <button class="bt large shine bt-n" onclick="nouveauProjet()">+ Nouveau projet</button>${blocNotifsWeb()}${blocApk()}${ligneVersion()}</aside>`;
+    <button class="bt large shine bt-n" onclick="nouveauProjet()">+ Nouveau projet</button><button class="bt ghost large bt-n" style="margin-top:6px" onclick="nouveauClient()">+ Client potentiel</button>${blocNotifsWeb()}${blocApk()}${ligneVersion()}</aside>`;
   let corps;
   if (M.page === 'activite') corps = `<div class="deux-col"><div>${rActivite().replace('<main class="view">', '<div class="view">').replace(/<\/main>\s*$/, '</div>')}</div><aside class="col-reu"><h3 class="titre-col">${PIC('reunions')} Réunions</h3>${panneauReunions()}</aside></div>`;
   else if (M.page === 'reunions') corps = `<div class="entete"><div><span class="badge"><i></i>AGENDA</span><h1 class="grad">Réunions</h1></div></div><div class="col-reu large">${panneauReunions()}</div>`;
   else if (M.page === 'encaissements') corps = sansNav(amEncaissements());
   else if (M.page === 'clients') corps = sansNav(amClients());
+  else if (M.page === 'fiche') corps = sansNav(amFicheClient());
   else if (!p) corps = '<div class="card vide">Aucun projet pour l’instant.<br>Créez le premier avec « + Nouveau projet ».</div>';
   else corps = bureauProjet(p);
+  if (M.page === 'projets' || M.page === 'projet') corps = blocDemandesArchi() + corps;
   return `<div class="bureau">${aside}<main class="main">${corps}</main></div>`;
 }
 function bureauProjet(p){
