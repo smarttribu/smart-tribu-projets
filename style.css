@@ -597,12 +597,6 @@ svg.pic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 @keyframes entre{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.onde,.vue-entree>*{animation:none!important}}
 /* 1.15 : bouton « maintenir pour supprimer » */
-.bt-maintien{position:relative;overflow:hidden;width:100%;height:46px;border-radius:13px;border:1.5px solid #e5484d;background:rgba(229,72,77,.08);color:#ffb3b8;font:inherit;font-weight:800;font-size:14px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .45s var(--ressort),background .25s,box-shadow .3s}
-.bt-maintien>i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#b4232c,#e5484d);font-style:normal}
-.bt-maintien>span{position:relative;z-index:1;display:inline-flex;gap:7px;align-items:center}
-.bt-maintien.charge{transform:scale(.98)}
-.bt-maintien.arme{color:#fff;background:#e5484d;box-shadow:0 0 0 4px rgba(229,72,77,.25),0 10px 24px -8px rgba(229,72,77,.8);animation:arme 1s ease-in-out infinite}
-@keyframes arme{50%{box-shadow:0 0 0 7px rgba(229,72,77,.15),0 10px 24px -8px rgba(229,72,77,.8)}}
 .aide-maintien{text-align:center;font-size:11.5px;color:var(--muted,#8fa3a6);margin-top:7px}
 .zone-compte{margin-top:16px}
 .am-onglets{position:relative}
@@ -678,12 +672,6 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),label:focus:not(:fo
 .deux-champs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #modal textarea#dp-besoin{width:100%;min-height:70px}
 .demandes-archi{margin-bottom:4px}
-/* 1.15.1 : remplissage façon téléchargement (rayures qui défilent), sans pourcentage */
-.bt-maintien>i{background:linear-gradient(90deg,#b4232c,#e5484d);overflow:hidden}
-.bt-maintien>i:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.16) 0 10px,transparent 10px 20px);background-size:28px 28px;animation:rayures .8s linear infinite}
-.bt-maintien>i:before{content:"";position:absolute;top:0;bottom:0;right:0;width:24px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45));filter:blur(2px)}
-@keyframes rayures{to{background-position:28px 0}}
-.bt-maintien.charge>span{color:#fff}
 /* 1.15.2 : la carte reflet garde son contour lumineux pendant l'entrée des cartes */
 .vue-entree>.hero,.hero.entre1{animation:entre .45s var(--doux) both,lueur-hero 9s ease-in-out 1s infinite}
 /* 1.16 : lire les PDF déposés (bouton « Lire » dans la liste, aperçu de la 1re page dans la fiche) */
@@ -701,3 +689,26 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),label:focus:not(:fo
 .ap-doc .ap-lire{margin-top:9px;display:flex;align-items:center;justify-content:center;gap:7px}
 .ap-doc .ap-lire svg{width:17px;height:17px}
 .doc-boutons.un{grid-template-columns:1fr}
+/* 1.16.1 : bouton « maintenir pour supprimer » (inspiré du Hold Button de React Bits) */
+.bt-maintien{--p:0;--w:0px;--h:0px;--vague:7px;--rempli:#e5484d;--sortie:cubic-bezier(.23,1,.32,1);position:relative;display:grid;place-items:center;isolation:isolate;width:100%;height:48px;padding:0;border:1.5px solid rgba(229,72,77,.55);border-radius:14px;background:rgba(229,72,77,.10);color:#ffb3b8;font:inherit;font-weight:800;font-size:14px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .16s var(--sortie),box-shadow .2s var(--sortie),border-color .2s}
+.bt-maintien[data-etat=maintien]{transform:scale(.97);border-color:transparent;box-shadow:0 12px 34px -8px rgba(229,72,77,calc(.25 + var(--p) * .6))}
+.bt-maintien[data-etat=arme],.bt-maintien[data-etat=fait]{border-color:transparent;box-shadow:0 12px 34px -8px rgba(229,72,77,.85)}
+.bt-maintien[data-etat=arme]{animation:respire-m 1.1s ease-in-out .7s infinite}
+@keyframes respire-m{50%{box-shadow:0 0 0 5px rgba(229,72,77,.22),0 12px 34px -8px rgba(229,72,77,.85)}}
+.bt-maintien .lab{position:relative;z-index:2;display:grid;place-items:center}
+.bt-maintien .lab>span{grid-area:1/1;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;transition:opacity .22s ease,filter .22s ease,transform .3s var(--sortie)}
+.bt-maintien .lab svg{width:16px;height:16px;flex:none}
+.bt-maintien .l2,.bt-maintien .l3{opacity:0;filter:blur(3px);transform:translateY(4px)}
+.bt-maintien[data-etat=arme] .l1,.bt-maintien[data-etat=fait] .l1,.bt-maintien[data-etat=fait] .l2{opacity:0;filter:blur(3px)}
+.bt-maintien[data-etat=arme] .l2,.bt-maintien[data-etat=fait] .l3{opacity:1;filter:none;transform:none}
+.bt-maintien .clip{position:absolute;inset:0;z-index:3;clip-path:inset(0 round 13px);pointer-events:none}
+.bt-maintien .rempli{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#c62f37,var(--rempli));color:#fff;clip-path:inset(0 calc((1 - var(--p)) * (100% + .75 * var(--vague)) - var(--p) * .25 * var(--vague)) 0 0)}
+.bt-maintien .vague{position:absolute;inset:0;display:grid;place-items:center;background:var(--rempli);color:#fff;
+  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='200' viewBox='0 0 20 200' preserveAspectRatio='none'%3E%3Cpath d='M0 0H10C18 8 18 25.3 10 33.3S2 58.7 10 66.7S18 92 10 100S2 125.3 10 133.3S18 158.7 10 166.7S2 192 10 200H0Z'/%3E%3C/svg%3E");
+  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='200' viewBox='0 0 20 200' preserveAspectRatio='none'%3E%3Cpath d='M0 0H10C18 8 18 25.3 10 33.3S2 58.7 10 66.7S18 92 10 100S2 125.3 10 133.3S18 158.7 10 166.7S2 192 10 200H0Z'/%3E%3C/svg%3E");
+  -webkit-mask-repeat:repeat-y;mask-repeat:repeat-y;-webkit-mask-size:var(--vague) calc(var(--h) * 2);mask-size:var(--vague) calc(var(--h) * 2);
+  -webkit-mask-position:calc(-1 * var(--vague) + var(--p) * (var(--w) + var(--vague))) calc(-1 * var(--p) * 9 * var(--h));mask-position:calc(-1 * var(--vague) + var(--p) * (var(--w) + var(--vague))) calc(-1 * var(--p) * 9 * var(--h))}
+.bt-maintien .rempli .lab,.bt-maintien .vague .lab{color:#fff}
+.bt-maintien .onde{position:absolute;inset:0;border-radius:14px;pointer-events:none;opacity:0;z-index:0}
+.bt-maintien[data-etat=arme] .onde,.bt-maintien[data-etat=fait] .onde{animation:onde-m .7s var(--sortie) forwards}
+@keyframes onde-m{from{opacity:1;box-shadow:0 0 0 0 rgba(229,72,77,.6)}to{opacity:0;box-shadow:0 0 0 16px rgba(229,72,77,0)}}

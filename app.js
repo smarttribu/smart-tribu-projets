@@ -238,7 +238,7 @@ async function majAuto(){
   if (Date.now() - dernierToucher < 2500) return;
   const ae = document.activeElement;
   if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
-  if (document.querySelector('#charge, #modal.on, #lecteur.on, #intro, #decouverte, .bt-maintien.charge, .bt-maintien.arme')) return;
+  if (document.querySelector('#charge, #modal.on, #lecteur.on, #intro, #decouverte, .bt-maintien[data-etat=maintien], .bt-maintien[data-etat=arme], .bt-maintien[data-etat=fait]')) return;
   actualisationEnCours = true;
   const avant = empreinte();
   try {
@@ -1243,7 +1243,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.16', code: 30 };
+const VERSION_APP = { nom: '1.16.1', code: 31 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -1388,32 +1388,48 @@ function zoneSuppressionCompte(c){
   if (!c || !c.id) return '';
   const ps = S.projets.filter(p => p.client && p.client.id === c.id), n = f => ps.reduce((a, p) => a + f(p), 0);
   const nd = n(p => p.docs.length), nm = n(p => (p.actus || []).length), np = n(p => p.echeances.filter(e => e.paye).length), nr = n(p => (p.reunions || []).length);
+  const ok = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 7"/></svg>';
+  const labels = `<span class="lab"><span class="l1">${I.del} Maintenir pour supprimer</span><span class="l2">${I.del} Appuyer pour supprimer · <b class="s">5</b> s</span><span class="l3">${ok} Suppression…</span></span>`;
   return `<div class="card danger zone-compte"><h3 style="color:#fda4af">Supprimer le compte de ${esc(c.nom)}</h3>
     <p class="dim" style="margin:0 0 10px">Seront effacés : son accès, son profil, <b>${ps.length} projet(s)</b>, ${nd} PDF, ${nm} message(s), ${np} paiement(s) et ${nr} réunion(s). Impossible d’annuler.</p>
-    <button type="button" class="bt-maintien" data-client="${c.id}" data-nom="${esc(c.nom)}"><i></i><span>${I.del} Maintenir pour supprimer</span></button>
+    <button type="button" class="bt-maintien" data-etat="repos" data-client="${c.id}" data-nom="${esc(c.nom)}"><span class="onde"></span>${labels}<span class="clip"><span class="rempli">${labels}</span><span class="vague">${labels}</span></span></button>
     <div class="aide-maintien">Maintiens le bouton 10 secondes</div></div>`;
 }
+// 1.16.1 : bouton « maintenir » inspiré du Hold Button de React Bits : le rouge remplit le bouton avec un bord en vague,
+// le texte passe en blanc sous le rouge, la lueur grandit. Avancée recalculée à chaque image (fiable sur téléphone).
 (function installerMaintien(){
-  let enCours = null, t0 = 0, raf = 0, minuteur = 0;
-  const lab = (b, t) => { b.querySelector('span').innerHTML = I.del + ' ' + t; };
-  const aide = (b, t) => { const a = b.nextElementSibling; if (a) a.textContent = t; };
-  function vider(b){ clearTimeout(raf); clearInterval(minuteur); b.classList.remove('charge', 'arme'); const i = b.querySelector('i'); i.style.transition = 'width .35s var(--doux)'; i.style.width = '0'; lab(b, 'Maintenir pour supprimer'); aide(b, 'Maintiens le bouton 10 secondes'); }
+  const DUREE = 10000;
+  let b = null, raf = 0, p = 0, minuteur = 0, decompte = 0;
+  const poser = (x, e) => { x.dataset.etat = e; x.classList.toggle('charge', e === 'maintien'); x.classList.toggle('arme', e === 'arme'); };
+  const aide = (x, t) => { const a = x.nextElementSibling; if (a) a.textContent = t; };
+  const mesurer = x => { x.style.setProperty('--w', x.offsetWidth + 'px'); x.style.setProperty('--h', x.offsetHeight + 'px'); };
+  function aller(x, vers, duree, courbe, fin){
+    cancelAnimationFrame(raf); const de = p, t0 = performance.now();
+    const pas = now => { const t = duree > 0 ? Math.min(1, (now - t0) / duree) : 1; p = de + (vers - de) * courbe(t);
+      x.style.setProperty('--p', p.toFixed(4)); if (t < 1) raf = requestAnimationFrame(pas); else if (fin) fin(); };
+    raf = requestAnimationFrame(pas);
+  }
+  function vider(x){ clearTimeout(minuteur); clearInterval(decompte); poser(x, 'repos'); aller(x, 0, 260, t => 1 - Math.pow(1 - t, 3)); aide(x, 'Maintiens le bouton 10 secondes'); if (b === x) b = null; }
+  function plein(x){
+    if (x.dataset.etat !== 'maintien') return;
+    clearTimeout(minuteur); cancelAnimationFrame(raf); p = 1; x.style.setProperty('--p', '1');
+    poser(x, 'arme'); vibrer(true); aide(x, 'Appuie encore pour supprimer');
+    let s = 5; x.querySelectorAll('.s').forEach(e => e.textContent = s);
+    decompte = setInterval(() => { if (--s <= 0) vider(x); else x.querySelectorAll('.s').forEach(e => e.textContent = s); }, 1000);
+  }
   document.addEventListener('contextmenu', e => { if (e.target.closest('.bt-maintien')) e.preventDefault(); });
   document.addEventListener('pointerdown', e => {
-    const b = e.target.closest('.bt-maintien'); if (!b) return;
-    if (b.classList.contains('arme')){ const id = b.dataset.client, nom = b.dataset.nom; vider(b); vibrer(true); supprimerCompte(id, nom); return; }
-    enCours = b; t0 = performance.now(); b.classList.add('charge'); lab(b, 'Suppression en préparation…'); aide(b, 'Continue de maintenir · lâche pour annuler');
-    // remplissage continu par transition CSS (10 s, linéaire), comme une barre de téléchargement
-    const barre = b.querySelector('i'); barre.style.transition = 'none'; barre.style.width = '0'; void barre.offsetWidth;
-    barre.style.transition = 'width 10s linear'; barre.style.width = '100%';
-    raf = setTimeout(() => {
-      enCours = null; b.classList.remove('charge'); b.classList.add('arme'); vibrer(true);
-      let s = 5; lab(b, 'Appuyer pour supprimer · 5 s'); aide(b, 'Armé : appuie encore pour confirmer');
-      minuteur = setInterval(() => { if (--s <= 0) vider(b); else lab(b, 'Appuyer pour supprimer · ' + s + ' s'); }, 1000);
-    }, 10000);
+    const x = e.target.closest('.bt-maintien'); if (!x) return;
+    if (x.dataset.etat === 'arme'){ clearInterval(decompte); poser(x, 'fait'); vibrer(true); const id = x.dataset.client, nom = x.dataset.nom; setTimeout(() => supprimerCompte(id, nom), 450); setTimeout(() => { if (document.body.contains(x) && x.dataset.etat === 'fait') vider(x); }, 8000); return; }
+    if (x.dataset.etat !== 'repos' && x.dataset.etat) return;
+    if (b && b !== x) vider(b);
+    b = x; p = 0; mesurer(x); try { x.setPointerCapture(e.pointerId); } catch(err){}
+    poser(x, 'maintien'); aide(x, 'Continue de maintenir · lâche pour annuler');
+    aller(x, 1, DUREE, t => t, () => plein(x)); minuteur = setTimeout(() => plein(x), DUREE + 150);   // filet si l'écran ralentit
   });
-  const lacher = () => { if (enCours){ vider(enCours); enCours = null; } };
+  const lacher = () => { if (b && b.dataset.etat === 'maintien') vider(b); };
   document.addEventListener('pointerup', lacher); document.addEventListener('pointercancel', lacher);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) lacher(); });
 })();
 async function supprimerCompte(id, nom){
   const ps = S.projets.filter(p => p.client && p.client.id === id);
