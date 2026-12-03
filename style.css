@@ -564,3 +564,16 @@ svg.pic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;st
 ::-webkit-scrollbar-thumb{background:rgba(255,255,195,.16);border-radius:10px;border:2px solid #051419}
 ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,195,.32)}
 ::-webkit-scrollbar-corner{background:#051419}
+
+/* 1.14 : plein écran (le fond passe sous la barre d'état et la barre de gestes). --haut / --bas posés par l'appli Android, sinon env() */
+:root{--haut:env(safe-area-inset-top,0px);--bas:env(safe-area-inset-bottom,0px)}
+#app{padding-top:var(--haut)}
+.nav{padding-bottom:calc(12px + var(--bas))}
+.client,.am{padding-bottom:calc(118px + var(--bas))}
+.toast{bottom:calc(100px + var(--bas))}
+.modal{padding-top:var(--haut);padding-bottom:var(--bas);box-sizing:border-box}
+.lc-barre{padding-top:max(10px,var(--haut))}
+.lc-zoom{bottom:max(18px,var(--bas))}
+/* 1.14 : tirer pour actualiser = l'interface glisse, sans cercle en haut */
+#tirage{display:none!important}
+#app.tire-retour{transition:top .38s cubic-bezier(.3,1.6,.5,1)}

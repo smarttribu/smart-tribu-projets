@@ -1,16 +1,21 @@
 {
-    "nom":  "1.13.2",
-    "code":  26,
+    "nom":  "1.14",
+    "code":  27,
     "apk":  "SmartTribuProjets.apk",
-    "date":  "2026-12-02",
+    "date":  "2026-12-03",
     "nouveautes_architecte":  [
-                                  "Programme Windows à télécharger depuis le site",
-                                  "Barres de défilement sombres"
+                                  "L’application couvre tout l’écran, du haut jusqu’en bas",
+                                  "Tirer pour actualiser : l’écran glisse vers le bas, sans cercle en haut",
+                                  "Votre logo Smart Tribu dans les notifications"
                               ],
     "nouveautes_client":  [
-                              "Programme Windows à télécharger depuis le site"
+                              "L’application couvre tout l’écran, du haut jusqu’en bas",
+                              "Tirer pour actualiser : l’écran glisse vers le bas, sans cercle en haut",
+                              "Le logo Smart Tribu dans les notifications"
                           ],
     "nouveautes":  [
-                       "Programme Windows à télécharger depuis le site"
+                       "L’application couvre tout l’écran, du haut jusqu’en bas",
+                       "Tirer pour actualiser : l’écran glisse vers le bas, sans cercle en haut",
+                       "Le logo Smart Tribu dans les notifications"
                    ]
 }

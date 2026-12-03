@@ -227,13 +227,18 @@ async function actualiserDonnees(){
   }
 }
 
-// Tirer depuis le haut, puis relâcher pour recharger les données de la vue active.
+// Tirer depuis le haut : l'interface descend avec le doigt (freinée), puis remonte avec un léger rebond ; seul le cercle du milieu tourne.
 (function installerTirage(){
-  const app = $('#app'), indice = $('#tirage'), seuil = 80;
-  let depart = null, pret = false;
-  function annuler(){ depart = null; pret = false; indice.hidden = true; }
+  const app = $('#app'), seuil = 80, maxi = 60;
+  let depart = null, pret = false, decale = 0;
+  function poser(y, anime){
+    decale = y;
+    app.classList.toggle('tire-retour', !!anime);
+    app.style.top = y + 'px';            // « 0px » et non vide : sinon la remontée n'est pas animée
+  }
+  function annuler(anime){ depart = null; pret = false; if (decale) poser(0, anime !== false); }
   app.addEventListener('touchstart', e => {
-    annuler();
+    annuler(false);
     if (e.touches.length !== 1 || (!DEMO && (!session || !S.pret)) ||
         actualisationEnCours || window.scrollY > 1 || document.querySelector('#charge, #modal.on, #lecteur.on, #intro') ||
         e.target.closest('input,textarea,select,label,[contenteditable="true"],.am-poignee,.nav')) return;
@@ -246,19 +251,18 @@ async function actualiserDonnees(){
     if (e.touches.length !== 1 || window.scrollY > 1) return annuler();
     const t = e.touches[0], dx = Math.abs(t.clientX - depart.x), dy = t.clientY - depart.y;
     if (dy < -4 || (dx > 8 && dx >= dy)) return annuler();
-    if (dy < 8){ pret = false; indice.hidden = true; return; }
+    if (dy < 8){ pret = false; if (decale) poser(0, false); return; }
     if (!e.cancelable) return annuler();
     e.preventDefault();
     pret = dy >= seuil;
-    indice.textContent = ''; indice.classList.toggle('pret', pret); indice.style.setProperty('--tire', Math.min(1, dy / seuil));
-    indice.hidden = false;
+    poser(Math.round(maxi * (1 - Math.exp(-(dy - 8) / 110))), false);   // descente freinée, au plus 60 px
   }, { passive: false });
   app.addEventListener('touchend', e => {
     const lancer = depart && pret && !e.touches.length && e.changedTouches[0].clientY - depart.y >= seuil;
     annuler();
     if (lancer) actualiserDonnees();
   }, { passive: true });
-  app.addEventListener('touchcancel', annuler, { passive: true });
+  app.addEventListener('touchcancel', () => annuler(), { passive: true });
 })();
 async function charger(){
   if (DEMO) return;
@@ -1156,7 +1160,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.13.2', code: 26 };
+const VERSION_APP = { nom: '1.14', code: 27 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
