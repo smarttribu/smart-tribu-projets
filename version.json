@@ -1,15 +1,19 @@
 {
-    "nom":  "1.18.2",
-    "code":  35,
+    "nom":  "1.18.3",
+    "code":  36,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-04",
     "nouveautes_architecte":  [
-                                  "Application plus légère : les outils des reçus sont chargés depuis le site (connexion nécessaire pour créer un reçu)"
+                                  "Les outils des reçus sont de nouveau dans l’application",
+                                  "Aide « Installer quand même » si Google Play Protect bloque l’installation",
+                                  "Une tâche seule dans « À faire maintenant » occupe toute la largeur"
                               ],
     "nouveautes_client":  [
-                              "Application plus légère"
+                              "Si Google affiche « Appli dangereuse bloquée » : touchez Plus de détails puis Installer quand même",
+                              "Petites améliorations de l’accueil"
                           ],
     "nouveautes":  [
-                       "Application plus légère"
+                       "Si Google affiche « Appli dangereuse bloquée » : touchez Plus de détails puis Installer quand même",
+                       "Petites améliorations de l’accueil"
                    ]
 }

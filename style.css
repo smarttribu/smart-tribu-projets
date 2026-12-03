@@ -871,3 +871,10 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),label:focus:not(:fo
 .cv .grow,.cv-hl .grow,.cv-fl .grow,.cv-rg .grow,.cv-avis .grow,.cv-ajour>span{flex:1;min-width:0}
 .cv-hm{margin-left:auto;min-width:92px;text-align:right}
 .cv-hm>b{display:block;text-align:right}
+/* 1.18.3 : une seule tâche « À faire » = toute la largeur ; aide Play Protect */
+.cv-rail.seule .cv-af{width:100%;max-width:none;min-height:0}
+.aide-pp{margin-top:12px;border:1px solid rgba(245,176,65,.35);background:rgba(245,176,65,.08);border-radius:13px;padding:10px 12px;font-size:12.5px;line-height:1.5;color:#d4dcdc}
+.aide-pp summary{cursor:pointer;font-weight:800;color:#fde68a;list-style:none}
+.aide-pp summary::-webkit-details-marker{display:none}
+.aide-pp summary:before{content:"⚠ ";}
+.aide-pp p{margin:8px 0 6px}.aide-pp ol{padding-left:20px;display:grid;gap:3px}

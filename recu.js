@@ -13,7 +13,7 @@
 const RECU_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 // 1.18.2 : l'APK ne contient plus les bibliothèques, polices et cachet des reçus (APK allégé, moins suspect pour Play Protect) :
 // dans l'APK on les lit sur le site, ailleurs (site, PC) à côté de l'appli
-const RECU_RES = location.hostname === 'appli.smarttribu.local' ? RECU_SITE : '';
+const RECU_RES = '';   // 1.18.3 : ressources remises dans l'APK (à la demande d'Hermann)
 const lienVerif = code => RECU_SITE + '?verif=' + encodeURIComponent(code);
 
 /* ---------- chargement paresseux des bibliothèques ---------- */

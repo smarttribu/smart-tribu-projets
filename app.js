@@ -1204,7 +1204,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.18.2', code: 35 };
+const VERSION_APP = { nom: '1.18.3', code: 36 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -1224,7 +1224,7 @@ async function verifierMiseAJour(){
     const ouvrir = () => fenetre('Mise à jour disponible',
       `<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${tuile(46)}<div><b style="font-size:16px">Smart Tribu Projets ${esc(v.nom)}</b><div class="dim">Vous avez la version ${esc(VERSION_APP.nom)}</div></div></div>
        ${nouv ? `<div class="dim" style="margin-bottom:4px">Nouveautés :</div><ul class="liste-maj">${nouv}</ul>` : ''}
-       <div id="maj-etat"><p class="dim" style="margin-top:10px">${dansAppli ? 'La mise à jour se télécharge ici, puis Android vous demande de confirmer : vos données sont conservées.' : 'Le fichier se télécharge, puis ouvrez-le pour installer : vos données sont conservées.'}</p></div>`,
+       <div id="maj-etat"><p class="dim" style="margin-top:10px">${dansAppli ? 'La mise à jour se télécharge ici, puis Android vous demande de confirmer : vos données sont conservées.' : 'Le fichier se télécharge, puis ouvrez-le pour installer : vos données sont conservées.'}</p>${AIDE_PLAY_PROTECT}</div>`,
       [{ t: 'Plus tard', c: 'ghost', f: () => { plusTard[v.code] = Date.now() + 864e5; LS.set('st_maj_plustard', plusTard); } },
        { t: I.dl + (dansAppli ? ' Mettre à jour' : ' Télécharger la mise à jour'), garder: dansAppli, f: () => dansAppli ? majDansAppli(urlApk) : ouvrirLien(urlApk) }]);
     if ($('#modal').classList.contains('on')) setTimeout(ouvrir, 6000); else ouvrir();
@@ -1285,6 +1285,10 @@ function blocApk(){
   return win + `<a class="bt-apk" href="SmartTribuProjets.apk?v=${VERSION_APP.code}" download="SmartTribuProjets.apk"><span class="ic">${ANDROID_SVG}</span><span class="grow"><b>Télécharger l’application Android</b><small>Version ${esc(VERSION_APP.nom)} · à installer sur votre téléphone</small></span>${I.dl}</a>`;
 }
 const ligneVersion = () => `<p class="version-app">Smart Tribu Projets · version ${esc(VERSION_APP.nom)}${window.Android ? ' · application Android' : ' · version web'}</p>`;
+// 1.18.3 : l'appli n'est pas sur le Play Store, Google Play Protect peut la bloquer à l'installation : expliquer comment passer outre
+const AIDE_PLAY_PROTECT = `<details class="aide-pp"><summary>Google affiche « Appli dangereuse bloquée » ?</summary>
+  <p>C’est normal : l’application ne vient pas du Play Store, Google ne la connaît pas encore. Elle est sûre et vos données ne sont pas touchées.</p>
+  <ol><li>Sur le message de <b>Google Play Protect</b>, touchez <b>« Plus de détails »</b>.</li><li>Touchez <b>« Installer quand même »</b>.</li><li>L’installation se termine normalement.</li></ol></details>`;
 function proposerApk(){
   // pas de proposition dans l'APK ni dans l'appli Windows (?pc=1) : seulement sur la version web
   if (window.Android || QS.has('sansapk') || location.hostname === 'appli.smarttribu.local' || EN_APPLI_PC()) return;
@@ -1295,7 +1299,7 @@ function proposerApk(){
     m.innerHTML = `<div class="card apk"><div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${tuile(52)}<div><span class="badge"><i></i>ANDROID</span><h3 style="margin:6px 0 0">Application mobile</h3></div></div>
       <p style="font-size:14px;line-height:1.5">Installez <b>Smart Tribu Projets</b> sur votre téléphone <b>Android</b> : ouverture rapide, plans et documents, paiement Orange Money.</p>
       <a class="bt large shine" style="margin-top:14px;text-decoration:none" href="SmartTribuProjets.apk" download="SmartTribuProjets.apk" onclick="LS.set('st_apk_plustard', Date.now() + 30*864e5);setTimeout(fermer, 400)">${I.dl} Télécharger la version Android</a>
-      <p class="dim" style="margin-top:10px">Après le téléchargement, ouvrez le fichier et autorisez l’installation si le téléphone le demande. Sur iPhone ou ordinateur, continuez simplement ici.</p>
+      <p class="dim" style="margin-top:10px">Après le téléchargement, ouvrez le fichier et autorisez l’installation si le téléphone le demande. Sur iPhone ou ordinateur, continuez simplement ici.</p>${AIDE_PLAY_PROTECT}
       <div class="actions"><button class="bt ghost" onclick="LS.set('st_apk_plustard', Date.now() + 7*864e5);fermer()">Plus tard</button></div></div>`;
     m.classList.add('on');
   }, document.getElementById('intro') ? 4900 : 400);

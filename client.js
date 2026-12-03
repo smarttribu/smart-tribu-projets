@@ -73,7 +73,7 @@ function cvAFaire(p, aValider, proch){
     cartes.push(`<button class="cv-af creme" onclick="cvAller('suivi')"><small>RÉUNION</small><b>${esc(x.objet)}</b><span class="dim">${esc(quandR(x.debut))}</span><span class="cv-af-bt">Détails ›</span></button>`));
   if (cvFin(p) && !cvAvis(p)) cartes.push(`<button class="cv-af creme" onclick="cvFormAvis()"><small>PROJET TERMINÉ</small><b>Donnez votre avis</b><span class="dim">Une note et quelques mots</span><span class="cv-af-bt">Noter ›</span></button>`);
   if (!cartes.length) return `<div class="card cv-ajour">${I.ok}<span><b>Tout est à jour</b><span class="dim">Rien à faire de votre côté pour le moment.</span></span></div>`;
-  return `<div class="cv-rail">${cartes.join('')}</div>`;
+  return `<div class="cv-rail${cartes.length === 1 ? ' seule' : ''}">${cartes.join('')}</div>`;
 }
 function cvFil(p){
   const it = [];
