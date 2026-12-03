@@ -1,24 +1,23 @@
 {
-    "nom":  "1.15",
-    "code":  28,
+    "nom":  "1.15.1",
+    "code":  29,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-03",
     "nouveautes_architecte":  [
-                                  "Écrans d’accueil avec les rendus du cabinet",
-                                  "Bouton + : nouveau projet ou client potentiel",
-                                  "Nouveau projet sans étape, catalogue d’étapes au choix",
-                                  "Demandes de nouveau projet des clients : étudier, valider ou refuser",
-                                  "Supprimer un compte client (maintenir puis appuyer)",
-                                  "Clics plus fluides"
+                                  "L’écran se met à jour tout seul, plus besoin d’actualiser",
+                                  "Le contenu reste sous l’heure et la batterie",
+                                  "Suppression de compte : maintenir 10 s, façon téléchargement",
+                                  "Une demande validée disparaît aussitôt",
+                                  "Nouveau reflet sur la carte Reste à encaisser"
                               ],
     "nouveautes_client":  [
-                              "Demandez un nouveau projet à votre architecte depuis l’application",
-                              "Écrans d’accueil renouvelés",
-                              "Clics plus fluides"
+                              "L’écran se met à jour tout seul, plus besoin d’actualiser",
+                              "Le contenu reste sous l’heure et la batterie",
+                              "Nouveau reflet sur la carte de votre projet"
                           ],
     "nouveautes":  [
-                       "Demandez un nouveau projet à votre architecte depuis l’application",
-                       "Écrans d’accueil renouvelés",
-                       "Clics plus fluides"
+                       "L’écran se met à jour tout seul, plus besoin d’actualiser",
+                       "Le contenu reste sous l’heure et la batterie",
+                       "Nouveau reflet sur la carte de votre projet"
                    ]
 }

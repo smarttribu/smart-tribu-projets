@@ -227,6 +227,32 @@ async function actualiserDonnees(){
   }
 }
 
+// 1.15.2 : mise à jour automatique, sans tirer pour actualiser. Toutes les 15 s quand l'appli est à l'écran,
+// et dès qu'on y revient. Rien ne bouge tant qu'une fenêtre est ouverte, qu'on écrit ou qu'on touche l'écran ;
+// l'écran n'est redessiné que si quelque chose a changé (nouvelle demande, paiement, message, document…).
+let dernierToucher = 0;
+addEventListener('pointerdown', () => { dernierToucher = Date.now(); }, true);
+const empreinte = () => { try { return JSON.stringify([S.projets, S.demandes, S.activites, S.clients, S.jauges]); } catch(e){ return ''; } };
+async function majAuto(){
+  if (DEMO || !session || !S.pret || actualisationEnCours || document.visibilityState !== 'visible' || navigator.onLine === false) return;
+  if (Date.now() - dernierToucher < 2500) return;
+  const ae = document.activeElement;
+  if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return;
+  if (document.querySelector('#charge, #modal.on, #lecteur.on, #intro, #decouverte, .bt-maintien.charge, .bt-maintien.arme')) return;
+  actualisationEnCours = true;
+  const avant = empreinte();
+  try {
+    await charger();
+    if (empreinte() !== avant && !document.querySelector('#modal.on, #lecteur.on') && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))){
+      const y = window.scrollY; render(); window.scrollTo(0, y);
+    }
+  } catch(e){ /* réseau : on réessaiera au prochain tour */ }
+  finally { actualisationEnCours = false; }
+}
+setInterval(majAuto, 15000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(majAuto, 400); });
+addEventListener('online', () => setTimeout(majAuto, 800));
+
 // Tirer depuis le haut : l'interface descend avec le doigt (freinée), puis remonte avec un léger rebond ; seul le cercle du milieu tourne.
 (function installerTirage(){
   const app = $('#app'), seuil = 80, maxi = 60;
@@ -241,7 +267,7 @@ async function actualiserDonnees(){
     annuler(false);
     if (e.touches.length !== 1 || (!DEMO && (!session || !S.pret)) ||
         actualisationEnCours || window.scrollY > 1 || document.querySelector('#charge, #modal.on, #lecteur.on, #intro') ||
-        e.target.closest('input,textarea,select,label,[contenteditable="true"],.am-poignee,.nav')) return;
+        e.target.closest('input,textarea,select,label,[contenteditable="true"],.am-poignee,.nav,.bt-maintien')) return;
     if (Array.from(app.querySelectorAll('textarea')).some(el => el.value.trim())) return;
     const t = e.touches[0];
     depart = { x: t.clientX, y: t.clientY };
@@ -1166,7 +1192,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.15', code: 28 };
+const VERSION_APP = { nom: '1.15.1', code: 29 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -1263,6 +1289,19 @@ function proposerApk(){
   }, document.getElementById('intro') ? 4900 : 400);
 }
 
+// 1.15.1 : dans l'appli Android, le contenu reste sous la barre d'état (heure, batterie) ; seul le fond passe dessous.
+// L'appli donne les hauteurs (Android.marges) ; si elle est trop ancienne ou n'a rien donné, on garde une marge sûre.
+function margesAndroid(){
+  if (!window.Android) return;
+  const r = document.documentElement.style;
+  let h = parseFloat(r.getPropertyValue('--haut')) || 0, b = NaN;
+  try { if (Android.marges){ const m = String(Android.marges()).split(',').map(Number); if (m[0] >= 1) h = m[0]; b = m[1]; } } catch(e){}
+  if (h < 1) h = 30;
+  r.setProperty('--haut', h + 'px');
+  if (!isNaN(b)) r.setProperty('--bas', b + 'px');
+}
+margesAndroid(); addEventListener('resize', margesAndroid); setTimeout(margesAndroid, 800);
+
 // 1.15 : lancé après la lecture de tout le fichier (les constantes ajoutées plus bas sont alors prêtes)
 queueMicrotask(async function demarrer(){
   intro();
@@ -1293,7 +1332,7 @@ function vibrer(fort){
   try { if (window.Android && Android.vibrer) return Android.vibrer(fort ? 1 : 0); if (navigator.vibrate) navigator.vibrate(fort ? 30 : 8); } catch(e){}
 }
 
-/* ---------- 1.15 : supprimer un compte client (maintenir 2 s, puis appuyer dans les 5 s) ---------- */
+/* ---------- 1.15.1 : supprimer un compte client (maintenir 10 s : barre qui se remplit comme un téléchargement, puis appuyer dans les 5 s) ---------- */
 function zoneSuppressionCompte(c){
   if (!c || !c.id) return '';
   const ps = S.projets.filter(p => p.client && p.client.id === c.id), n = f => ps.reduce((a, p) => a + f(p), 0);
@@ -1301,27 +1340,26 @@ function zoneSuppressionCompte(c){
   return `<div class="card danger zone-compte"><h3 style="color:#fda4af">Supprimer le compte de ${esc(c.nom)}</h3>
     <p class="dim" style="margin:0 0 10px">Seront effacés : son accès, son profil, <b>${ps.length} projet(s)</b>, ${nd} PDF, ${nm} message(s), ${np} paiement(s) et ${nr} réunion(s). Impossible d’annuler.</p>
     <button type="button" class="bt-maintien" data-client="${c.id}" data-nom="${esc(c.nom)}"><i></i><span>${I.del} Maintenir pour supprimer</span></button>
-    <div class="aide-maintien">Maintiens le bouton 2 secondes</div></div>`;
+    <div class="aide-maintien">Maintiens le bouton 10 secondes</div></div>`;
 }
 (function installerMaintien(){
   let enCours = null, t0 = 0, raf = 0, minuteur = 0;
   const lab = (b, t) => { b.querySelector('span').innerHTML = I.del + ' ' + t; };
   const aide = (b, t) => { const a = b.nextElementSibling; if (a) a.textContent = t; };
-  function vider(b){ cancelAnimationFrame(raf); clearInterval(minuteur); b.classList.remove('charge', 'arme'); b.querySelector('i').style.width = '0'; lab(b, 'Maintenir pour supprimer'); aide(b, 'Maintiens le bouton 2 secondes'); }
+  function vider(b){ clearTimeout(raf); clearInterval(minuteur); b.classList.remove('charge', 'arme'); const i = b.querySelector('i'); i.style.transition = 'width .35s var(--doux)'; i.style.width = '0'; lab(b, 'Maintenir pour supprimer'); aide(b, 'Maintiens le bouton 10 secondes'); }
   document.addEventListener('contextmenu', e => { if (e.target.closest('.bt-maintien')) e.preventDefault(); });
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest('.bt-maintien'); if (!b) return;
     if (b.classList.contains('arme')){ const id = b.dataset.client, nom = b.dataset.nom; vider(b); vibrer(true); supprimerCompte(id, nom); return; }
-    enCours = b; t0 = performance.now(); b.classList.add('charge'); aide(b, 'Continue de maintenir · lâche pour annuler');
-    const pas = () => {
-      const k = Math.min(1, (performance.now() - t0) / 2000);
-      b.querySelector('i').style.width = (k * 100) + '%'; lab(b, 'Maintenir… ' + Math.round(k * 100) + ' %');
-      if (k < 1){ raf = requestAnimationFrame(pas); return; }
+    enCours = b; t0 = performance.now(); b.classList.add('charge'); lab(b, 'Suppression en préparation…'); aide(b, 'Continue de maintenir · lâche pour annuler');
+    // remplissage continu par transition CSS (10 s, linéaire), comme une barre de téléchargement
+    const barre = b.querySelector('i'); barre.style.transition = 'none'; barre.style.width = '0'; void barre.offsetWidth;
+    barre.style.transition = 'width 10s linear'; barre.style.width = '100%';
+    raf = setTimeout(() => {
       enCours = null; b.classList.remove('charge'); b.classList.add('arme'); vibrer(true);
       let s = 5; lab(b, 'Appuyer pour supprimer · 5 s'); aide(b, 'Armé : appuie encore pour confirmer');
       minuteur = setInterval(() => { if (--s <= 0) vider(b); else lab(b, 'Appuyer pour supprimer · ' + s + ' s'); }, 1000);
-    };
-    raf = requestAnimationFrame(pas);
+    }, 10000);
   });
   const lacher = () => { if (enCours){ vider(enCours); enCours = null; } };
   document.addEventListener('pointerup', lacher); document.addEventListener('pointercancel', lacher);
@@ -1564,7 +1602,9 @@ async function validerDemande(id){
   const c = listeClientsSur().find(x => x.id === d.client_id) || {};
   const pid = await nouveauProjet({ titre: 'Valider : nouveau projet', nom: d.nom, lieu: d.lieu, programme: [d.type, d.niveaux, d.surface].filter(Boolean).join(' · '), client: c.nom, tel: c.tel });
   if (!pid) return;
-  Object.assign(d, { statut: 'validee', projet_id: pid });
-  if (!DEMO) try { await req('/rest/v1/demandes?id=eq.' + id, { method:'PATCH', body: { statut: 'validee', projet_id: pid } }); } catch(e){ toast(e.message); }
+  // 1.15.2 : la création du projet recharge S.demandes ; on met donc à jour la demande dans la liste ACTUELLE (sinon la carte restait affichée)
+  const maj = () => { const x = (S.demandes || []).find(y => y.id === id); if (x) Object.assign(x, { statut: 'validee', projet_id: pid }); };
+  maj();
+  if (!DEMO) try { await req('/rest/v1/demandes?id=eq.' + id, { method:'PATCH', body: { statut: 'validee', projet_id: pid } }); await charger(); maj(); } catch(e){ toast(e.message); }
   render();
 }
