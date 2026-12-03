@@ -1,19 +1,15 @@
 {
-    "nom":  "1.18.3",
-    "code":  36,
+    "nom":  "1.18.4",
+    "code":  37,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-04",
     "nouveautes_architecte":  [
-                                  "Les outils des reçus sont de nouveau dans l’application",
-                                  "Aide « Installer quand même » si Google Play Protect bloque l’installation",
-                                  "Une tâche seule dans « À faire maintenant » occupe toute la largeur"
+                                  "Les notifications ont maintenant leur propre son Smart Tribu (harpe)"
                               ],
     "nouveautes_client":  [
-                              "Si Google affiche « Appli dangereuse bloquée » : touchez Plus de détails puis Installer quand même",
-                              "Petites améliorations de l’accueil"
+                              "Vos notifications ont maintenant leur propre son Smart Tribu"
                           ],
     "nouveautes":  [
-                       "Si Google affiche « Appli dangereuse bloquée » : touchez Plus de détails puis Installer quand même",
-                       "Petites améliorations de l’accueil"
+                       "Vos notifications ont maintenant leur propre son Smart Tribu"
                    ]
 }
