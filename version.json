@@ -1,17 +1,18 @@
 {
-    "nom":  "1.18.6",
-    "code":  39,
+    "nom":  "1.18.7",
+    "code":  40,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-04",
     "nouveautes_architecte":  [
-                                  "Appli plus sûre pour Google Play Protect : plus d’installation automatique (la mise à jour passe par le navigateur), moins d’autorisations, cible Android 15"
+                                  "La mise à jour se refait dans l’appli (sans navigateur)",
+                                  "après chaque installation, une fenêtre propose les notifications rapides : Oui puis Autoriser"
                               ],
     "nouveautes_client":  [
-                              "Application plus sûre : moins d’autorisations demandées",
-                              "la mise à jour se télécharge par le navigateur"
+                              "La mise à jour se fait de nouveau dans l’appli",
+                              "activez les notifications rapides en un toucher"
                           ],
     "nouveautes":  [
-                       "Application plus sûre : moins d’autorisations demandées",
-                       "la mise à jour se télécharge par le navigateur"
+                       "La mise à jour se fait de nouveau dans l’appli",
+                       "activez les notifications rapides en un toucher"
                    ]
 }

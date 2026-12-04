@@ -989,3 +989,6 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),label:focus:not(:fo
 .pc-fi{flex:none;width:32px;height:32px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,195,.07);color:var(--cream)}
 .pc-groupe{font-size:11px;letter-spacing:1.3px;text-transform:uppercase;opacity:.6;margin:12px 0 0}
 .icone.act-piece{background:rgba(255,255,195,.08);color:var(--cream)}
+
+/* 1.18.7 : fenêtre « notifications rapides » */
+.nr-ic{width:54px;height:54px;margin:4px auto 12px;border-radius:17px;display:grid;place-items:center;background:rgba(45,212,191,.12);color:#5eead4}.nr-ic svg{width:26px;height:26px}

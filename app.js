@@ -1061,13 +1061,16 @@ async function activerNotifs(){
 /* 1.18.5 : notifications rapides (~2 min au lieu de 15) : Android doit laisser l'appli vérifier en arrière-plan */
 const fondAFaire = () => !!(window.Android && Android.fondLibre && !Android.fondLibre());
 function proposerNotifsRapides(force){
-  if (!fondAFaire() || (!force && LS.get('st_fond_vu'))) return;
-  LS.set('st_fond_vu', 1);
-  fenetre('Notifications plus rapides', `<p style="font-size:14px;line-height:1.55">Pour recevoir les nouveautés <b>en 2 minutes environ</b> (au lieu d’un quart d’heure), autorisez l’appli à fonctionner en arrière-plan.</p>
-    <p class="dim" style="margin-top:8px">Android ouvre la fiche de l’appli : touchez <b>Batterie</b>, puis choisissez <b>Sans restriction</b> (ou « Non optimisée »), et revenez ici. La batterie n’est presque pas touchée : une petite vérification de quelques octets.</p>`,
-    [{ t: 'Ouvrir le réglage', f: () => Android.autoriserFond() }, { t: 'Plus tard', c: 'ghost' }]);
+  // 1.18.7 : proposée après chaque installation ou mise à jour (tant que ce n'est pas fait) ; « Oui » lance directement la demande d'Android
+  if (!fondAFaire() || (!force && LS.get('st_fond_vu') === VERSION_APP.code)) return;
+  if (!force && document.querySelector('#modal.on')){ setTimeout(() => proposerNotifsRapides(false), 4000); return; }
+  LS.set('st_fond_vu', VERSION_APP.code);
+  fenetre('Activer les notifications rapides ?', `<div class="nr-ic">${PIC('activite')}</div>
+    <p style="font-size:14.5px;line-height:1.55;text-align:center">Recevez les nouveautés de vos projets <b>en 2 minutes environ</b>, même téléphone en veille.</p>
+    <p class="dim" style="margin-top:8px;text-align:center;font-size:12.5px">Touchez <b>Oui</b>, puis <b>Autoriser</b> dans la fenêtre d’Android. La batterie n’est presque pas touchée.</p>`,
+    [{ t: 'Oui', f: () => { Android.autoriserFond(); setTimeout(() => { if (!fondAFaire()) toast('Notifications rapides activées'); }, 4000); } }, { t: 'Plus tard', c: 'ghost' }]);
 }
-const ligneNotifsRapides = () => fondAFaire() ? `<button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(() => proposerNotifsRapides(true), 80)">⚡ Notifications plus rapides</button>` : '';
+const ligneNotifsRapides = () => fondAFaire() ? `<button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(() => proposerNotifsRapides(true), 80)">⚡ Activer les notifications rapides</button>` : '';
 async function seConnecter(){
   const id = $('#c-id').value.trim(), mdp = $('#c-mdp').value;
   if (!id || !mdp){ $('#c-err').textContent = 'Renseignez l’identifiant et le mot de passe.'; return; }
@@ -1227,7 +1230,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.18.6', code: 39 };
+const VERSION_APP = { nom: '1.18.7', code: 40 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
