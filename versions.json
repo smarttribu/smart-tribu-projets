@@ -1,0 +1,153 @@
+{
+    "versions":  [
+                     {
+                         "nom":  "1.19",
+                         "code":  43,
+                         "date":  "2026-12-04",
+                         "architecte":  [
+                                            "« Bonjour Hermann Churcky » avec le badge doré",
+                                            "Onglet Téléchargement sur l’accueil : mises à jour, recherche, historique des versions, installation et Play Protect expliqués",
+                                            "Documents du projet rangés en catégories : Plans, Pièces client, Factures, Reçus",
+                                            "Musique d’intro à l’ouverture (coupable dans Compte)",
+                                            "Conditions d’utilisation consultables dans Compte",
+                                            "Expérience améliorée (nouveautés en 2 min) réservée à votre compte : réglage unique dans la liste batterie d’Android",
+                                            "Autorisation batterie retirée de l’appli : installation comme avant la 1.18.5"
+                                        ],
+                         "client":  [
+                                        "Onglet Téléchargement sur l’accueil : nouveautés de chaque version et aide à l’installation",
+                                        "Documents rangés en catégories avec pictogrammes : À valider, Plans, Galerie, Mes pièces, Factures, Reçus",
+                                        "Moyens de paiement plus lisibles (Virement bancaire)",
+                                        "Musique d’intro à l’ouverture (coupable dans Réglages)",
+                                        "Installation plus simple : l’appli ne demande plus de réglage de batterie"
+                                    ],
+                         "pp":  "autorisation batterie retirée : on revient aux autorisations d’avant la 1.18.5, sans avertissement à l’époque. S’il apparaît quand même, suivez les étapes ci-dessous."
+                     },
+                     {
+                         "nom":  "1.18.8",
+                         "code":  41,
+                         "date":  "2026-12-04",
+                         "architecte":  [
+                                            "Factures : générer, consulter, modifier puis publier au client",
+                                            "modèle Relevés",
+                                            "nom du client modifiable depuis sa fiche",
+                                            "Réglages \u003e Expérience améliorée"
+                                        ],
+                         "client":  [
+                                        "Conditions d’utilisation à accepter une fois",
+                                        "nouveau bouton Réglages (⚙️) pour les notifications rapides"
+                                    ],
+                         "pp":  "même autorisations que la 1.18.7 : avertissement possible à l’installation."
+                     },
+                     {
+                         "nom":  "1.18.7",
+                         "code":  40,
+                         "date":  "2026-12-04",
+                         "architecte":  [
+                                            "La mise à jour se refait dans l’appli (sans navigateur)",
+                                            "après chaque installation, une fenêtre propose les notifications rapides : Oui puis Autoriser"
+                                        ],
+                         "client":  [
+                                        "La mise à jour se fait de nouveau dans l’appli",
+                                        "activez les notifications rapides en un toucher"
+                                    ],
+                         "pp":  "mise à jour intégrée et autorisation batterie rétablies : Play Protect bloquait de nouveau l’installation (« Installer quand même »)."
+                     },
+                     {
+                         "nom":  "1.18.6",
+                         "code":  39,
+                         "date":  "2026-12-04",
+                         "architecte":  [
+                                            "Appli plus sûre pour Google Play Protect : plus d’installation automatique (la mise à jour passe par le navigateur), moins d’autorisations, cible Android 15"
+                                        ],
+                         "client":  [
+                                        "Application plus sûre : moins d’autorisations demandées",
+                                        "la mise à jour se télécharge par le navigateur"
+                                    ],
+                         "pp":  "version allégée (4 autorisations) : installée sans avertissement."
+                     },
+                     {
+                         "nom":  "1.18.5",
+                         "code":  38,
+                         "date":  "2026-12-04",
+                         "architecte":  [
+                                            "Bouton Relancer (paiements en retard, plans en attente) : notification + alerte chez le client",
+                                            "factures sur votre modèle (désignations, m², offert, réduction, échelonnage)",
+                                            "pièces du client (plan cadastral, existant, titre foncier)",
+                                            "notifications en 2 min environ",
+                                            "photo agrandie"
+                                        ],
+                         "client":  [
+                                        "Envoyez à votre architecte plan cadastral, plan de l’existant et titre foncier (Documents › Mes pièces)",
+                                        "vos factures dans Documents",
+                                        "un bouton pour prévenir l’architecte de votre paiement",
+                                        "des notifications plus rapides, avec leur son"
+                                    ],
+                         "pp":  "première version avec l’autorisation batterie : Play Protect a commencé à bloquer l’installation par précaution."
+                     },
+                     {
+                         "nom":  "1.18.4",
+                         "code":  37,
+                         "date":  "2026-12-04",
+                         "architecte":  [
+                                            "Les notifications ont maintenant leur propre son Smart Tribu (harpe)"
+                                        ],
+                         "client":  [
+                                        "Vos notifications ont maintenant leur propre son Smart Tribu"
+                                    ]
+                     },
+                     {
+                         "nom":  "1.18.3",
+                         "code":  36,
+                         "date":  "2026-12-04",
+                         "architecte":  [
+                                            "Les outils des reçus sont de nouveau dans l’application",
+                                            "Aide « Installer quand même » si Google Play Protect bloque l’installation",
+                                            "Une tâche seule dans « À faire maintenant » occupe toute la largeur"
+                                        ],
+                         "client":  [
+                                        "Si Google affiche « Appli dangereuse bloquée » : touchez Plus de détails puis Installer quand même",
+                                        "Petites améliorations de l’accueil"
+                                    ]
+                     },
+                     {
+                         "nom":  "1.18.2",
+                         "code":  35,
+                         "date":  "2026-12-04",
+                         "architecte":  [
+                                            "Application plus légère : les outils des reçus sont chargés depuis le site (connexion nécessaire pour créer un reçu)"
+                                        ],
+                         "client":  [
+                                        "Application plus légère"
+                                    ]
+                     },
+                     {
+                         "nom":  "1.18.1",
+                         "code":  34,
+                         "date":  "2026-12-04",
+                         "architecte":  [
+                                            "Montants bien alignés dans l’historique des paiements du client",
+                                            "Rappels d’échéance J-7 et J-1 actifs (8 h chaque jour) pour les échéances datées"
+                                        ],
+                         "client":  [
+                                        "Montants mieux alignés dans l’historique des paiements",
+                                        "Rappel avant chaque échéance"
+                                    ]
+                     },
+                     {
+                         "nom":  "1.18",
+                         "code":  33,
+                         "date":  "2026-12-04",
+                         "architecte":  [
+                                            "Reçus de paiement automatiques avec QR de vérification, liste des reçus émis dans Encaissements",
+                                            "Espace client refait : Accueil, Paiements, Plans, Suivi",
+                                            "Rappels d’échéance J-7 et J-1 et avis de fin de projet (après installation de v118.sql)"
+                                        ],
+                         "client":  [
+                                        "Votre espace est refait : accueil, paiements, plans et suivi",
+                                        "Vos reçus de paiement à télécharger",
+                                        "Validation des plans en un geste et registre de vos décisions",
+                                        "Consultation hors connexion des documents déjà ouverts"
+                                    ]
+                     }
+                 ]
+}

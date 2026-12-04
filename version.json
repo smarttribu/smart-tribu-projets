@@ -1,20 +1,29 @@
 {
-    "nom":  "1.18.8",
-    "code":  41,
+    "nom":  "1.19",
+    "code":  43,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-04",
     "nouveautes_architecte":  [
-                                  "Factures : générer, consulter, modifier puis publier au client",
-                                  "modèle Relevés",
-                                  "nom du client modifiable depuis sa fiche",
-                                  "Réglages \u003e Expérience améliorée"
+                                  "« Bonjour Hermann Churcky » avec le badge doré",
+                                  "Onglet Téléchargement sur l’accueil : mises à jour, recherche, historique des versions, installation et Play Protect expliqués",
+                                  "Documents du projet rangés en catégories : Plans, Pièces client, Factures, Reçus",
+                                  "Musique d’intro à l’ouverture (coupable dans Compte)",
+                                  "Conditions d’utilisation consultables dans Compte",
+                                  "Expérience améliorée (nouveautés en 2 min) réservée à votre compte : réglage unique dans la liste batterie d’Android",
+                                  "Autorisation batterie retirée de l’appli : installation comme avant la 1.18.5"
                               ],
     "nouveautes_client":  [
-                              "Conditions d’utilisation à accepter une fois",
-                              "nouveau bouton Réglages (⚙️) pour les notifications rapides"
+                              "Onglet Téléchargement sur l’accueil : nouveautés de chaque version et aide à l’installation",
+                              "Documents rangés en catégories avec pictogrammes : À valider, Plans, Galerie, Mes pièces, Factures, Reçus",
+                              "Moyens de paiement plus lisibles (Virement bancaire)",
+                              "Musique d’intro à l’ouverture (coupable dans Réglages)",
+                              "Installation plus simple : l’appli ne demande plus de réglage de batterie"
                           ],
     "nouveautes":  [
-                       "Conditions d’utilisation à accepter une fois",
-                       "nouveau bouton Réglages (⚙️) pour les notifications rapides"
+                       "Onglet Téléchargement sur l’accueil : nouveautés de chaque version et aide à l’installation",
+                       "Documents rangés en catégories avec pictogrammes : À valider, Plans, Galerie, Mes pièces, Factures, Reçus",
+                       "Moyens de paiement plus lisibles (Virement bancaire)",
+                       "Musique d’intro à l’ouverture (coupable dans Réglages)",
+                       "Installation plus simple : l’appli ne demande plus de réglage de batterie"
                    ]
 }

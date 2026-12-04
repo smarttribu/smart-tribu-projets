@@ -44,7 +44,9 @@ function rClientV2(){
 function cvAccueil(p, aValider){
   const a = av(p), cours = p.phases.findIndex(f => f.av < 100), ph = p.phases[cours];
   const proch = p.echeances.find(e => !e.paye);
-  return `${window.cvAlertes ? cvAlertes(p) : ''}<div class="card hero cv-hero">
+  // 1.19 : onglet « Téléchargement » (mises à jour) entre la relance de l'architecte et « Votre projet »
+  const alertes = window.cvAlertes ? cvAlertes(p) : '', maj = window.carteMaj ? carteMaj() : '';
+  return `${alertes}${maj}<div class="card hero cv-hero">
     <span class="badge"><i></i>VOTRE PROJET</span>
     <h1 class="grad">${esc(p.nom)}</h1><div class="lieu">${esc([p.lieu, p.programme].filter(Boolean).join(' · '))}</div>
     <div class="rond">${anneau(a, 76)}<div><div class="pc">${a} %</div>
@@ -106,7 +108,7 @@ function cvPaiements(p){
   if (proch){ const j = cvJours(proch.date), n = p.docs.filter(d => d.e === proch.id && !estRecu(d)).length;
     const moyens = [C.numeroOrangeMoney && `<button class="cv-moy om" onclick="payerOM('${proch.id}')"><img src="${LOGO_OM}" alt=""><span>Orange Money</span></button>`,
       C.numeroMomo && `<button class="cv-moy momo" onclick="payerMomo('${proch.id}')"><img src="logo_momo.png" alt=""><span>MTN MoMo</span></button>`,
-      C.rib && `<button class="cv-moy vir" onclick="payerVirement('${proch.id}')"><img src="logo_afriland.png" alt=""><span>Virement</span></button>`].filter(Boolean);
+      C.rib && `<button class="cv-moy vir" onclick="payerVirement('${proch.id}')"><img src="logo_afriland.png" alt=""><span>Virement bancaire</span></button>`].filter(Boolean);
     h += `<div class="card cv-proch"><div class="cv-ph"><small>PROCHAINE ÉCHÉANCE</small><span class="cv-chip ${j != null && j < 0 ? 'retard' : 'du'}">${esc(cvDans(j))}</span></div>
       <b class="cv-pl">${esc(proch.lib)}</b><div class="cv-pm num">${F(proch.montant)}</div>
       <div class="dim">${proch.date ? 'Avant le ' + D(proch.date) : 'Date à définir avec votre architecte'}${n ? ' · débloquera ' + n + ' document' + (n > 1 ? 's' : '') : ''}</div>
@@ -121,10 +123,12 @@ function cvPaiements(p){
 
 /* ---------- Plans ---------- */
 function cvPlans(p, aValider){
-  const estF = window.estFacture || (() => false), dern = derniers(p).filter(d => !estRecu(d) && !estF(d)), recus = p.docs.filter(estRecu).reverse(), facts = p.docs.filter(estF).reverse();
+  const estF = window.estFacture || (() => false), dern = derniers(p).filter(d => !estRecu(d) && !estF(d)), recus = p.docs.filter(estRecu).reverse(), facts = derniers(p).filter(estF).reverse();   // 1.19 : une facture republiée = sa dernière version seulement
   const sous = CV.plans || (aValider.length ? 'valider' : 'plans');
-  const on = (k, l) => `<button class="${sous === k ? 'on' : ''}" onclick="CV.plans='${k}';render()">${l}</button>`;
-  let h = `<div class="cv-onglets">${on('valider', 'À valider' + (aValider.length ? ' · ' + aValider.length : ''))}${on('plans', 'Tous')}${on('galerie', 'Galerie')}${on('pieces', 'Mes pièces')}${on('factures', 'Factures')}${on('recus', 'Reçus')}</div>`;
+  // 1.19 : catégories en tuiles (icône, nom, nombre) au lieu d'une ligne d'onglets qui débordait
+  const nPc = typeof piecesDe === 'function' ? piecesDe(p).length : 0, nG = dern.filter(d => libre(p, d)).length;
+  let h = grilleDocs([['valider', 'avalider', 'À valider', aValider.length, aValider.length > 0], ['plans', 'plans', 'Plans', dern.length], ['galerie', 'galerie', 'Galerie', nG],
+    ['pieces', 'pieces', 'Mes pièces', nPc], ['factures', 'facture', 'Factures', facts.length], ['recus', 'recu', 'Reçus', recus.length]], sous, "CV.plans='$';render()");
   if (sous === 'valider'){
     h += aValider.length ? aValider.map(d => { const prec = serieDe(p, d).filter(x => (x.v || 1) < (d.v || 1)).pop();
       return `<div class="card cv-val"><div class="k cv-k">À VALIDER</div><b class="cv-vt">${esc(d.t)} ${VER(d)}</b>

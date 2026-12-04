@@ -47,7 +47,14 @@ const PIC_D = {
   encaissements: '<ellipse cx="9" cy="7" rx="6" ry="2.8"/><path d="M3 7v4c0 1.5 2.7 2.8 6 2.8s6-1.3 6-2.8V7"/><path d="M9 13.8v3.4c0 1.5 2.7 2.8 6 2.8s6-1.3 6-2.8v-4c0-1.5-2.7-2.8-6-2.8"/>',
   clients: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.8 3.9-6 7.5-6s6.7 2.2 7.5 6"/>',
   valide: '<circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16 9.5"/>',
-  telecharge: '<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/>' };
+  telecharge: '<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5"/><path d="M4.5 16.5v2a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2"/>',
+  // 1.19 : catégories de documents
+  avalider: '<path d="M14 3H7.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v4.5h4.5V10"/><path d="M9 9h3M9 12.5h5"/><path d="M14.5 18.2l2 2 4-4.2"/>',
+  plans: '<rect x="3" y="3.5" width="18" height="17" rx="2.5"/><path d="M3 10h7.5v10.5M10.5 14.5H21M15 3.5V10"/>',
+  galerie: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9.5" r="1.8"/><path d="M21 15.5l-4.8-4.8L7 20"/>',
+  pieces: '<path d="M20 11.3l-8.1 8.1a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/>',
+  facture: '<path d="M6 2.8h12v18.4l-2.4-1.6-2.4 1.6-1.2-.8-1.2.8-2.4-1.6L6 21.2z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/>',
+  recu: '<path d="M6 2.8h12v18.4l-2.4-1.6-2.4 1.6-1.2-.8-1.2.8-2.4-1.6L6 21.2z"/><path d="M9 11.2l2.2 2.2L15.2 9"/>' };
 const PIC = k => `<svg class="pic" viewBox="0 0 24 24" aria-hidden="true">${PIC_D[k] || ''}</svg>`;
 const WA_PLEIN = '<svg class="wa-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2A9.7 9.7 0 0 0 3.7 16.9L2.3 21.8l5-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c-.1-.1-.2-.2-.4-.3z"/></svg>';
 const MEET_LOGO = '<svg viewBox="0 0 48 40" width="20" height="17" aria-hidden="true"><path fill="#00832d" d="M27 20l4.6 5.3 6.3 4V11l-6.3 4z"/><path fill="#0066da" d="M0 28.6V35a3 3 0 0 0 3 3h6.4l1.3-4.6-1.3-4.7L5 28z"/><path fill="#e94235" d="M9.4 2 0 11.4l4.7 1.3 4.7-1.3 1.4-4.4z"/><path fill="#2684fc" d="M9.4 11.4H0v17.2h9.4z"/><path fill="#00ac47" d="M37.9 6.8 31.6 12v17.2l6.3 5.1c1 .8 2.4.1 2.4-1.2V8c0-1.3-1.5-2-2.4-1.2zM27 20v8.6H9.4V38h17.2a3 3 0 0 0 3-3v-6.4z"/><path fill="#ffba00" d="M26.6 2H9.4v9.4H27V20l4.6-3.8V5a3 3 0 0 0-3-3z"/></svg>';
@@ -116,6 +123,8 @@ function intro(force){
     <div class="ip-nom">${nom}</div><div class="ip-sous">PROJETS</div><div class="ip-dev">Votre projet, en toute clarté</div></div>
     <div class="ip-barre"><i></i></div><div class="passer">Touchez pour passer</div></div>`);
   const el = $('#intro');
+  // 1.19 : petit son pendant l'animation (appli Android, sauf téléphone en silencieux ou son coupé dans les réglages)
+  if (LS.get('st_son_intro') !== false && window.Android && Android.sonIntro) try { Android.sonIntro(); } catch(e){}
   const fin = () => { if (el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 950); };
   el.onclick = fin; if (!QS.has('introfixe')) setTimeout(fin, 3900);   // ?introfixe : pour les captures
 }
@@ -1232,7 +1241,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.18.8', code: 41 };
+const VERSION_APP = { nom: '1.19', code: 43 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -1244,23 +1253,28 @@ async function verifierMiseAJour(){
     if (plusTard[v.code] > Date.now() && !QS.has('testmaj')) return;
     // nouveautés selon le profil : on attend la connexion (2 min au plus) pour ne pas montrer au client celles de l'architecte
     for (let i = 0; i < 40 && !DEMO && !S.role; i++) await new Promise(r => setTimeout(r, 3000));
-    const archi = DEMO ? vueDemo !== 'client' : S.role === 'architecte';
-    const liste = archi ? (v.nouveautes_architecte || v.nouveautes) : (v.nouveautes_client || v.nouveautes);
-    const nouv = (liste || []).map(n => `<li>${esc(n)}</li>`).join('');
-    const urlApk = URL_SITE + (v.apk || 'SmartTribuProjets.apk') + '?v=' + v.code;
-    const dansAppli = !!(window.Android && Android.majTelecharger);      // APK 1.11 et plus : sans passer par le navigateur
-    const ouvrir = () => fenetre('Mise à jour disponible',
-      `<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${tuile(46)}<div><b style="font-size:16px">Smart Tribu Projets ${esc(v.nom)}</b><div class="dim">Vous avez la version ${esc(VERSION_APP.nom)}</div></div></div>
-       ${nouv ? `<div class="dim" style="margin-bottom:4px">Nouveautés :</div><ul class="liste-maj">${nouv}</ul>` : ''}
-       <div id="maj-etat"><p class="dim" style="margin-top:10px">${dansAppli ? 'La mise à jour se télécharge ici, puis Android vous demande de confirmer : vos données sont conservées.' : 'Le fichier se télécharge, puis ouvrez-le pour installer : vos données sont conservées.'}</p>${AIDE_PLAY_PROTECT}</div>`,
-      [{ t: 'Plus tard', c: 'ghost', f: () => { plusTard[v.code] = Date.now() + 864e5; LS.set('st_maj_plustard', plusTard); } },
-       { t: I.dl + (dansAppli ? ' Mettre à jour' : ' Télécharger la mise à jour'), garder: dansAppli, f: () => dansAppli ? majDansAppli(urlApk) : ouvrirLien(urlApk) }]);
+    const ouvrir = () => fenetreMaj(v, plusTard);
     if ($('#modal').classList.contains('on')) setTimeout(ouvrir, 6000); else ouvrir();
   } else if (/github\.io$/.test(location.hostname)){                 // web : recharger une fois la page à jour (cache du navigateur)
     if (sessionStorage.getItem('st_maj_web') === String(v.code)) return;
     sessionStorage.setItem('st_maj_web', String(v.code));
     location.replace(location.pathname + '?maj=' + v.code);
   }
+}
+/* fenêtre « Mise à jour disponible » (aussi ouverte depuis Mises à jour › Mettre à jour, maj.js) */
+function fenetreMaj(v, plusTard){
+    plusTard = plusTard || {};
+    const archi = DEMO ? vueDemo !== 'client' : S.role === 'architecte';
+    const liste = archi ? (v.nouveautes_architecte || v.nouveautes) : (v.nouveautes_client || v.nouveautes);
+    const nouv = (liste || []).map(n => `<li>${esc(n)}</li>`).join('');
+    const urlApk = URL_SITE + (v.apk || 'SmartTribuProjets.apk') + '?v=' + v.code;
+    const dansAppli = !!(window.Android && Android.majTelecharger);      // APK 1.11 et plus : sans passer par le navigateur
+    fenetre('Mise à jour disponible',
+      `<div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">${tuile(46)}<div><b style="font-size:16px">Smart Tribu Projets ${esc(v.nom)}</b><div class="dim">Vous avez la version ${esc(VERSION_APP.nom)}</div></div></div>
+       ${nouv ? `<div class="dim" style="margin-bottom:4px">Nouveautés :</div><ul class="liste-maj">${nouv}</ul>` : ''}
+       <div id="maj-etat"><p class="dim" style="margin-top:10px">${dansAppli ? 'La mise à jour se télécharge ici, puis Android vous demande de confirmer : vos données sont conservées.' : 'Le fichier se télécharge, puis ouvrez-le pour installer : vos données sont conservées.'}</p>${AIDE_PLAY_PROTECT}</div>`,
+      [{ t: 'Plus tard', c: 'ghost', f: () => { plusTard[v.code] = Date.now() + 864e5; LS.set('st_maj_plustard', plusTard); } },
+       { t: I.dl + (dansAppli ? ' Mettre à jour' : ' Télécharger la mise à jour'), garder: dansAppli, f: () => dansAppli ? majDansAppli(urlApk) : ouvrirLien(urlApk) }]);
 }
 
 /* Mise à jour dans l'appli (APK 1.11+) : téléchargement avec barre de progression, puis installateur Android (un toucher) */

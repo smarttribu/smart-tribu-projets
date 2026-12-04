@@ -1022,3 +1022,62 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),label:focus:not(:fo
 .xp-t{font-weight:700;font-size:12px;letter-spacing:.03em;text-transform:uppercase}
 .xp-t.plus{color:#5eead4}.xp-t.moins{color:#fbbf24}
 .xp-n{font-size:12px;text-align:center;margin-top:6px}
+.xp-etapes{margin:6px 0 8px;padding-left:20px;font-size:14px;line-height:1.7}
+
+/* 1.19 : en-tête nom complet + badge, mises à jour */
+.hdr-moi .moi .t b.nom-v{display:flex;align-items:center;gap:6px;min-width:0}
+.hdr-moi .moi .t b.nom-v span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.hdr-moi .moi .t b.nom-v .badge-v{flex:none}
+.ib-maj{position:relative}.ib-maj svg{width:20px;height:20px}
+.cv-maj{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:center;gap:12px;padding:12px 14px;margin-bottom:12px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1)}
+.cv-maj .grow{display:flex;flex-direction:column;min-width:0}.cv-maj b{font-size:14.5px}.cv-maj .dim{font-size:12.5px}
+.cv-maj-ic{position:relative;flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(94,234,212,.12);color:#5eead4}
+.cv-maj-ic svg{width:20px;height:20px}
+.cv-maj-ic i{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:#f5b70a;box-shadow:0 0 0 2px var(--bg,#051419)}
+.cv-maj.dispo{border-color:rgba(245,183,10,.55);background:rgba(245,183,10,.08)}
+.cv-maj.dispo .cv-maj-ic{background:rgba(245,183,10,.18);color:#f5b70a}
+.maj-p{max-height:88vh;overflow:auto}
+.maj-p .bt.large{margin-top:8px}
+.maj-etat{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;margin:10px 0 2px;background:rgba(255,255,255,.05);border-left:3px solid #5eead4}
+.maj-etat.dispo{border-left-color:#f5b70a}.maj-etat span{font-size:12.5px;opacity:.75}
+.maj-liste{display:flex;flex-direction:column;gap:6px}
+.maj-v{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04)}
+.maj-v .grow{display:flex;flex-direction:column}.maj-v .dim{font-size:12px}
+.maj-d{margin-top:10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 12px}
+.maj-d summary{cursor:pointer;font-weight:700;font-size:13.5px}
+.maj-d p{font-size:13px;line-height:1.55;margin:8px 0 0}
+.maj-etapes{margin:8px 0 2px;padding-left:20px;font-size:13px;line-height:1.6}
+.maj-pp{background:rgba(245,183,10,.08);border-radius:8px;padding:6px 8px}
+.hdr-moi .moi .t b.nom-v{font-size:clamp(17px,4.6vw,21px);line-height:1.15}
+.hdr-moi .moi .t b.nom-v span{white-space:normal;overflow:visible}
+.am .hdr-moi{gap:6px}
+.hdr-moi .ib{width:38px;height:38px}
+.hdr-moi .moi .t b.nom-v{display:block}
+.hdr-moi .moi .t b.nom-v span{display:inline}
+.hdr-moi .moi .t b.nom-v .badge-v{display:inline-block;vertical-align:-3px;margin-left:5px}
+
+/* 1.19 : catégories de documents en tuiles */
+.dc-cats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.dc-cats.n4{grid-template-columns:repeat(4,1fr)}
+.dc-cat{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 4px 9px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--border2,rgba(255,255,255,.12));text-align:center;min-width:0}
+.dc-cat .dc-ic{font-size:21px;line-height:1}
+.dc-cat b{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dc-cat small{font-size:11px;opacity:.6;font-variant-numeric:tabular-nums}
+.dc-cat.on{background:var(--cream,#ffffc3);border-color:var(--cream,#ffffc3);color:var(--brand,#051419)}
+.dc-cat.on small{opacity:.75}
+.dc-cat.alerte small{opacity:1;color:#06201c;background:#fbbf24;border-radius:99px;padding:0 7px;font-weight:800}
+.dc-cat.alerte:not(.on){border-color:rgba(251,191,36,.6)}
+.dc-cat{padding:8px 4px 7px;gap:2px}.dc-cat .dc-ic{font-size:18px}
+/* 1.19 : pictogrammes des catégories + moyens de paiement harmonisés */
+.dc-cat .dc-ic{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:rgba(255,255,195,.08);color:var(--cream,#ffffc3)}
+.dc-cat .dc-ic svg.pic{width:19px;height:19px}
+.dc-cat.on .dc-ic{background:rgba(5,20,25,.1);color:var(--brand,#051419)}
+.dc-cat.alerte:not(.on) .dc-ic{color:#fbbf24;background:rgba(251,191,36,.12)}
+.cv-moys .cv-moy{gap:18px;padding:12px 18px 12px 12px;min-height:62px;font-size:14.5px;font-weight:800;letter-spacing:.01em}
+.cv-moys .cv-moy img{width:40px;height:40px;border-radius:11px;object-fit:contain;flex:none;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.cv-moys .cv-moy.vir img{padding:4px;background:#fff}
+.cv-moys .cv-moy span{flex:1}
+/* 1.19 : logo + nom centrés dans la ligne, logos alignés d'une ligne à l'autre (groupe de largeur fixe) */
+.cv-moys .cv-moy{position:relative;justify-content:center;padding:12px 40px}
+.cv-moys .cv-moy span{flex:none;width:150px;text-align:left}
+.cv-moys .cv-moy::after{position:absolute;right:16px;top:50%;transform:translateY(-52%);margin:0}
