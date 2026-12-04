@@ -1,18 +1,25 @@
 {
-  "nom": "1.18.5",
-  "code": 38,
-  "apk": "SmartTribuProjets.apk",
-  "date": "2026-12-04",
-  "nouveautes_architecte": [
-    "Relances, factures et pièces fournies par le client dans chaque projet.",
-    "Nouvel en-tête et notifications plus fréquentes."
-  ],
-  "nouveautes_client": [
-    "Importez vos plans et titres fonciers dans Documents › Mes pièces (3 Mo par fichier).",
-    "Consultez vos factures et relancez les demandes en attente."
-  ],
-  "nouveautes": [
-    "Importez vos plans et titres fonciers dans Documents › Mes pièces (3 Mo par fichier).",
-    "Consultez vos factures et relancez les demandes en attente."
-  ]
+    "nom":  "1.18.5",
+    "code":  38,
+    "apk":  "SmartTribuProjets.apk",
+    "date":  "2026-12-04",
+    "nouveautes_architecte":  [
+                                  "Bouton Relancer (paiements en retard, plans en attente) : notification + alerte chez le client",
+                                  "factures sur votre modèle (désignations, m², offert, réduction, échelonnage)",
+                                  "pièces du client (plan cadastral, existant, titre foncier)",
+                                  "notifications en 2 min environ",
+                                  "photo agrandie"
+                              ],
+    "nouveautes_client":  [
+                              "Envoyez à votre architecte plan cadastral, plan de l’existant et titre foncier (Documents › Mes pièces)",
+                              "vos factures dans Documents",
+                              "un bouton pour prévenir l’architecte de votre paiement",
+                              "des notifications plus rapides, avec leur son"
+                          ],
+    "nouveautes":  [
+                       "Envoyez à votre architecte plan cadastral, plan de l’existant et titre foncier (Documents › Mes pièces)",
+                       "vos factures dans Documents",
+                       "un bouton pour prévenir l’architecte de votre paiement",
+                       "des notifications plus rapides, avec leur son"
+                   ]
 }
