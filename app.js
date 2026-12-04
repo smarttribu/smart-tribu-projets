@@ -1064,8 +1064,8 @@ function proposerNotifsRapides(force){
   if (!fondAFaire() || (!force && LS.get('st_fond_vu'))) return;
   LS.set('st_fond_vu', 1);
   fenetre('Notifications plus rapides', `<p style="font-size:14px;line-height:1.55">Pour recevoir les nouveautés <b>en 2 minutes environ</b> (au lieu d’un quart d’heure), autorisez l’appli à fonctionner en arrière-plan.</p>
-    <p class="dim" style="margin-top:8px">Android va demander : « Laisser l’appli toujours s’exécuter en arrière-plan ? » → touchez <b>Autoriser</b>. La batterie n’est presque pas touchée : une petite vérification de quelques octets.</p>`,
-    [{ t: 'Autoriser', f: () => Android.autoriserFond() }, { t: 'Plus tard', c: 'ghost' }]);
+    <p class="dim" style="margin-top:8px">Android ouvre la fiche de l’appli : touchez <b>Batterie</b>, puis choisissez <b>Sans restriction</b> (ou « Non optimisée »), et revenez ici. La batterie n’est presque pas touchée : une petite vérification de quelques octets.</p>`,
+    [{ t: 'Ouvrir le réglage', f: () => Android.autoriserFond() }, { t: 'Plus tard', c: 'ghost' }]);
 }
 const ligneNotifsRapides = () => fondAFaire() ? `<button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(() => proposerNotifsRapides(true), 80)">⚡ Notifications plus rapides</button>` : '';
 async function seConnecter(){
@@ -1227,7 +1227,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.18.5', code: 38 };
+const VERSION_APP = { nom: '1.18.6', code: 39 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
