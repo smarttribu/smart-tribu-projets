@@ -22,7 +22,7 @@ function cvAller(o, sous){
 /* ---------- rendu principal ---------- */
 function rClientV2(){
   const p = P();
-  const tete = nom => `<div class="hdr">${tuile(40)}<div class="t"><small>${CV_SAL()},</small><b>${esc(nom)}</b></div><button class="ib" title="Se déconnecter" onclick="deconnexion()">${I.out}</button></div>`;
+  const tete = nom => `<div class="hdr">${tuile(40)}<div class="t"><small>${CV_SAL()},</small><b>${esc(nom)}</b></div><button class="ib" title="Réglages" onclick="reglagesClient()">⚙️</button></div>`;
   if (!p) return `<div class="client">${tete(S.moi ? S.moi.nom : '')}
     <div class="card vide">Votre architecte n’a pas encore créé votre projet.<br>Vous pouvez lui en demander un ci-dessous.</div>${blocDemandesClient()}${carteArchi()}</div>`;
   const aValider = derniers(p).filter(d => etatDoc(d) === 'attente' && libre(p, d));

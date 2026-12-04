@@ -1,18 +1,20 @@
 {
-    "nom":  "1.18.7",
-    "code":  40,
+    "nom":  "1.18.8",
+    "code":  41,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-04",
     "nouveautes_architecte":  [
-                                  "La mise à jour se refait dans l’appli (sans navigateur)",
-                                  "après chaque installation, une fenêtre propose les notifications rapides : Oui puis Autoriser"
+                                  "Factures : générer, consulter, modifier puis publier au client",
+                                  "modèle Relevés",
+                                  "nom du client modifiable depuis sa fiche",
+                                  "Réglages \u003e Expérience améliorée"
                               ],
     "nouveautes_client":  [
-                              "La mise à jour se fait de nouveau dans l’appli",
-                              "activez les notifications rapides en un toucher"
+                              "Conditions d’utilisation à accepter une fois",
+                              "nouveau bouton Réglages (⚙️) pour les notifications rapides"
                           ],
     "nouveautes":  [
-                       "La mise à jour se fait de nouveau dans l’appli",
-                       "activez les notifications rapides en un toucher"
+                       "Conditions d’utilisation à accepter une fois",
+                       "nouveau bouton Réglages (⚙️) pour les notifications rapides"
                    ]
 }

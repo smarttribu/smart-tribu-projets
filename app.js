@@ -625,8 +625,9 @@ function montrerAcces(nom, tel, mdp, titre){
     <p class="dim">Notez-le ou envoyez-le maintenant : il ne sera plus affiché.</p>`,
     [{ t:'Fermer', c:'ghost' }, { t: (typeof LOGO_WA !== 'undefined' ? LOGO_WA : I.wa) + ' Envoyer par WhatsApp', c:'bt-wa', f: () => ouvrirLien(waLien(tel, msg)) }]);
 }
-async function modifierClient(){
-  const p = P(), cl = p.client;
+async function modifierClient(id){
+  // 1.18.8 : aussi depuis la fiche client (clients potentiels compris) ; le nom change partout (projets, fiches, factures à venir)
+  const cl = id ? listeClients().find(x => x.id === id) : P().client; if (!cl) return;
   const v = await formulaire('Modifier le client', [
     { k:'nom', l:'Nom du client', v: cl.nom },
     { k:'tel', l:'Téléphone (son identifiant de connexion)', type:'tel', v: telAff(cl.tel) }], 'Enregistrer',
@@ -634,7 +635,8 @@ async function modifierClient(){
   if (!v) return;
   const tel = chiffres(v.tel);
   if (!v.nom || tel.length < 11){ toast('Nom et téléphone valides obligatoires'); return; }
-  agir(() => S.projets.forEach(x => { if (x.client.id === cl.id) Object.assign(x.client, { nom: v.nom, tel }); }),
+  agir(() => { S.projets.forEach(x => { if (x.client.id === cl.id) Object.assign(x.client, { nom: v.nom, tel }); });
+                (S.clients || []).forEach(x => { if (x.id === cl.id) Object.assign(x, { nom: v.nom, telephone: tel }); }); },
        () => req('/rest/v1/rpc/modifier_client', { method:'POST', body: { p_client: cl.id, p_nom: v.nom, p_tel: tel, p_email: versEmail(tel) } }),
        tel !== chiffres(cl.tel) ? 'Client modifié – nouvel identifiant : ' + telAff(tel) : 'Client modifié');
 }
@@ -1048,7 +1050,7 @@ async function activerNotifs(){
   if (S.role === 'client') req('/rest/v1/rpc/noter_connexion', { method:'POST', body:{} }).catch(() => {});
   if (!window.Android) activerNotifsWeb(false);
   if (!window.Android || !Android.notifications) return;
-  setTimeout(() => proposerNotifsRapides(false), 2500);
+  setTimeout(() => { if (window.verifierCgu) verifierCgu(); }, 1200);   // 1.18.8 : conditions d'utilisation (clients), plus de fenêtre automatique
   try {
     const archi = S.role === 'architecte';
     const moi = await req('/rest/v1/profils?select=jeton_notif&id=eq.' + session.uid);
@@ -1070,7 +1072,7 @@ function proposerNotifsRapides(force){
     <p class="dim" style="margin-top:8px;text-align:center;font-size:12.5px">Touchez <b>Oui</b>, puis <b>Autoriser</b> dans la fenêtre d’Android. La batterie n’est presque pas touchée.</p>`,
     [{ t: 'Oui', f: () => { Android.autoriserFond(); setTimeout(() => { if (!fondAFaire()) toast('Notifications rapides activées'); }, 4000); } }, { t: 'Plus tard', c: 'ghost' }]);
 }
-const ligneNotifsRapides = () => fondAFaire() ? `<button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(() => proposerNotifsRapides(true), 80)">⚡ Activer les notifications rapides</button>` : '';
+const ligneNotifsRapides = () => window.blocExperience ? blocExperience() : '';   // 1.18.8 : réglage avec avantages / inconvénients (cgu.js)
 async function seConnecter(){
   const id = $('#c-id').value.trim(), mdp = $('#c-mdp').value;
   if (!id || !mdp){ $('#c-err').textContent = 'Renseignez l’identifiant et le mot de passe.'; return; }
@@ -1230,7 +1232,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.18.7', code: 40 };
+const VERSION_APP = { nom: '1.18.8', code: 41 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
