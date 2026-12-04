@@ -37,14 +37,14 @@ function rClientV2(){
   ${S.projets.length > 1 ? `<select style="width:100%;margin-bottom:12px" onchange="choisir(this.value)">${S.projets.map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select>` : ''}
   ${corps(p, aValider)}
   </div>
-  <nav class="nav"><div class="in">${nb('accueil', 'accueil', 'Accueil')}${nb('paiements', 'paiements', 'Paiements')}<button class="fab fab-wa" title="Écrire à l’architecte sur WhatsApp" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, au sujet de mon projet ${esc(p.nom).replace(/&#39;/g, '’')} : '))">${WA_PLEIN}</button>${nb('plans', 'documents', 'Plans', aValider.length)}${nb('suivi', 'etapes', 'Suivi')}</div></nav>`;
+  <nav class="nav"><div class="in">${nb('accueil', 'accueil', 'Accueil')}${nb('paiements', 'paiements', 'Paiements')}<button class="fab fab-wa" title="Écrire à l’architecte sur WhatsApp" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, au sujet de mon projet ${esc(p.nom).replace(/&#39;/g, '’')} : '))">${WA_PLEIN}</button>${nb('plans', 'documents', 'Documents', aValider.length)}${nb('suivi', 'etapes', 'Suivi')}</div></nav>`;
 }
 
 /* ---------- Accueil ---------- */
 function cvAccueil(p, aValider){
   const a = av(p), cours = p.phases.findIndex(f => f.av < 100), ph = p.phases[cours];
   const proch = p.echeances.find(e => !e.paye);
-  return `<div class="card hero cv-hero">
+  return `${window.cvAlertes ? cvAlertes(p) : ''}<div class="card hero cv-hero">
     <span class="badge"><i></i>VOTRE PROJET</span>
     <h1 class="grad">${esc(p.nom)}</h1><div class="lieu">${esc([p.lieu, p.programme].filter(Boolean).join(' · '))}</div>
     <div class="rond">${anneau(a, 76)}<div><div class="pc">${a} %</div>
@@ -71,6 +71,7 @@ function cvAFaire(p, aValider, proch){
       <span class="cv-af-m num">${F(proch.montant)}</span><span class="cv-af-bt">Payer ›</span></button>`); }
   reunionsDe(p).filter(x => x.statut === 'confirmee' && x.debut && new Date(x.debut) > Date.now()).slice(0, 2).forEach(x =>
     cartes.push(`<button class="cv-af creme" onclick="cvAller('suivi')"><small>RÉUNION</small><b>${esc(x.objet)}</b><span class="dim">${esc(quandR(x.debut))}</span><span class="cv-af-bt">Détails ›</span></button>`));
+  if (typeof piecesManquantes === 'function' && piecesManquantes(p) && !cvFin(p)) cartes.push(`<button class="cv-af creme" onclick="cvAller('plans','pieces')"><small>PIÈCES DU TERRAIN</small><b>Envoyez vos documents</b><span class="dim">Plan cadastral, plan de l’existant, titre foncier</span><span class="cv-af-bt">Importer ›</span></button>`);
   if (cvFin(p) && !cvAvis(p)) cartes.push(`<button class="cv-af creme" onclick="cvFormAvis()"><small>PROJET TERMINÉ</small><b>Donnez votre avis</b><span class="dim">Une note et quelques mots</span><span class="cv-af-bt">Noter ›</span></button>`);
   if (!cartes.length) return `<div class="card cv-ajour">${I.ok}<span><b>Tout est à jour</b><span class="dim">Rien à faire de votre côté pour le moment.</span></span></div>`;
   return `<div class="cv-rail${cartes.length === 1 ? ' seule' : ''}">${cartes.join('')}</div>`;
@@ -109,7 +110,8 @@ function cvPaiements(p){
     h += `<div class="card cv-proch"><div class="cv-ph"><small>PROCHAINE ÉCHÉANCE</small><span class="cv-chip ${j != null && j < 0 ? 'retard' : 'du'}">${esc(cvDans(j))}</span></div>
       <b class="cv-pl">${esc(proch.lib)}</b><div class="cv-pm num">${F(proch.montant)}</div>
       <div class="dim">${proch.date ? 'Avant le ' + D(proch.date) : 'Date à définir avec votre architecte'}${n ? ' · débloquera ' + n + ' document' + (n > 1 ? 's' : '') : ''}</div>
-      ${moyens.length ? `<div class="cv-moys n${moyens.length}">${moyens.join('')}</div>` : ''}</div>`; }
+      ${moyens.length ? `<div class="cv-moys n${moyens.length}">${moyens.join('')}</div>` : ''}
+      <div class="cv-pplus">${window.derniereFacture && derniereFacture(p) ? `<button class="bt-fac" onclick="ouvrirDoc('${derniereFacture(p).id}')">🧾 Voir la facture</button>` : ''}${window.btRelancer ? btRelancer('paiement', proch.id) : ''}</div></div>`; }
   h += `<div class="cv-titre">Historique et reçus</div><div class="card cv-hist">${p.echeances.map(e => { const r = e.paye && recuDe(p, e);
     return `<div class="cv-hl ${e.paye ? 'ok' : e === proch ? 'du' : ''}"><span class="cv-hp">${e.paye ? I.ok : ''}</span><span class="grow"><b>${esc(e.lib)}</b>
       <span class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : e.date ? 'Prévu le ' + D(e.date) : 'Date à définir'}</span></span>
@@ -119,10 +121,10 @@ function cvPaiements(p){
 
 /* ---------- Plans ---------- */
 function cvPlans(p, aValider){
-  const dern = derniers(p).filter(d => !estRecu(d)), recus = p.docs.filter(estRecu).reverse();
+  const estF = window.estFacture || (() => false), dern = derniers(p).filter(d => !estRecu(d) && !estF(d)), recus = p.docs.filter(estRecu).reverse(), facts = p.docs.filter(estF).reverse();
   const sous = CV.plans || (aValider.length ? 'valider' : 'plans');
   const on = (k, l) => `<button class="${sous === k ? 'on' : ''}" onclick="CV.plans='${k}';render()">${l}</button>`;
-  let h = `<div class="cv-onglets">${on('valider', 'À valider' + (aValider.length ? ' · ' + aValider.length : ''))}${on('plans', 'Plans')}${on('galerie', 'Galerie')}${on('recus', 'Reçus')}</div>`;
+  let h = `<div class="cv-onglets">${on('valider', 'À valider' + (aValider.length ? ' · ' + aValider.length : ''))}${on('plans', 'Tous')}${on('galerie', 'Galerie')}${on('pieces', 'Mes pièces')}${on('factures', 'Factures')}${on('recus', 'Reçus')}</div>`;
   if (sous === 'valider'){
     h += aValider.length ? aValider.map(d => { const prec = serieDe(p, d).filter(x => (x.v || 1) < (d.v || 1)).pop();
       return `<div class="card cv-val"><div class="k cv-k">À VALIDER</div><b class="cv-vt">${esc(d.t)} ${VER(d)}</b>
@@ -134,7 +136,7 @@ function cvPlans(p, aValider){
     const reg = p.docs.filter(d => d.val).sort((a, b) => String(b.val.le).localeCompare(String(a.val.le)));
     if (reg.length) h += `<div class="cv-titre">Registre de mes validations</div><div class="card cv-reg">${reg.map(d =>
       `<div class="cv-rg" onclick="avisDoc('${d.id}')"><span class="pill-v ${d.val.dec === 'approuve' ? 'ok' : 'mo'}">${d.val.dec === 'approuve' ? 'Approuvé' : d.val.dec === 'modifs' ? 'Modifs' : 'Refusé'}</span>
-        <span class="grow"><b>${esc(d.t)} · V${d.v || 1}</b><span class="dim">le ${quand(d.val.le)} par ${esc(p.client.nom)}</span>${d.val.com ? `<q>« ${esc(d.val.com)} »</q>` : ''}</span></div>`).join('')}
+        <span class="grow"><b>${esc(d.t)} · V${d.v || 1}</b><span class="dim">le ${quand(d.val.le)} par ${esc(p.client.nom)}</span>${d.val.com ? `<q>« ${esc(d.val.com)} »</q>` : ''}${d.val.dec !== 'approuve' && window.btRelancer && !serieDe(p, d).some(x => (x.v || 1) > (d.v || 1)) ? btRelancer('document', d.id) : ''}</span></div>`).join('')}
       <p class="dim cv-reg-n">Chaque décision est enregistrée avec sa date et son heure, et votre architecte en reçoit une copie.</p></div>`;
   }
   else if (sous === 'plans'){
@@ -153,6 +155,12 @@ function cvPlans(p, aValider){
       <p class="dim" style="text-align:center;margin-top:4px">Aperçu de la première page · touchez pour ouvrir</p>`
       : `<div class="card vide">Les plans et images apparaîtront ici dès qu’ils seront disponibles.</div>`;
     setTimeout(cvVignettes, 0);
+  }
+  else if (sous === 'pieces') h += window.cvPieces ? cvPieces(p) : '';
+  else if (sous === 'factures'){
+    h += facts.length ? `<div class="card">${facts.map(d => `<button class="ligne doc libre" type="button" onclick="ouvrirDoc('${d.id}')"><span class="icone">${I.pdf}</span>
+      <span class="doc-contenu"><span class="titre">${esc(d.t.replace(/ · /, ' – '))}</span><span class="dim">${d.le ? D(String(d.le).slice(0, 10)) : ''} · PDF</span></span></button>`).join('')}</div>`
+      : `<div class="card vide">Vos factures apparaîtront ici.</div>`;
   }
   else {
     h += recus.length ? `<div class="card">${recus.map(d => `<button class="ligne doc libre" type="button" onclick="ouvrirDoc('${d.id}')"><span class="icone">${I.pdf}</span>
@@ -291,5 +299,6 @@ function cvNouveautes(p){
   if (!neufs.length) return;
   neufs.forEach(([o]) => { if (o !== CV.onglet) CV.nouveau[o] = 1; });
   setTimeout(() => toast(neufs.length > 1 ? '✓ ' + neufs.length + ' nouveautés dans votre espace' : neufs[0][1]), 300);
+  if (typeof sonNotif === 'function') sonNotif();
   if (typeof vibrer === 'function') vibrer(false);
 }

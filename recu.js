@@ -65,7 +65,8 @@ async function pdfRecu(x){
   const { PDFDocument, rgb, degrees } = PDFLib;
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
-  doc.setTitle('Reçu ' + x.numero); doc.setAuthor('Hermann Churcky – Smart Tribu'); doc.setCreator('Smart Tribu Projets');
+  const FAC = x.type === 'facture';
+  doc.setTitle((FAC ? 'Facture ' : 'Reçu ') + x.numero); doc.setAuthor('Hermann Churcky – Smart Tribu'); doc.setCreator('Smart Tribu Projets');
   const [fR, fM, fS] = await Promise.all([R.reg, R.med, R.semi].map(b => doc.embedFont(b, { subset: true })));
   const imgCachet = await doc.embedPng(R.cachet), imgLettres = await doc.embedPng(R.lettres);
   const W = 595.28, H = 841.89, k = 72 / 25.4;
@@ -96,14 +97,14 @@ async function pdfRecu(x){
   bloc('Date :', dateLongue(x.emis));
   bloc(`Échéance ${x.rang} sur ${x.nb}${x.prevue ? ', prévue le :' : ''}`, x.prevue ? dateLongue(x.prevue) : 'date non fixée');
   ligne(bx, y + .3, bx + 6.5, y + .3, TURQ, .8); y += 7;
-  texte('Reçu de', bx, y, fS, s1, CREME); y += lh;
+  texte(FAC ? 'Facturé à' : 'Reçu de', bx, y, fS, s1, CREME); y += lh;
   for (const l of couper(x.client || '—', fR, s1, bw).slice(0, 2)){ texte(l, bx, y, fR, s1, CREME); y += lh; }
   y += 2.4;
   if (x.tel){ texte(x.tel, bx, y, fR, s1, CREME); y += lh; }
   for (const l of couper([x.projet, x.lieu].filter(Boolean).join(' · '), fR, s1, bw).slice(0, 2)){ texte(l, bx, y, fR, s1, CREME); y += lh; }
 
   rect(39, 20.6, 29, 29, BLANC);
-  const qr = qrcode(0, 'M'); qr.addData(lienVerif(x.code)); qr.make();
+  const qr = qrcode(0, 'M'); qr.addData(FAC ? RECU_SITE : lienVerif(x.code)); qr.make();
   const nq = qr.getModuleCount(), cote = 23.8 / nq;
   for (let r = 0; r < nq; r++) for (let c = 0; c < nq; c++) if (qr.isDark(r, c)) rect(41.6 + c * cote, 23.2 + r * cote, cote + .02, cote + .02, ST);
 
@@ -113,22 +114,25 @@ async function pdfRecu(x){
   pg.drawImage(imgLettres, { x: (lx + lt * .0556) * k, y: H - (ly + lt * .9446) * k, width: lt * .889 * k, height: lt * .889 * k });
 
   // titre (graisse renforcée : deux passages décalés)
-  texte('REÇU', 100, 62.3, fS, 62, ST); texte('REÇU', 100.18, 62.3, fS, 62, ST);
-  texte('Justificatif de paiement des honoraires', 101, 73.2, fR, 8.8, GRIS);
+  const TT = FAC ? 'FACTURE' : 'REÇU', TS = FAC ? 41 : 62;
+  texte(TT, 100, 62.3, fS, TS, ST); texte(TT, 100.18, 62.3, fS, TS, ST);
+  texte(FAC ? 'Appel de fonds des honoraires' : 'Justificatif de paiement des honoraires', 101, 73.2, fR, 8.8, GRIS);
 
   // encadré : n° et montant reçu
   rect(101, 80, 76, 23, BLANC);
   ligne(139, 85, 139, 98, FILET);
-  texte('Reçu n° :', 120, 88.6, fR, 8.6, GRIS, { centre: true });
+  texte(FAC ? 'Facture n° :' : 'Reçu n° :', 120, 88.6, fR, 8.6, GRIS, { centre: true });
   texte(x.numero, 120, 94.4, fM, 9.4, ENCRE, { centre: true });
-  texte('Montant reçu :', 158, 88.6, fR, 8.6, GRIS, { centre: true });
+  texte(FAC ? 'Montant à payer :' : 'Montant reçu :', 158, 88.6, fR, 8.6, GRIS, { centre: true });
   const mt = nombre(x.montant), wm = larg(mt, fS, 15), wf = larg(' FCFA', fM, 7.5);
   texte(mt, 158 - (wm + wf) / 2, 96, fS, 15, ST); texte(' FCFA', 158 - (wm + wf) / 2 + wm, 96, fM, 7.5, ST);
 
   // mode de paiement
   texte('Mode de', 101, 114.4, fS, 8.6, ST); texte('paiement', 101, 118.5, fS, 8.6, ST);
   ligne(101, 121.4, 107, 121.4, TURQ, 1.4);
-  const lp = [x.mode || 'Paiement', x.reference ? 'Réf. ' + x.reference : (/esp[eè]ces/i.test(x.mode) ? 'Remis en main propre' : ''), 'Payé le ' + dateCourte(x.paye_le)].filter(Boolean);
+  const lp = FAC ? [x.prevue ? 'À régler avant le ' + dateCourte(x.prevue) : 'Date à convenir avec l’architecte',
+      C.numeroOrangeMoney && 'Orange Money : ' + telRecu(C.numeroOrangeMoney), C.numeroMomo && 'MTN MoMo : ' + telRecu(C.numeroMomo),
+      C.rib && 'Virement bancaire : RIB dans votre espace'].filter(Boolean) : [x.mode || 'Paiement', x.reference ? 'Réf. ' + x.reference : (/esp[eè]ces/i.test(x.mode) ? 'Remis en main propre' : ''), 'Payé le ' + dateCourte(x.paye_le)].filter(Boolean);
   lp.forEach((t, i) => texte(t, 128, 114.4 + i * 4.1, fR, 8.6, GRIS, { max: 61 }));
 
   // tableau de l'échéancier
@@ -155,8 +159,8 @@ async function pdfRecu(x){
   });
 
   // pied : remerciement + contacts (gauche), cachet et signature (droite)
-  texte('Merci pour votre confiance.', 20.6, 253, fR, 8.6, GRIS);
-  texte('Scannez le code pour vérifier l’authenticité de ce reçu.', 20.6, 257.6, fR, 8.6, GRIS);
+  texte(FAC ? 'Merci de régler cette facture avant la date indiquée.' : 'Merci pour votre confiance.', 20.6, 253, fR, 8.6, GRIS);
+  texte(FAC ? 'Scannez le code pour ouvrir votre espace projet et payer.' : 'Scannez le code pour vérifier l’authenticité de ce reçu.', 20.6, 257.6, fR, 8.6, GRIS);
   const A = x.archi || {};
   const icone = (x0, y0, chemin) => { rect(x0, y0, 5.6, 5.6, ST);
     pg.drawSvgPath(chemin, { x: (x0 + 1.1) * k, y: H - (y0 + 1.1) * k, scale: 3.4 * k / 24, borderColor: CREME, borderWidth: .75, borderLineCap: 1 }); };
@@ -311,3 +315,4 @@ function blocRecusArchi(){
       <div class="dim">${esc(p.nom)} · ${esc(e.lib)} · payé le ${D(e.paye)}${e.mode ? ' · ' + esc(e.mode) : ''}</div></div><span class="montant" style="font-weight:700;color:#99f6e4">${F(e.montant)}</span></div>`).join('') || '<p class="dim">Aucun reçu pour le moment.</p>'}
     ${sans.length ? `<p class="dim" style="margin-top:10px">${sans.length} paiement${sans.length > 1 ? 's' : ''} sans reçu : <button class="lien" onclick="menuRecu('${sans[0].e.id}')">créer le reçu de « ${esc(sans[0].e.lib)} » (${esc(sans[0].p.client.nom)})</button></p>` : ''}</div>`;
 }
+

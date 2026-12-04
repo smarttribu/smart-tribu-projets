@@ -1,15 +1,18 @@
 {
-    "nom":  "1.18.4",
-    "code":  37,
-    "apk":  "SmartTribuProjets.apk",
-    "date":  "2026-12-04",
-    "nouveautes_architecte":  [
-                                  "Les notifications ont maintenant leur propre son Smart Tribu (harpe)"
-                              ],
-    "nouveautes_client":  [
-                              "Vos notifications ont maintenant leur propre son Smart Tribu"
-                          ],
-    "nouveautes":  [
-                       "Vos notifications ont maintenant leur propre son Smart Tribu"
-                   ]
+  "nom": "1.18.5",
+  "code": 38,
+  "apk": "SmartTribuProjets.apk",
+  "date": "2026-12-04",
+  "nouveautes_architecte": [
+    "Relances, factures et pièces fournies par le client dans chaque projet.",
+    "Nouvel en-tête et notifications plus fréquentes."
+  ],
+  "nouveautes_client": [
+    "Importez vos plans et titres fonciers dans Documents › Mes pièces (3 Mo par fichier).",
+    "Consultez vos factures et relancez les demandes en attente."
+  ],
+  "nouveautes": [
+    "Importez vos plans et titres fonciers dans Documents › Mes pièces (3 Mo par fichier).",
+    "Consultez vos factures et relancez les demandes en attente."
+  ]
 }

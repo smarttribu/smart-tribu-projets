@@ -24,6 +24,10 @@ const chiffres = t => { let d = String(t || '').replace(/\D/g, ''); if (d.length
 const telAff = d => (d = chiffres(d)).length === 12 ? `+${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6,8)} ${d.slice(8,10)} ${d.slice(10)}` : (d ? '+' + d : '');
 const taille = o => !o ? '—' : (o / 1048576).toFixed(1).replace('.', ',') + ' Mo';
 const mdpProvisoire = () => { const a = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = ''; const r = crypto.getRandomValues(new Uint8Array(8)); r.forEach(x => s += a[x % a.length]); return s; };
+// 1.18.5 : son Smart Tribu (harpe) dans l'appli : natif dans l'APK (respecte le mode silencieux), sinon audio web
+function sonNotif(){
+  try { if (window.Android && Android.son) return Android.son(); (window._sonST = window._sonST || new Audio('son_notif.wav')).play().catch(() => {}); } catch(e){}
+}
 function toast(t){ const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 3200); }
 function attente(on){ let e = $('#charge'); if (on && !e){ e = document.createElement('div'); e.id = 'charge'; e.className = 'charge'; e.innerHTML = '<i></i>'; document.body.appendChild(e); } if (!on && e) e.remove(); }
 function ouvrirLien(url){ if (window.Android && Android.ouvrir) Android.ouvrir(url); else window.open(url, '_blank'); }
@@ -301,10 +305,18 @@ async function charger(){
   try { const rs = await req('/rest/v1/reunions?select=*&order=cree_le.desc'); S.projets.forEach(p => p.reunions = rs.filter(x => x.projet_id === p.id)); }
   catch(e){ S.projets.forEach(p => p.reunions = []); }       // table pas encore installée
   if (S.role === 'architecte'){ try { S.activites = await req('/rest/v1/activites?select=id,client_id,projet_id,type,titre,texte,cree_le&order=id.desc&limit=300'); } catch(e){ S.activites = []; } }
+  if (S.role === 'architecte' && S.activites.length){   // 1.18.5 : une activité arrive pendant que l'appli est ouverte -> son + message
+    const max = S.activites[0].id, neuves = S.actMax ? S.activites.filter(a => a.id > S.actMax) : [];
+    S.actMax = Math.max(S.actMax || 0, max);
+    if (neuves.length){ sonNotif(); toast(neuves.length > 1 ? neuves.length + ' nouvelles activités des clients' : neuves[0].titre); }
+  }
   if (S.role === 'architecte'){ try { S.jauges = await req('/rest/v1/rpc/jauges', { method:'POST', body:{} }); } catch(e){ S.jauges = null; } }
   if (S.role === 'architecte'){ try { S.clients = await req('/rest/v1/profils?select=id,nom,telephone,note&role=eq.client&order=nom'); } catch(e){ S.clients = null; } }
   try { S.demandes = await req('/rest/v1/demandes?select=*&order=cree_le.desc'); } catch(e){ S.demandes = []; }   // table installée par v115.sql
   if (S.role === 'architecte' && window.chargerRecus) await chargerRecus();                                   // v1.17 : recus.sql
+  if (window.chargerRelances) await chargerRelances();                                                       // 1.18.5 : v1185.sql
+  if (window.chargerFactures) await chargerFactures();
+  if (window.chargerPieces) await chargerPieces();
   if (S.role !== 'architecte' && window.chargerClientV2) await chargerClientV2();                             // 1.18 : avis + copie hors connexion
   S.pret = true;
 }
@@ -739,7 +751,7 @@ function carteReunion(x, archi){
 function blocReunionsClient(p){
   const rs = reunionsDe(p).filter(x => x.statut !== 'annulee').slice(0, 3);
   return `<button class="card carte-reu" onclick="demanderReunion()"><span class="ic-reu">${PIC('reunions')}</span><span class="grow"><b>Demander une réunion</b><span class="dim">En ligne (Google Meet) ou à l’agence</span></span><span class="chev">›</span></button>
-    ${rs.length ? `<div class="card"><h3>Vos réunions</h3>${rs.map(x => carteReunion(x, false)).join('')}</div>` : ''}`;
+    ${rs.length ? `<div class="card"><h3>Vos réunions</h3>${rs.map(x => carteReunion(x, false) + (x.statut === 'demandee' && window.btRelancer ? btRelancer('reunion', x.id) : '')).join('')}</div>` : ''}`;
 }
 function demanderReunion(){
   const p = P(); if (!p) return;
@@ -934,7 +946,7 @@ async function envoyerAvis(id){
 }
 
 /* ---------- Historique des activités des clients (connexions, PDF ouverts) ---------- */
-const ICO_ACT = { connexion: PIC('clients'), telechargement: PIC('telecharge'), validation: PIC('valide'), reunion: PIC('reunions'), demande: PIC('accueil'), avis: PIC('valide') };
+const ICO_ACT = { piece: PIC('documents'), relance: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>', connexion: PIC('clients'), telechargement: PIC('telecharge'), validation: PIC('valide'), reunion: PIC('reunions'), demande: PIC('accueil'), avis: PIC('valide') };
 const nonLues = () => (S.activites || []).filter(a => a.id > (LS.get('st_act_vue') || 0)).length;
 function ouvrirActivite(client){
   if (window.rArchiMobile){ S.filtreAct = { type: '', client: client || '' }; return ouvrirActiviteMobile(); }
@@ -1036,6 +1048,7 @@ async function activerNotifs(){
   if (S.role === 'client') req('/rest/v1/rpc/noter_connexion', { method:'POST', body:{} }).catch(() => {});
   if (!window.Android) activerNotifsWeb(false);
   if (!window.Android || !Android.notifications) return;
+  setTimeout(() => proposerNotifsRapides(false), 2500);
   try {
     const archi = S.role === 'architecte';
     const moi = await req('/rest/v1/profils?select=jeton_notif&id=eq.' + session.uid);
@@ -1045,6 +1058,16 @@ async function activerNotifs(){
         rpc: archi ? 'activites_architecte' : 'mes_evenements' }));
   } catch(e){ console.warn('notifications', e); }
 }
+/* 1.18.5 : notifications rapides (~2 min au lieu de 15) : Android doit laisser l'appli vérifier en arrière-plan */
+const fondAFaire = () => !!(window.Android && Android.fondLibre && !Android.fondLibre());
+function proposerNotifsRapides(force){
+  if (!fondAFaire() || (!force && LS.get('st_fond_vu'))) return;
+  LS.set('st_fond_vu', 1);
+  fenetre('Notifications plus rapides', `<p style="font-size:14px;line-height:1.55">Pour recevoir les nouveautés <b>en 2 minutes environ</b> (au lieu d’un quart d’heure), autorisez l’appli à fonctionner en arrière-plan.</p>
+    <p class="dim" style="margin-top:8px">Android va demander : « Laisser l’appli toujours s’exécuter en arrière-plan ? » → touchez <b>Autoriser</b>. La batterie n’est presque pas touchée : une petite vérification de quelques octets.</p>`,
+    [{ t: 'Autoriser', f: () => Android.autoriserFond() }, { t: 'Plus tard', c: 'ghost' }]);
+}
+const ligneNotifsRapides = () => fondAFaire() ? `<button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(() => proposerNotifsRapides(true), 80)">⚡ Notifications plus rapides</button>` : '';
 async function seConnecter(){
   const id = $('#c-id').value.trim(), mdp = $('#c-mdp').value;
   if (!id || !mdp){ $('#c-err').textContent = 'Renseignez l’identifiant et le mot de passe.'; return; }
@@ -1204,7 +1227,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.18.4', code: 37 };
+const VERSION_APP = { nom: '1.18.5', code: 38 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -1597,7 +1620,7 @@ function blocDemandesClient(){
   return l.map(d => `<div class="card demande-c ${d.statut}">${pilDemande(d)}<h3 style="margin:8px 0 2px">${esc(d.nom)}</h3>
       <div class="dim">${d.statut === 'refusee' ? (d.message ? esc(d.message) : 'Votre architecte ne peut pas retenir ce projet pour le moment.') : 'Envoyée le ' + D(String(d.cree_le).slice(0, 10)) + (d.statut === 'etude' ? ' · votre architecte étudie votre demande' : ' · en attente de lecture')}</div>
       ${d.statut !== 'refusee' ? `<div class="frise-d">${etape(1, 'Envoyée', true)}<s></s>${etape(2, 'En étude', d.statut === 'etude').replace('✓', '2')}<s></s>${etape(3, 'Validée', false)}</div>
-      <button class="lien" style="margin-top:8px" onclick="annulerDemande('${d.id}')">Annuler ma demande</button>` : ''}</div>`).join('')
+      ${window.btRelancer ? btRelancer('demande', d.id) : ''}<button class="lien" style="margin-top:8px" onclick="annulerDemande('${d.id}')">Annuler ma demande</button>` : ''}</div>`).join('')
     + `<button class="card bt-demande" onclick="demanderProjet()"><span class="bd-ic">+</span><span><b>Demander un nouveau projet</b><small>construction, rénovation, intérieur…</small></span></button>`;
 }
 async function annulerDemande(id){

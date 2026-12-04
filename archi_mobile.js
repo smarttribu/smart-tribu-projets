@@ -88,7 +88,7 @@ function amProjets(){
   const nbC = S.projets.filter(p => !termine(p)).length;
   const puce = (k, t) => `<button class="puce ${f === k ? 'on' : ''}" onclick="M.filtreProjets='${k}';render()">${t}</button>`;
   return `<div class="am">
-    <div class="hdr">${tuile(40)}<div class="t"><small>Bonjour,</small><b>${esc((S.moi && S.moi.nom) || 'Architecte').split(' ')[0]}</b></div><button class="ib cloche" title="Activité des clients" onclick="amAller('activite')">${PIC('activite')}${nonLues() ? `<span class="am-pas">${nonLues()}</span>` : ''}</button><button class="ib-av" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(36, true)}</button><button class="ib" title="Compte" onclick="amCompte()">⚙️</button></div>
+    <div class="hdr hdr-moi"><button class="moi" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(60, true)}<span class="t"><small>Bonjour</small><b>${esc(String(ARCHI().nom || (S.moi && S.moi.nom) || 'Architecte').split(' ')[0])}</b></span></button><button class="ib cloche" title="Activité des clients" onclick="amAller('activite')">${PIC('activite')}${nonLues() ? `<span class="am-pas">${nonLues()}</span>` : ''}</button><button class="ib" title="Compte" onclick="amCompte()">⚙️</button></div>
     ${blocDemandesArchi()}<div class="card hero"><div class="k">Reste à encaisser · ${S.projets.length} projet(s)</div><div class="gros num" style="margin:6px 0 2px">${F(gT - gP)}</div><div class="muted">Encaissé : ${F(gP)}</div></div>
     ${jaugeR2()}
     <div class="filtres-act">${puce('cours', `En cours (${nbC})`)}${puce('fini', 'Terminés')}${puce('tous', 'Tous')}</div>
@@ -138,8 +138,9 @@ function amPaiements(p){
       <div class="grow"><div class="titre">${esc(e.lib)}</div>
         <div class="dim">${e.paye ? `<span class="pai-date">Payé le ${D(e.paye)}</span>${e.mode ? ' · ' + esc(e.mode) : ''}` : (e.date ? (st === 'du' ? 'À régler avant le ' : 'Prévu le ') + D(e.date) : 'Date à définir') + (p.docs.some(d => d.e === e.id) ? ' · ' + p.docs.filter(d => d.e === e.id).length + ' doc. liés' : '')}</div></div>
       <div class="pai-droite"><b class="num pai-montant">${F(e.montant)}</b>${e.paye ? ((DEMO || S.recusOk) ? `<button class="bt ghost petit bt-recu ${e.recu ? 'fait' : ''}" onclick="menuRecu('${e.id}')">${e.recu ? I.pdf + ' ' + esc(e.recu.numero) : '＋ Reçu'}</button>` : '') : `<button class="bt ${st === 'du' ? 'rev' : 'ghost'} petit" onclick="amChoisirMode('${e.id}')">Marquer payé</button>`}</div>
-      <button class="mini am-crayon" title="Modifier" onclick="amEditerEcheance('${e.id}')">${I.edit}</button></div>`; }).join('')}</div>
+      <button class="mini am-crayon" title="Modifier" onclick="amEditerEcheance('${e.id}')">${I.edit}</button>${(DEMO || S.relOk) ? `<div class="pai-plus">${!e.paye && (st === 'du' || (e.date && e.date <= aujourdhui())) ? btRelancer('paiement', e.id) : ''}</div>` : ''}</div>`; }).join('')}</div>
     <button class="bt ghost large" onclick="editerEcheance()">＋ Ajouter une échéance</button>
+    ${window.blocFacturesProjet ? blocFacturesProjet(p) : ''}
     <p class="dim" style="text-align:center;margin-top:10px">Touchez le crayon pour modifier (montant, dates, mode) ou annuler un paiement · maintenez une échéance appuyée puis glissez-la pour changer l’ordre</p>`;
 }
 /* amChoisirMode : dans recu.js (v1.17 : référence de la transaction + reçu) */
@@ -164,6 +165,7 @@ function amDocuments(p){
   const ordre = d => ({ attente: 0, modifs: 1, refuse: 1 })[etatDoc(d)] ?? 2;
   return `<label class="bt large shine" style="margin-bottom:10px;cursor:pointer">＋ Déposer un PDF ou une nouvelle version<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
     ${jaugeProjet(p)}
+    ${window.blocPiecesArchi ? blocPiecesArchi(p) : ''}
     ${nAt + nMo + nOk ? `<div class="compteurs"><div><b style="color:#fde68a">${nAt}</b><span>en attente</span></div><div><b style="color:#fda4af">${nMo}</b><span>à reprendre</span></div><div><b style="color:#99f6e4">${nOk}</b><span>approuvé${nOk > 1 ? 's' : ''}</span></div></div>` : ''}
     <div class="filtres-act">${puce('tous', `Tous (${dern.length})`)}${puce('visibles', `Visibles (${vis.length})`)}${puce('verrouilles', `Verrouillés (${ver.length})`)}</div>
     <div class="card">${[...liste].sort((x, y) => ordre(x) - ordre(y)).map(d => { const ok = libre(p, d), e = ech(p, d.e), et = etatDoc(d);
@@ -185,6 +187,7 @@ function amDoc(id){
     <label class="dim" style="display:block;margin:10px 0 6px">Visible par le client</label>
     <select id="am-lien" style="width:100%"><option value="">Toujours (document libre)</option>${p.echeances.map(e => `<option value="${e.id}" ${d.e === e.id ? 'selected' : ''}>Après : ${esc(e.lib)}</option>`).join('')}</select>
     ${!d.val ? `<label class="interr doc-interr"><span class="grow"><b>Demander l’avis du client</b><span class="dim">sur cette version (V${d.v || 1})</span></span><input type="checkbox" id="am-avis" class="sw-in" ${d.av ? 'checked' : ''}></label>` : ''}
+    ${et === 'attente' ? btRelancer('document', d.id, 'large') : ''}
     ${et === 'attente' ? `<button class="bt bt-wa large" style="margin-top:10px" onclick="ouvrirLien(waLien('${p.client.tel}', ${esc(JSON.stringify(relance))}))">${LOGO_WA} Relancer sur WhatsApp</button>` : ''}
     <div class="doc-boutons un"><label class="bt ghost">＋ Nouvelle version<input type="file" accept="application/pdf" hidden onchange="fermer();deposer(this,'${d.serie || d.id}')"></label></div>
     <button class="lien doc-suppr" onclick="fermer();supprimerDoc('${d.id}')">${I.del} Supprimer ce document</button>`,
@@ -262,11 +265,12 @@ function amEncaissements(){
   const gT = S.projets.reduce((a, x) => a + tot(x), 0), gP = S.projets.reduce((a, x) => a + paye(x), 0);
   const aVenir = tous.filter(x => !x.e.paye).sort((a, b) => (a.e.date || '9') < (b.e.date || '9') ? -1 : 1).slice(0, 6);
   const recus = tous.filter(x => x.e.paye).sort((a, b) => a.e.paye < b.e.paye ? 1 : -1).slice(0, 6);
-  const l = (x, payeV) => `<div class="ligne" onclick="amProjet('${x.p.id}','paiements')"><div class="grow"><div class="titre">${esc(x.p.nom)} · ${esc(x.e.lib)}</div><div class="dim">${payeV ? D(x.e.paye) + (x.e.mode ? ' · ' + esc(x.e.mode) : '') : (x.e.date ? 'avant le ' + D(x.e.date) : 'date à définir')}</div></div><span class="montant" style="font-weight:700;${payeV ? 'color:#99f6e4' : ''}">${F(x.e.montant)}</span></div>`;
+  const l = (x, payeV) => `<div class="ligne" onclick="amProjet('${x.p.id}','paiements')"><div class="grow"><div class="titre">${esc(x.p.nom)} · ${esc(x.e.lib)}</div><div class="dim">${payeV ? D(x.e.paye) + (x.e.mode ? ' · ' + esc(x.e.mode) : '') : (x.e.date ? 'avant le ' + D(x.e.date) : 'date à définir')}</div></div><span class="montant" style="font-weight:700;${payeV ? 'color:#99f6e4' : ''}">${F(x.e.montant)}${!payeV && x.e.date && x.e.date < aujourdhui() ? btRelancer('paiement', x.e.id, 'mini') : ''}</span></div>`;
   return `<div class="am"><div class="hdr"><div class="t"><small>Tous les projets</small><b>Encaissements</b></div></div>
     <div class="card hero"><div class="k">Encaissé ce mois-ci</div><div class="gros num" style="color:#99f6e4;margin:6px 0 2px">${F(ceMois)}</div><div class="muted">Reste à encaisser : ${F(gT - gP)} · total encaissé : ${F(gP)}</div></div>
     <div class="card"><h3>À encaisser bientôt</h3>${aVenir.map(x => l(x, false)).join('') || '<p class="dim">Rien en attente.</p>'}</div>
     <div class="card"><h3>Derniers encaissements</h3>${recus.map(x => l(x, true)).join('') || '<p class="dim">Aucun encaissement.</p>'}</div>
+    ${window.blocFacturesArchi ? blocFacturesArchi() : ''}
     ${window.blocRecusArchi ? blocRecusArchi() : ''}</div>${navM()}`;
 }
 function listeClients(){
@@ -301,7 +305,7 @@ function amFicheClient(){
     ${zoneSuppressionCompte(c)}</div>${navM()}`;
 }
 function amCompte(){
-  fenetre('Compte', `${rJauges().replace('class="card jauges"', 'class="jauges" style="margin-bottom:10px"')}${blocApk()}${ligneVersion()}`,
+  fenetre('Compte', `${rJauges().replace('class="card jauges"', 'class="jauges" style="margin-bottom:10px"')}${blocApk()}${ligneNotifsRapides()}${ligneVersion()}`,
     [{ t: 'Mon profil (vu par les clients)', c: 'ghost', f: () => setTimeout(profilArchitecte, 50) }, { t: '🔑 Changer mon mot de passe', c: 'ghost', f: () => changerMdp() }, { t: '↩ Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
 }
 
@@ -329,7 +333,7 @@ function rArchiBureau(){
   const enCours = S.projets.filter(x => !termine(x)), finis = S.projets.filter(termine);
   const pj = x => `<button class="pj2 ${(M.page === 'projets' || M.page === 'projet') && p && x.id === p.id ? 'on' : ''}" onclick="amProjet('${x.id}', M.onglet)">${esc(x.nom)}<small>${esc(x.client.nom)}</small></button>`;
   const aside = `<aside class="side">
-    <div class="mq">${tuile(42)}<div style="flex:1"><b>Smart Tribu</b><span>Espace architecte</span></div><button class="ib-av" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(34, true)}</button><button class="mini" title="Compte" onclick="amCompte()">⚙️</button></div>
+    <div class="mq"><button class="ib-av" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(48, true)}</button><div style="flex:1"><span>Bonjour</span><b>${esc(String(ARCHI().nom || (S.moi && S.moi.nom) || 'Architecte').split(' ')[0])}</b></div><button class="mini" title="Compte" onclick="amCompte()">⚙️</button></div>
     ${(() => { const gT = S.projets.reduce((a, x) => a + tot(x), 0), gP = S.projets.reduce((a, x) => a + paye(x), 0);
       return `<button class="side-total" title="Voir les encaissements" onclick="amAller('encaissements')"><span class="k">Reste à encaisser · ${S.projets.length} projet(s)</span><b class="num">${F(gT - gP)}</b><span class="muted">Encaissé : ${F(gP)}</span>${gT ? `<span class="side-barre"><i style="width:${Math.round(gP / gT * 100)}%"></i></span>` : ''}</button>`; })()}
     ${jaugeR2().replace('card am-quota am-r2', 'am-quota am-r2 side-r2')}
