@@ -1,6 +1,17 @@
 {
     "versions":  [
                      {
+                         "nom":  "1.19.1",
+                         "code":  44,
+                         "date":  "2026-12-06",
+                         "architecte":  [
+                                            "Changer mon mot de passe : directement dans Compte, sous Mises à jour"
+                                        ],
+                         "client":  [
+                                        "Changer mon mot de passe : directement dans Réglages, sous Mises à jour"
+                                    ]
+                     },
+                     {
                          "nom":  "1.19",
                          "code":  43,
                          "date":  "2026-12-04",

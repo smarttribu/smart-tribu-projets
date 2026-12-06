@@ -318,9 +318,10 @@ function amFicheClient(){
 function amCompte(){
   fenetre('Compte', `${rJauges().replace('class="card jauges"', 'class="jauges" style="margin-bottom:10px"')}${blocApk()}${ligneNotifsRapides()}
     <button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(ouvrirMaj, 80)">${I.dl} Mises à jour</button>
+    <button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(changerMdp, 80)">🔑 Changer mon mot de passe</button>
     <div style="margin-top:8px">${typeof ligneSonIntro === 'function' ? ligneSonIntro() : ''}</div>
     <button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(() => montrerCgu(false), 80)">📄 Conditions d’utilisation</button>${ligneVersion()}`,
-    [{ t: 'Mon profil (vu par les clients)', c: 'ghost', f: () => setTimeout(profilArchitecte, 50) }, { t: '🔑 Changer mon mot de passe', c: 'ghost', f: () => changerMdp() }, { t: '↩ Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
+    [{ t: 'Mon profil (vu par les clients)', c: 'ghost', f: () => setTimeout(profilArchitecte, 50) }, { t: '↩ Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
 }
 
 function amReunions(){

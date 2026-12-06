@@ -76,6 +76,6 @@ function desactiverFond(){
 const ligneSonIntro = () => window.Android && Android.sonIntro ? `<button class="bt ghost large xp-son" style="margin-bottom:8px" onclick="LS.set('st_son_intro', LS.get('st_son_intro') === false);this.outerHTML=ligneSonIntro()">🔊 Son à l’ouverture : <b>${LS.get('st_son_intro') === false ? 'coupé' : 'activé'}</b></button>` : '';
 function reglagesClient(){
   const le = LS.get('st_cgu_' + (session ? session.uid : ''));
-  fenetre('Réglages', `<button class="bt ghost large" style="margin-bottom:8px" onclick="fermer();setTimeout(ouvrirMaj, 80)">${I.dl} Mises à jour</button>${ligneSonIntro()}<button class="bt ghost large" onclick="fermer();setTimeout(() => montrerCgu(false), 80)">📄 Conditions d’utilisation${le ? ' <small class="dim">(acceptées)</small>' : ''}</button>${typeof ligneVersion === 'function' ? ligneVersion() : ''}`,
+  fenetre('Réglages', `<button class="bt ghost large" style="margin-bottom:8px" onclick="fermer();setTimeout(ouvrirMaj, 80)">${I.dl} Mises à jour</button><button class="bt ghost large" style="margin-bottom:8px" onclick="fermer();setTimeout(changerMdp, 80)">🔑 Changer mon mot de passe</button>${ligneSonIntro()}<button class="bt ghost large" onclick="fermer();setTimeout(() => montrerCgu(false), 80)">📄 Conditions d’utilisation${le ? ' <small class="dim">(acceptées)</small>' : ''}</button>${typeof ligneVersion === 'function' ? ligneVersion() : ''}`,
     [{ t: '↩ Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
 }

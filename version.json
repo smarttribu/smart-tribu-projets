@@ -1,29 +1,15 @@
 {
-    "nom":  "1.19",
-    "code":  43,
+    "nom":  "1.19.1",
+    "code":  44,
     "apk":  "SmartTribuProjets.apk",
-    "date":  "2026-12-04",
+    "date":  "2026-12-06",
     "nouveautes_architecte":  [
-                                  "« Bonjour Hermann Churcky » avec le badge doré",
-                                  "Onglet Téléchargement sur l’accueil : mises à jour, recherche, historique des versions, installation et Play Protect expliqués",
-                                  "Documents du projet rangés en catégories : Plans, Pièces client, Factures, Reçus",
-                                  "Musique d’intro à l’ouverture (coupable dans Compte)",
-                                  "Conditions d’utilisation consultables dans Compte",
-                                  "Expérience améliorée (nouveautés en 2 min) réservée à votre compte : réglage unique dans la liste batterie d’Android",
-                                  "Autorisation batterie retirée de l’appli : installation comme avant la 1.18.5"
+                                  "Changer mon mot de passe : directement dans Compte, sous Mises à jour"
                               ],
     "nouveautes_client":  [
-                              "Onglet Téléchargement sur l’accueil : nouveautés de chaque version et aide à l’installation",
-                              "Documents rangés en catégories avec pictogrammes : À valider, Plans, Galerie, Mes pièces, Factures, Reçus",
-                              "Moyens de paiement plus lisibles (Virement bancaire)",
-                              "Musique d’intro à l’ouverture (coupable dans Réglages)",
-                              "Installation plus simple : l’appli ne demande plus de réglage de batterie"
+                              "Changer mon mot de passe : directement dans Réglages, sous Mises à jour"
                           ],
     "nouveautes":  [
-                       "Onglet Téléchargement sur l’accueil : nouveautés de chaque version et aide à l’installation",
-                       "Documents rangés en catégories avec pictogrammes : À valider, Plans, Galerie, Mes pièces, Factures, Reçus",
-                       "Moyens de paiement plus lisibles (Virement bancaire)",
-                       "Musique d’intro à l’ouverture (coupable dans Réglages)",
-                       "Installation plus simple : l’appli ne demande plus de réglage de batterie"
+                       "Changer mon mot de passe : directement dans Réglages, sous Mises à jour"
                    ]
 }
