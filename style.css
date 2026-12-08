@@ -1435,3 +1435,8 @@ html.clair .onglet.on,html.clair .onglet.on span{background:#073640!important;co
 html.clair .hero [style*="var(--epa)"],html.clair .side-total [style*="var(--epa)"]{color:#f5b041!important}html.clair .hero [style*="var(--rev)"],html.clair .side-total [style*="var(--rev)"]{color:#5eead4!important}
 html.clair .bt.ghost.rouge,html.clair .lien.doc-suppr{color:#be123c!important}
 html.clair .hero,html.clair .side-total{--epa:#f5b041;--rev:#5eead4}
+/* 1.20 : lueurs des cartes « À faire maintenant » bien visibles en mode clair */
+html.clair .cv-rail>.cv-af.ambre{background:linear-gradient(135deg,rgba(245,176,65,.42),#fffdf6 75%);border-color:rgba(217,119,6,.6);box-shadow:0 10px 24px -10px rgba(217,119,6,.55),0 0 0 3px rgba(245,176,65,.14)}
+html.clair .cv-rail>.cv-af.turq{background:linear-gradient(135deg,rgba(45,212,191,.38),#f8fffd 75%);border-color:rgba(13,148,136,.55);box-shadow:0 10px 24px -10px rgba(13,148,136,.5),0 0 0 3px rgba(45,212,191,.13)}
+html.clair .cv-rail>.cv-af.rouge{background:linear-gradient(135deg,rgba(251,113,133,.36),#fffafa 75%);border-color:rgba(225,29,72,.5);box-shadow:0 10px 24px -10px rgba(225,29,72,.45),0 0 0 3px rgba(251,113,133,.13)}
+html.clair .cv-rail>.cv-af.creme{background:linear-gradient(135deg,rgba(7,54,64,.12),#fff 75%);border-color:rgba(7,54,64,.35);box-shadow:0 10px 24px -10px rgba(7,54,64,.4)}
