@@ -96,7 +96,7 @@ function cvDonut(p, t){
   const T = tot(p) || 1, Pa = paye(p), pr = p.echeances.find(e => !e.paye), r = t / 2 - 9, c = 2 * Math.PI * r;
   const a1 = c * Pa / T, a2 = c * (pr ? pr.montant : 0) / T;
   const arc = (l, deb, coul) => `<circle cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="${coul}" stroke-width="12" stroke-dasharray="${l} ${c}" stroke-dashoffset="${-deb}" transform="rotate(-90 ${t/2} ${t/2})"/>`;
-  return `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}"><circle cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="12"/>${arc(a2, a1, 'var(--epa)')}${arc(a1, 0, 'var(--rev)')}</svg>`;
+  return `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}"><circle cx="${t/2}" cy="${t/2}" r="${r}" fill="none" class="cv-piste" stroke="rgba(255,255,255,.08)" stroke-width="12"/>${arc(a2, a1, 'var(--epa)')}${arc(a1, 0, 'var(--rev)')}</svg>`;
 }
 function cvPaiements(p){
   const T = tot(p), Pa = paye(p), proch = p.echeances.find(e => !e.paye), pc = T ? Math.round(Pa / T * 100) : 0;

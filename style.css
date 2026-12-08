@@ -1196,176 +1196,386 @@ i.reu{background:#60a5fa}i.ech{background:#f5b041}i.eta{background:#99f6e4}
 .seg button{border:0;background:none;color:#cfe3e1;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:9px;min-width:44px}
 .seg button.on{background:var(--cream);color:#073640}
 .aff-ex{margin:8px 0 0;font-size:12.5px;color:#9fb2b4}
+/* 1.20 : mode clair, fonds et bordures blancs translucides -> teinte de marque translucide (générés) */
+:where(html.clair) .badge{border:1px solid rgba(7,54,64,0.250);background:rgba(7,54,64,0.103)}
+:where(html.clair) .hero{border-color:rgba(7,54,64,0.250)}
+:where(html.clair) .hero::after{border:9px solid rgba(7,54,64,0.158)}
+:where(html.clair) .chip.avenir,:where(html.clair) .chip.lock{background:rgba(7,54,64,0.081)}
+:where(html.clair) .stack{background:rgba(7,54,64,0.092)}
+:where(html.clair) .bt.ghost{background:rgba(7,54,64,0.081)}
+:where(html.clair) .doc.ferme .icone{background:rgba(7,54,64,0.070)}
+:where(html.clair) .ouvrir{background:rgba(7,54,64,0.103);border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .pj.on{border-color:rgba(7,54,64,0.250)}
+:where(html.clair) .secret{border:1px dashed rgba(7,54,64,0.250)}
+:where(html.clair) .mini:hover{background:rgba(7,54,64,0.081)}
+:where(html.clair) .charge i{border:3px solid rgba(7,54,64,0.250)}
+:where(html.clair) #intro .cq{border:1.5px solid rgba(7,54,64,0.250)}
+:where(html.clair) #intro .ip-barre{background:rgba(7,54,64,0.120)}
+:where(html.clair) .puce{background:rgba(7,54,64,0.059);border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .puce.on{background:rgba(7,54,64,0.120)}
+:where(html.clair) .am-barre{background:rgba(7,54,64,0.092)}
+:where(html.clair) .am-onglets .onglet{background:rgba(7,54,64,0.059);border:1px solid rgba(7,54,64,0.146)}
+:where(html.clair) .am-actions>*{border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .bureau .mn.on{background:rgba(7,54,64,0.120)}
+:where(html.clair) .bureau .pj2.on{border-color:rgba(7,54,64,0.250)}
+:where(html.clair) .bo1{background:rgba(7,54,64,0.081)}
+:where(html.clair) .bureau .tabs{border-bottom:1px solid rgba(7,54,64,0.146)}
+:where(html.clair) .am-ordre .mini{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.146)}
+:where(html.clair) .am-glisse{background:rgba(7,54,64,0.120)!important}
+:where(html.clair) .am-crayon{background:rgba(7,54,64,0.103)!important;border:1px solid rgba(7,54,64,0.250)!important}
+:where(html.clair) .bureau .side-barre{background:rgba(7,54,64,0.103)}
+:where(html.clair) .ver{background:rgba(7,54,64,0.120)}
+:where(html.clair) .note-ch{background:rgba(7,54,64,0.070)}
+:where(html.clair) .choix{border:1px solid rgba(7,54,64,0.158);background:rgba(7,54,64,0.043)}
+:where(html.clair) .sous-card{background:rgba(7,54,64,0.048)}
+:where(html.clair) .tl:before{background:rgba(7,54,64,0.103)}
+:where(html.clair) .sw-in{background:rgba(7,54,64,0.120)}
+:where(html.clair) .bt.bt-wa{background:rgba(7,54,64,0.081)}
+:where(html.clair) .bureau .side-r2{background:rgba(7,54,64,0.048)}
+:where(html.clair) .maj-barre{background:rgba(7,54,64,0.103)}
+:where(html.clair) .pf-ic{background:rgba(7,54,64,0.103)}
+:where(html.clair) .lc-attente i{border:3px solid rgba(7,54,64,0.250)}
+:where(html.clair) .lc-zoom button{background:rgba(7,54,64,0.092)}
+:where(html.clair) #tirage{border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) #tirage:after{border:2.5px solid rgba(7,54,64,0.250)}
+:where(html.clair) .rib{background:rgba(7,54,64,0.048)}
+:where(html.clair) .rib-cp{border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .reu-date{background:rgba(7,54,64,0.103);border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .puces-r button.on{background:rgba(7,54,64,0.120)}
+:where(html.clair) .dc-tirets i{background:rgba(7,54,64,0.120)}
+:where(html.clair) .choix-plus{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .ve-ic{background:rgba(7,54,64,0.103)}
+:where(html.clair) .pe{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.194)}
+:where(html.clair) .frise-d b.v{background:rgba(7,54,64,0.120)}
+:where(html.clair) .frise-d s{background:rgba(7,54,64,0.120)}
+:where(html.clair) .bt-demande{background:rgba(7,54,64,0.070)!important}
+:where(html.clair) .bt-lire{background:rgba(7,54,64,0.120);border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .bt-lire:active{background:rgba(7,54,64,0.120)}
+:where(html.clair) .ap-doc{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .verif-carte{border:1px solid rgba(7,54,64,0.218)}
+:where(html.clair) .verif-l{border-top:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .cv-chip{background:rgba(7,54,64,0.120)}
+:where(html.clair) .cv-af.creme{border-color:rgba(7,54,64,0.250)}
+:where(html.clair) .cv-fi{background:rgba(7,54,64,0.103)}
+:where(html.clair) .cv-recu{border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .cv-onglets button{background:rgba(7,54,64,0.059)}
+:where(html.clair) .cv-barre{background:rgba(7,54,64,0.103)}
+:where(html.clair) .cv-avis{border-color:rgba(7,54,64,0.250)!important}
+:where(html.clair) .icone.act-demande{background:rgba(7,54,64,0.103)}
+:where(html.clair) .bt-fac{border:1px solid rgba(7,54,64,0.250);background:rgba(7,54,64,0.070)}
+:where(html.clair) .rel-apercu{background:rgba(7,54,64,0.081);border:1px solid rgba(7,54,64,0.194)}
+:where(html.clair) .am-marque{border-bottom:1px solid rgba(7,54,64,0.146)}
+:where(html.clair) .fx-l{border:1px solid rgba(7,54,64,0.170);background:rgba(7,54,64,0.043)}
+:where(html.clair) .fx-x:hover{background:rgba(7,54,64,0.081)}
+:where(html.clair) .fx-modeles button{border:1px dashed rgba(7,54,64,0.250)}
+:where(html.clair) .fx-bas{border-top:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .fx-som .gt{border-top:1px solid rgba(7,54,64,0.194)}
+:where(html.clair) .pc-et{border:1.5px dashed rgba(7,54,64,0.250)}
+:where(html.clair) .pc-f{background:rgba(7,54,64,0.054)}
+:where(html.clair) .pc-fi{background:rgba(7,54,64,0.092)}
+:where(html.clair) .icone.act-piece{background:rgba(7,54,64,0.103)}
+:where(html.clair) .fx-etat{background:rgba(7,54,64,0.070)}
+:where(html.clair) .xp{border:1px solid rgba(7,54,64,0.194)}
+:where(html.clair) .cv-maj{background:rgba(7,54,64,0.059);border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .maj-etat{background:rgba(7,54,64,0.070)}
+:where(html.clair) .maj-v{background:rgba(7,54,64,0.059)}
+:where(html.clair) .maj-d{border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .dc-cat{background:rgba(7,54,64,0.059);border:1px solid var(--border2,rgba(7,54,64,0.194))}
+:where(html.clair) .dc-cat .dc-ic{background:rgba(7,54,64,0.103)}
+:where(html.clair) .fc-act{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .fc-act span{background:rgba(7,54,64,0.120)}
+:where(html.clair) .fc-pj{border-bottom:1px solid rgba(7,54,64,0.122)}
+:where(html.clair) .fc-li{background:rgba(7,54,64,0.081)}
+:where(html.clair) .rech-champ{background:rgba(7,54,64,0.081);border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .rech-l{border-bottom:1px solid rgba(7,54,64,0.122)}
+:where(html.clair) .rech-l>span:first-child{background:rgba(7,54,64,0.103)}
+:where(html.clair) .tb-k>div{background:rgba(7,54,64,0.059);border:1px solid rgba(7,54,64,0.146)}
+:where(html.clair) .rel-l{border-bottom:1px solid rgba(7,54,64,0.134)}
+:where(html.clair) .rap-l{border-top:1px solid rgba(7,54,64,0.122)}
+:where(html.clair) .ann-r{border-bottom:1px solid rgba(7,54,64,0.122)}
+:where(html.clair) .cal-l{border-top:1px solid rgba(7,54,64,0.122)}
+:where(html.clair) .cal-d{background:rgba(7,54,64,0.081)}
+:where(html.clair) .pt-l{border-bottom:1px solid rgba(7,54,64,0.134)}
+:where(html.clair) .pt-av{background:rgba(7,54,64,0.120)}
+:where(html.clair) .pt-voit .chip{background:rgba(7,54,64,0.092)}
+:where(html.clair) .pt-new{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.230)}
+:where(html.clair) .hero::after{background:rgba(7,54,64,0.098)}
+:where(html.clair) .aff{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.230)}
+/* 1.20 : mode clair, fonds et bordures blancs translucides -> teinte de marque translucide (générés) */
+:where(html.clair) .badge{border:1px solid rgba(7,54,64,0.250);background:rgba(7,54,64,0.103)}
+:where(html.clair) .hero{border-color:rgba(7,54,64,0.250)}
+:where(html.clair) .hero::after{border:9px solid rgba(7,54,64,0.158)}
+:where(html.clair) .chip.avenir,:where(html.clair) .chip.lock{background:rgba(7,54,64,0.081)}
+:where(html.clair) .stack{background:rgba(7,54,64,0.092)}
+:where(html.clair) .bt.ghost{background:rgba(7,54,64,0.081)}
+:where(html.clair) .doc.ferme .icone{background:rgba(7,54,64,0.070)}
+:where(html.clair) .ouvrir{background:rgba(7,54,64,0.103);border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .pj.on{border-color:rgba(7,54,64,0.250)}
+:where(html.clair) .secret{border:1px dashed rgba(7,54,64,0.250)}
+:where(html.clair) .mini:hover{background:rgba(7,54,64,0.081)}
+:where(html.clair) .charge i{border:3px solid rgba(7,54,64,0.250)}
+:where(html.clair) #intro .cq{border:1.5px solid rgba(7,54,64,0.250)}
+:where(html.clair) #intro .ip-barre{background:rgba(7,54,64,0.120)}
+:where(html.clair) .puce{background:rgba(7,54,64,0.059);border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .puce.on{background:rgba(7,54,64,0.120)}
+:where(html.clair) .am-barre{background:rgba(7,54,64,0.092)}
+:where(html.clair) .am-onglets .onglet{background:rgba(7,54,64,0.059);border:1px solid rgba(7,54,64,0.146)}
+:where(html.clair) .am-actions>*{border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .bureau .mn.on{background:rgba(7,54,64,0.120)}
+:where(html.clair) .bureau .pj2.on{border-color:rgba(7,54,64,0.250)}
+:where(html.clair) .bo1{background:rgba(7,54,64,0.081)}
+:where(html.clair) .bureau .tabs{border-bottom:1px solid rgba(7,54,64,0.146)}
+:where(html.clair) .am-ordre .mini{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.146)}
+:where(html.clair) .am-glisse{background:rgba(7,54,64,0.120)!important}
+:where(html.clair) .am-crayon{background:rgba(7,54,64,0.103)!important;border:1px solid rgba(7,54,64,0.250)!important}
+:where(html.clair) .bureau .side-barre{background:rgba(7,54,64,0.103)}
+:where(html.clair) .ver{background:rgba(7,54,64,0.120)}
+:where(html.clair) .note-ch{background:rgba(7,54,64,0.070)}
+:where(html.clair) .choix{border:1px solid rgba(7,54,64,0.158);background:rgba(7,54,64,0.043)}
+:where(html.clair) .sous-card{background:rgba(7,54,64,0.048)}
+:where(html.clair) .tl:before{background:rgba(7,54,64,0.103)}
+:where(html.clair) .sw-in{background:rgba(7,54,64,0.120)}
+:where(html.clair) .bt.bt-wa{background:rgba(7,54,64,0.081)}
+:where(html.clair) .bureau .side-r2{background:rgba(7,54,64,0.048)}
+:where(html.clair) .maj-barre{background:rgba(7,54,64,0.103)}
+:where(html.clair) .pf-ic{background:rgba(7,54,64,0.103)}
+:where(html.clair) .lc-attente i{border:3px solid rgba(7,54,64,0.250)}
+:where(html.clair) .lc-zoom button{background:rgba(7,54,64,0.092)}
+:where(html.clair) #tirage{border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) #tirage:after{border:2.5px solid rgba(7,54,64,0.250)}
+:where(html.clair) .rib{background:rgba(7,54,64,0.048)}
+:where(html.clair) .rib-cp{border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .reu-date{background:rgba(7,54,64,0.103);border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .puces-r button.on{background:rgba(7,54,64,0.120)}
+:where(html.clair) .dc-tirets i{background:rgba(7,54,64,0.120)}
+:where(html.clair) .choix-plus{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .ve-ic{background:rgba(7,54,64,0.103)}
+:where(html.clair) .pe{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.194)}
+:where(html.clair) .frise-d b.v{background:rgba(7,54,64,0.120)}
+:where(html.clair) .frise-d s{background:rgba(7,54,64,0.120)}
+:where(html.clair) .bt-demande{background:rgba(7,54,64,0.070)!important}
+:where(html.clair) .bt-lire{background:rgba(7,54,64,0.120);border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .bt-lire:active{background:rgba(7,54,64,0.120)}
+:where(html.clair) .ap-doc{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .verif-carte{border:1px solid rgba(7,54,64,0.218)}
+:where(html.clair) .verif-l{border-top:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .cv-chip{background:rgba(7,54,64,0.120)}
+:where(html.clair) .cv-af.creme{border-color:rgba(7,54,64,0.250)}
+:where(html.clair) .cv-fi{background:rgba(7,54,64,0.103)}
+:where(html.clair) .cv-recu{border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .cv-onglets button{background:rgba(7,54,64,0.059)}
+:where(html.clair) .cv-barre{background:rgba(7,54,64,0.103)}
+:where(html.clair) .cv-avis{border-color:rgba(7,54,64,0.250)!important}
+:where(html.clair) .icone.act-demande{background:rgba(7,54,64,0.103)}
+:where(html.clair) .bt-fac{border:1px solid rgba(7,54,64,0.250);background:rgba(7,54,64,0.070)}
+:where(html.clair) .rel-apercu{background:rgba(7,54,64,0.081);border:1px solid rgba(7,54,64,0.194)}
+:where(html.clair) .am-marque{border-bottom:1px solid rgba(7,54,64,0.146)}
+:where(html.clair) .fx-l{border:1px solid rgba(7,54,64,0.170);background:rgba(7,54,64,0.043)}
+:where(html.clair) .fx-x:hover{background:rgba(7,54,64,0.081)}
+:where(html.clair) .fx-modeles button{border:1px dashed rgba(7,54,64,0.250)}
+:where(html.clair) .fx-bas{border-top:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .fx-som .gt{border-top:1px solid rgba(7,54,64,0.194)}
+:where(html.clair) .pc-et{border:1.5px dashed rgba(7,54,64,0.250)}
+:where(html.clair) .pc-f{background:rgba(7,54,64,0.054)}
+:where(html.clair) .pc-fi{background:rgba(7,54,64,0.092)}
+:where(html.clair) .icone.act-piece{background:rgba(7,54,64,0.103)}
+:where(html.clair) .fx-etat{background:rgba(7,54,64,0.070)}
+:where(html.clair) .xp{border:1px solid rgba(7,54,64,0.194)}
+:where(html.clair) .cv-maj{background:rgba(7,54,64,0.059);border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .maj-etat{background:rgba(7,54,64,0.070)}
+:where(html.clair) .maj-v{background:rgba(7,54,64,0.059)}
+:where(html.clair) .maj-d{border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .dc-cat{background:rgba(7,54,64,0.059);border:1px solid var(--border2,rgba(7,54,64,0.194))}
+:where(html.clair) .dc-cat .dc-ic{background:rgba(7,54,64,0.103)}
+:where(html.clair) .fc-act{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.170)}
+:where(html.clair) .fc-act span{background:rgba(7,54,64,0.120)}
+:where(html.clair) .fc-pj{border-bottom:1px solid rgba(7,54,64,0.122)}
+:where(html.clair) .fc-li{background:rgba(7,54,64,0.081)}
+:where(html.clair) .rech-champ{background:rgba(7,54,64,0.081);border:1px solid rgba(7,54,64,0.250)}
+:where(html.clair) .rech-l{border-bottom:1px solid rgba(7,54,64,0.122)}
+:where(html.clair) .rech-l>span:first-child{background:rgba(7,54,64,0.103)}
+:where(html.clair) .tb-k>div{background:rgba(7,54,64,0.059);border:1px solid rgba(7,54,64,0.146)}
+:where(html.clair) .rel-l{border-bottom:1px solid rgba(7,54,64,0.134)}
+:where(html.clair) .rap-l{border-top:1px solid rgba(7,54,64,0.122)}
+:where(html.clair) .ann-r{border-bottom:1px solid rgba(7,54,64,0.122)}
+:where(html.clair) .cal-l{border-top:1px solid rgba(7,54,64,0.122)}
+:where(html.clair) .cal-d{background:rgba(7,54,64,0.081)}
+:where(html.clair) .pt-l{border-bottom:1px solid rgba(7,54,64,0.134)}
+:where(html.clair) .pt-av{background:rgba(7,54,64,0.120)}
+:where(html.clair) .pt-voit .chip{background:rgba(7,54,64,0.092)}
+:where(html.clair) .pt-new{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.230)}
+:where(html.clair) .hero::after{background:rgba(7,54,64,0.098)}
+:where(html.clair) .aff{background:rgba(7,54,64,0.070);border:1px solid rgba(7,54,64,0.230)}
 /* 1.20 : mode clair, équivalents foncés générés automatiquement des couleurs claires du thème sombre (les réglages à la main suivent et priment) */
-html.clair .demo button{color:#4f6a70}
-html.clair .chip.ok{color:#0f766e}
-html.clair .chip.du{color:#92400e}
-html.clair .ib{color:#4f6a70}
-html.clair .bt.ghost{color:#4f6a70}
-html.clair .hero .lieu{color:#4f6a70}
-html.clair .k{color:#4f6a70}
-html.clair .prochaine{color:#92400e}
-html.clair .modal label{color:#4f6a70}
-html.clair .lbl{color:#4f6a70}
-html.clair .err{color:#be123c}
-html.clair .jauge .jt{color:#4f6a70}
-html.clair .bt.supp{color:#be123c}
-html.clair .puce{color:#4f6a70}
-html.clair .am-onglets .n{color:#92400e}
-html.clair .am-actions>*{color:#4f6a70}
-html.clair .bureau .mn{color:#4f6a70}
-html.clair .bureau .pj2{color:#4f6a70}
-html.clair .bo1{color:#4f6a70}
-html.clair .bureau .tab .n{color:#92400e}
-html.clair .am-statut.du{color:#92400e}
-html.clair .am-pai .pai-ok .pai-montant{color:#0f766e}
-html.clair .am-pai .pai-ok .titre{color:#0f766e}
-html.clair .am-pai .pai-date{color:#0f766e}
-html.clair .am-pai .pai-av .titre{color:#4f6a70}
-html.clair .am-pai .pai-av .pai-montant{color:#4f6a70}
-html.clair .am-pai .pai-du .pai-montant{color:#92400e}
-html.clair .etat-paye{color:#0f766e}
+:where(html.clair) .demo button{color:#4f6a70}
+:where(html.clair) .chip.ok{color:#0f766e}
+:where(html.clair) .chip.du{color:#92400e}
+:where(html.clair) .ib{color:#4f6a70}
+:where(html.clair) .bt.ghost{color:#4f6a70}
+:where(html.clair) .hero .lieu{color:#4f6a70}
+:where(html.clair) .k{color:#4f6a70}
+:where(html.clair) .prochaine{color:#92400e}
+:where(html.clair) .modal label{color:#4f6a70}
+:where(html.clair) .lbl{color:#4f6a70}
+:where(html.clair) .err{color:#be123c}
+:where(html.clair) .jauge .jt{color:#4f6a70}
+:where(html.clair) .bt.supp{color:#be123c}
+:where(html.clair) .puce{color:#4f6a70}
+:where(html.clair) .am-onglets .n{color:#92400e}
+:where(html.clair) .am-actions>*{color:#4f6a70}
+:where(html.clair) .bureau .mn{color:#4f6a70}
+:where(html.clair) .bureau .pj2{color:#4f6a70}
+:where(html.clair) .bo1{color:#4f6a70}
+:where(html.clair) .bureau .tab .n{color:#92400e}
+:where(html.clair) .am-statut.du{color:#92400e}
+:where(html.clair) .am-pai .pai-ok .pai-montant{color:#0f766e}
+:where(html.clair) .am-pai .pai-ok .titre{color:#0f766e}
+:where(html.clair) .am-pai .pai-date{color:#0f766e}
+:where(html.clair) .am-pai .pai-av .titre{color:#4f6a70}
+:where(html.clair) .am-pai .pai-av .pai-montant{color:#4f6a70}
+:where(html.clair) .am-pai .pai-du .pai-montant{color:#92400e}
+:where(html.clair) .etat-paye{color:#0f766e}
 html.clair
 .liste-maj{color:#4f6a70}
-html.clair .pill-v.ok{color:#0f766e}
-html.clair .pill-v.at{color:#92400e}
-html.clair .pill-v.mo{color:#be123c}
-html.clair .alerte-v .k{color:#92400e}
-html.clair .note-ch{color:#4f6a70}
-html.clair .tl q{color:#4f6a70}
+:where(html.clair) .pill-v.ok{color:#0f766e}
+:where(html.clair) .pill-v.at{color:#92400e}
+:where(html.clair) .pill-v.mo{color:#be123c}
+:where(html.clair) .alerte-v .k{color:#92400e}
+:where(html.clair) .note-ch{color:#4f6a70}
+:where(html.clair) .tl q{color:#4f6a70}
 html.clair
 .bt.bt-wa{color:#4f6a70}
-html.clair .maj-info{color:#92400e}
-html.clair .maj-info.err{color:#be123c}
-html.clair .doc-suppr{color:#be123c}
-html.clair .lc-num{color:#4f6a70}
-html.clair .lc-zoom span{color:#4f6a70}
-html.clair .bt-apk .ico{color:#15803d}
-html.clair .ib.cloche{color:#0f766e}
-html.clair .icone.act-reunion{color:#15803d}
-html.clair .pay-montant b{color:#92400e}
-html.clair .code-momo{color:#92400e}
-html.clair .ic-reu{color:#0f766e}
-html.clair .bt-meet{color:#0f766e}
-html.clair .bt.rouge{color:#be123c}
-html.clair .puces-r button{color:#4f6a70}
-html.clair .bt-notif svg.pic{color:#0f766e}
-html.clair .bt-apk.bt-win .ico{color:#1d4ed8}
-html.clair .dc-texte p{color:#4f6a70}
-html.clair .dc-passer{color:#4f6a70}
-html.clair .choix-plus small{color:#4f6a70}
-html.clair .pe{color:#4f6a70}
-html.clair .pil-d.att{color:#92400e}
-html.clair .pil-d.etu{color:#0f766e}
-html.clair .pil-d.ok{color:#0f766e}
-html.clair .pil-d.ref{color:#be123c}
-html.clair .demande-a .ld span{color:#4f6a70}
-html.clair .demande-a .besoin{color:#4f6a70}
-html.clair .act-d .refus{color:#be123c}
-html.clair .frise-d{color:#4f6a70}
-html.clair .frise-d b.v{color:#4f6a70}
-html.clair .bt-demande small{color:#4f6a70}
+:where(html.clair) .maj-info{color:#92400e}
+:where(html.clair) .maj-info.err{color:#be123c}
+:where(html.clair) .doc-suppr{color:#be123c}
+:where(html.clair) .lc-num{color:#4f6a70}
+:where(html.clair) .lc-zoom span{color:#4f6a70}
+:where(html.clair) .bt-apk .ico{color:#15803d}
+:where(html.clair) .ib.cloche{color:#0f766e}
+:where(html.clair) .icone.act-reunion{color:#15803d}
+:where(html.clair) .pay-montant b{color:#92400e}
+:where(html.clair) .code-momo{color:#92400e}
+:where(html.clair) .ic-reu{color:#0f766e}
+:where(html.clair) .bt-meet{color:#0f766e}
+:where(html.clair) .bt.rouge{color:#be123c}
+:where(html.clair) .puces-r button{color:#4f6a70}
+:where(html.clair) .bt-notif svg.pic{color:#0f766e}
+:where(html.clair) .bt-apk.bt-win .ico{color:#1d4ed8}
+:where(html.clair) .dc-texte p{color:#4f6a70}
+:where(html.clair) .dc-passer{color:#4f6a70}
+:where(html.clair) .choix-plus small{color:#4f6a70}
+:where(html.clair) .pe{color:#4f6a70}
+:where(html.clair) .pil-d.att{color:#92400e}
+:where(html.clair) .pil-d.etu{color:#0f766e}
+:where(html.clair) .pil-d.ok{color:#0f766e}
+:where(html.clair) .pil-d.ref{color:#be123c}
+:where(html.clair) .demande-a .ld span{color:#4f6a70}
+:where(html.clair) .demande-a .besoin{color:#4f6a70}
+:where(html.clair) .act-d .refus{color:#be123c}
+:where(html.clair) .frise-d{color:#4f6a70}
+:where(html.clair) .frise-d b.v{color:#4f6a70}
+:where(html.clair) .bt-demande small{color:#4f6a70}
 html.clair
 .bt-maintien{color:#be123c}
-html.clair .verif-ico.ok{color:#0f766e}
-html.clair .verif-ico.ann{color:#92400e}
-html.clair .verif-ico.ko{color:#be123c}
-html.clair .verif-titre.ok{color:#0f766e}
-html.clair .verif-titre.ann{color:#92400e}
-html.clair .verif-titre.ko{color:#be123c}
-html.clair .cv-horsligne{color:#92400e}
-html.clair .cv-chip.ok{color:#0f766e}
-html.clair .cv-chip.du{color:#92400e}
-html.clair .cv-chip.retard{color:#be123c}
-html.clair .cv-sous{color:#4f6a70}
-html.clair .cv-et.fini span{color:#0f766e}
-html.clair .cv-af.ambre small{color:#92400e}
-html.clair .cv-af.turq small{color:#0f766e}
-html.clair .cv-af.rouge small{color:#be123c}
-html.clair .cv-ajour>svg{color:#0f766e}
-html.clair .cv-ph small{color:#92400e}
-html.clair .cv-hl.ok .cv-hm>b{color:#0f766e}
-html.clair .cv-k{color:#92400e}
-html.clair .cv-rg q{color:#4f6a70}
-html.clair .cv-et5{color:#92400e}
-html.clair .cv-avis-ok q{color:#4f6a70}
-html.clair .cv-notes button.on{color:#92400e}
-html.clair .bt-recu.fait{color:#0f766e}
-html.clair .aide-pp{color:#4f6a70}
-html.clair .aide-pp summary{color:#92400e}
-html.clair .icone.act-validation{color:#0f766e}
-html.clair .icone.act-avis{color:#92400e}
+:where(html.clair) .verif-ico.ok{color:#0f766e}
+:where(html.clair) .verif-ico.ann{color:#92400e}
+:where(html.clair) .verif-ico.ko{color:#be123c}
+:where(html.clair) .verif-titre.ok{color:#0f766e}
+:where(html.clair) .verif-titre.ann{color:#92400e}
+:where(html.clair) .verif-titre.ko{color:#be123c}
+:where(html.clair) .cv-horsligne{color:#92400e}
+:where(html.clair) .cv-chip.ok{color:#0f766e}
+:where(html.clair) .cv-chip.du{color:#92400e}
+:where(html.clair) .cv-chip.retard{color:#be123c}
+:where(html.clair) .cv-sous{color:#4f6a70}
+:where(html.clair) .cv-et.fini span{color:#0f766e}
+:where(html.clair) .cv-af.ambre small{color:#92400e}
+:where(html.clair) .cv-af.turq small{color:#0f766e}
+:where(html.clair) .cv-af.rouge small{color:#be123c}
+:where(html.clair) .cv-ajour>svg{color:#0f766e}
+:where(html.clair) .cv-ph small{color:#92400e}
+:where(html.clair) .cv-hl.ok .cv-hm>b{color:#0f766e}
+:where(html.clair) .cv-k{color:#92400e}
+:where(html.clair) .cv-rg q{color:#4f6a70}
+:where(html.clair) .cv-et5{color:#92400e}
+:where(html.clair) .cv-avis-ok q{color:#4f6a70}
+:where(html.clair) .cv-notes button.on{color:#92400e}
+:where(html.clair) .bt-recu.fait{color:#0f766e}
+:where(html.clair) .aide-pp{color:#4f6a70}
+:where(html.clair) .aide-pp summary{color:#92400e}
+:where(html.clair) .icone.act-validation{color:#0f766e}
+:where(html.clair) .icone.act-avis{color:#92400e}
 html.clair
 .bt-rel{color:#be123c}
-html.clair .bt-rel.fait{color:#0f766e}
-html.clair .bt-fac.fait{color:#92400e}
-html.clair .rel-ic{color:#be123c}
-html.clair .cv-alerte .rel-ic{color:#92400e}
-html.clair .icone.act-relance{color:#be123c}
-html.clair .fx-titre .ok{color:#0f766e}
-html.clair .fx-titre .ko{color:#be123c}
-html.clair .fx-l.off .fx-lt{color:#0f766e}
-html.clair .fx-som .vert{color:#0f766e}
-html.clair .fx-som .rouge{color:#be123c}
-html.clair .pc-carte.ok .pc-et{color:#0f766e}
+:where(html.clair) .bt-rel.fait{color:#0f766e}
+:where(html.clair) .bt-fac.fait{color:#92400e}
+:where(html.clair) .rel-ic{color:#be123c}
+:where(html.clair) .cv-alerte .rel-ic{color:#92400e}
+:where(html.clair) .icone.act-relance{color:#be123c}
+:where(html.clair) .fx-titre .ok{color:#0f766e}
+:where(html.clair) .fx-titre .ko{color:#be123c}
+:where(html.clair) .fx-l.off .fx-lt{color:#0f766e}
+:where(html.clair) .fx-som .vert{color:#0f766e}
+:where(html.clair) .fx-som .rouge{color:#be123c}
+:where(html.clair) .pc-carte.ok .pc-et{color:#0f766e}
 html.clair
 .nr-ic{color:#0f766e}
-html.clair .fx-sup{color:#be123c}
-html.clair .xp-t.plus{color:#0f766e}
-html.clair .xp-t.moins{color:#92400e}
-html.clair .cv-maj-ic{color:#0f766e}
-html.clair .cv-maj.dispo .cv-maj-ic{color:#92400e}
-html.clair .dc-cat.alerte:not(.on) .dc-ic{color:#92400e}
-html.clair .xp-ic svg.pic{color:#92400e}
-html.clair .chip.beta{color:#6d28d9}
-html.clair .t-ic svg.pic{color:#6d28d9}
-html.clair .beta-info{color:#4f6a70}
-html.clair .beta-info>svg.pic{color:#6d28d9}
-html.clair .beta-info b{color:#6d28d9}
-html.clair .fc-tel{color:#4f6a70}
-html.clair .fc-st{color:#4f6a70}
-html.clair .fc-act{color:#4f6a70}
-html.clair .fc-act.wa span{color:#15803d}
-html.clair .fc-kpis small{color:#4f6a70}
-html.clair .fc-li{color:#0f766e}
-html.clair .fc-beta>svg.pic{color:#6d28d9}
-html.clair .fc-beta span{color:#4f6a70}
+:where(html.clair) .fx-sup{color:#be123c}
+:where(html.clair) .xp-t.plus{color:#0f766e}
+:where(html.clair) .xp-t.moins{color:#92400e}
+:where(html.clair) .cv-maj-ic{color:#0f766e}
+:where(html.clair) .cv-maj.dispo .cv-maj-ic{color:#92400e}
+:where(html.clair) .dc-cat.alerte:not(.on) .dc-ic{color:#92400e}
+:where(html.clair) .xp-ic svg.pic{color:#92400e}
+:where(html.clair) .chip.beta{color:#6d28d9}
+:where(html.clair) .t-ic svg.pic{color:#6d28d9}
+:where(html.clair) .beta-info{color:#4f6a70}
+:where(html.clair) .beta-info>svg.pic{color:#6d28d9}
+:where(html.clair) .beta-info b{color:#6d28d9}
+:where(html.clair) .fc-tel{color:#4f6a70}
+:where(html.clair) .fc-st{color:#4f6a70}
+:where(html.clair) .fc-act{color:#4f6a70}
+:where(html.clair) .fc-act.wa span{color:#15803d}
+:where(html.clair) .fc-kpis small{color:#4f6a70}
+:where(html.clair) .fc-li{color:#0f766e}
+:where(html.clair) .fc-beta>svg.pic{color:#6d28d9}
+:where(html.clair) .fc-beta span{color:#4f6a70}
 html.clair
 .cv-beta{color:#6d28d9}
-html.clair .cv-beta>svg.pic{color:#6d28d9}
-html.clair .cv-beta-t small{color:#6d28d9}
-html.clair .sug-ech small{color:#4f6a70}
-html.clair .rech-champ svg.pic{color:#4f6a70}
-html.clair .rech-g{color:#4f6a70}
-html.clair .rech-l small{color:#4f6a70}
-html.clair .tb-mois .k{color:#4f6a70}
-html.clair .tb-k small{color:#4f6a70}
-html.clair .tb-k span{color:#4f6a70}
-html.clair .tb-k .rouge b{color:#be123c}
-html.clair .tb-b small{color:#4f6a70}
-html.clair .ann-t small{color:#4f6a70}
-html.clair .ann-aide{color:#4f6a70}
-html.clair .ann-r .rep{color:#0f766e}
-html.clair .cal-j b{color:#4f6a70}
-html.clair .cal-j span{color:#4f6a70}
-html.clair .cal-leg{color:#4f6a70}
-html.clair .cal-d small{color:#4f6a70}
-html.clair .pt-voit .chip{color:#0f766e}
-html.clair .pt-q{color:#4f6a70}
-html.clair .pt-bandeau{color:#1d4ed8}
-html.clair .pt-bandeau svg.pic{color:#1d4ed8}
-html.clair .pt-ko>svg.pic{color:#be123c}
-html.clair .pt-ko p{color:#4f6a70}
-html.clair .aff-t{color:#4f6a70}
-html.clair .seg button{color:#0f766e}
-html.clair .aff-ex{color:#4f6a70}
-html.clair .aff-th>span small{color:#4f6a70}
-html.clair .it-demo small{color:#4f6a70}
-html.clair .lc-aide button{color:#92400e}
-html.clair [style*="color:#99f6e4"],html.clair [style*="color: #99f6e4"]{color:#0f766e!important}
-html.clair [style*="color:#f5b041"],html.clair [style*="color: #f5b041"]{color:#92400e!important}
-html.clair [style*="color:#fda4af"],html.clair [style*="color: #fda4af"]{color:#be123c!important}
-html.clair [style*="color:#fde68a"],html.clair [style*="color: #fde68a"]{color:#92400e!important}
+:where(html.clair) .cv-beta>svg.pic{color:#6d28d9}
+:where(html.clair) .cv-beta-t small{color:#6d28d9}
+:where(html.clair) .sug-ech small{color:#4f6a70}
+:where(html.clair) .rech-champ svg.pic{color:#4f6a70}
+:where(html.clair) .rech-g{color:#4f6a70}
+:where(html.clair) .rech-l small{color:#4f6a70}
+:where(html.clair) .tb-mois .k{color:#4f6a70}
+:where(html.clair) .tb-k small{color:#4f6a70}
+:where(html.clair) .tb-k span{color:#4f6a70}
+:where(html.clair) .tb-k .rouge b{color:#be123c}
+:where(html.clair) .tb-b small{color:#4f6a70}
+:where(html.clair) .ann-t small{color:#4f6a70}
+:where(html.clair) .ann-aide{color:#4f6a70}
+:where(html.clair) .ann-r .rep{color:#0f766e}
+:where(html.clair) .cal-j b{color:#4f6a70}
+:where(html.clair) .cal-j span{color:#4f6a70}
+:where(html.clair) .cal-leg{color:#4f6a70}
+:where(html.clair) .cal-d small{color:#4f6a70}
+:where(html.clair) .pt-voit .chip{color:#0f766e}
+:where(html.clair) .pt-q{color:#4f6a70}
+:where(html.clair) .pt-bandeau{color:#1d4ed8}
+:where(html.clair) .pt-bandeau svg.pic{color:#1d4ed8}
+:where(html.clair) .pt-ko>svg.pic{color:#be123c}
+:where(html.clair) .pt-ko p{color:#4f6a70}
+:where(html.clair) .aff-t{color:#4f6a70}
+:where(html.clair) .seg button{color:#0f766e}
+:where(html.clair) .aff-ex{color:#4f6a70}
+:where(html.clair) .aff-th>span small{color:#4f6a70}
+:where(html.clair) .it-demo small{color:#4f6a70}
+:where(html.clair) .lc-aide button{color:#92400e}
+:where(html.clair) [style*="color:#99f6e4"],:where(html.clair) [style*="color: #99f6e4"]{color:#0f766e!important}
+:where(html.clair) [style*="color:#f5b041"],:where(html.clair) [style*="color: #f5b041"]{color:#92400e!important}
+:where(html.clair) [style*="color:#fda4af"],:where(html.clair) [style*="color: #fda4af"]{color:#be123c!important}
+:where(html.clair) [style*="color:#fde68a"],:where(html.clair) [style*="color: #fde68a"]{color:#92400e!important}
 html.clair{--bg:#f4f1e6;--card:rgba(255,255,255,.92);--card2:#fff;--border:rgba(7,54,64,.12);--border2:rgba(7,54,64,.2);--text:#10282e;--muted:#4f6a70;--dim:#6d8589;--cream:#073640}
 html.clair body{background:#f4f1e6}
 html.clair .hero{background:linear-gradient(135deg,#0e5363,#073640);color:#fff}html.clair .hero .grad,html.clair .hero .pc{color:#ffffc3;-webkit-text-fill-color:#ffffc3}
@@ -1453,3 +1663,19 @@ html.clair .cv-rail>.cv-af.creme{background:linear-gradient(135deg,rgba(7,54,64,
 html.clair .cal-d{background:#fff;box-shadow:0 4px 12px -6px rgba(7,54,64,.35),0 0 0 1px rgba(7,54,64,.08)}html.clair .cal-d b{color:#10282e}
 html.clair .cal-d.c-reu small{background:#2563eb}html.clair .cal-d.c-ech small{background:#f59e0b}
 html.clair .dc-cat.on .dc-ic{background:rgba(255,255,195,.16);color:#ffffc3}
+/* 1.20 : icônes en mode clair (la « crème » devient foncée : la couleur de marque posée dessus devient claire) */
+html.clair{--brand:#ffffc3}
+html.clair .badge-v{filter:drop-shadow(0 0 .6px rgba(90,60,0,.95)) drop-shadow(0 1px 2px rgba(120,80,0,.35))}
+html.clair .fc-act.wa span{background:rgba(22,163,74,.14);color:#15803d}
+html.clair .lab-d,html.clair .cat-etapes .grp{color:#4f6a70}
+html.clair .cv-piste{stroke:rgba(7,54,64,.1)}
+html.clair .fc-act .wa-glyph{fill:#15803d}
+html.clair .an-piste{stroke:rgba(7,54,64,.12)}html.clair .hero .an-piste,html.clair .side-total .an-piste{stroke:rgba(255,255,255,.14)}
+html.clair .puce.on{background:#073640;border-color:#073640;color:#ffffc3}
+/* 1.20 : halos d'arrière-plan doux en mode clair (ceux du thème sombre salissaient le fond) */
+html.clair .g1{background:radial-gradient(circle,rgba(14,83,99,.10) 0%,transparent 68%)}
+html.clair .g2{background:radial-gradient(circle,rgba(245,176,65,.12) 0%,transparent 68%)}
+html.clair .g3{background:radial-gradient(circle,rgba(7,54,64,.07) 0%,transparent 68%)}
+html.clair .am-onglets .onglet:not(.on),html.clair .dc-cat:not(.on){background:#fff;border-color:rgba(7,54,64,.12);box-shadow:0 2px 8px -4px rgba(7,54,64,.25);color:#24434a}
+html.clair .dc-cat:not(.on) b{color:#10282e}html.clair .dc-cat:not(.on) .dc-ic{background:rgba(7,54,64,.07);color:#073640}
+html.clair .bureau .side .pj2.on{background:#fff!important;color:#073640!important;box-shadow:inset 3px 0 0 #073640,0 4px 12px -6px rgba(7,54,64,.3)}html.clair .bureau .side .pj2.on small{color:#4f6a70!important}

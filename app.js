@@ -726,7 +726,7 @@ const tot = p => p.echeances.reduce((a, e) => a + e.montant, 0);
 const paye = p => p.echeances.reduce((a, e) => a + (e.paye ? e.montant : 0), 0);
 const ech = (p, id) => p.echeances.find(e => e.id === id);
 const libre = (p, d) => !d.e || !!(ech(p, d.e) || {}).paye;
-function anneau(pc, t){ const r = t/2 - 6, c = 2 * Math.PI * r; return `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}"><circle cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="7"/><circle class="av" cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="#ffffc3" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c*pc/100} ${c}" transform="rotate(-90 ${t/2} ${t/2})"/></svg>`; }
+function anneau(pc, t){ const r = t/2 - 6, c = 2 * Math.PI * r; return `<svg width="${t}" height="${t}" viewBox="0 0 ${t} ${t}"><circle cx="${t/2}" cy="${t/2}" r="${r}" fill="none" class="an-piste" stroke="rgba(255,255,255,.1)" stroke-width="7"/><circle class="av" cx="${t/2}" cy="${t/2}" r="${r}" fill="none" stroke="#ffffc3" stroke-width="7" stroke-linecap="round" stroke-dasharray="${c*pc/100} ${c}" transform="rotate(-90 ${t/2} ${t/2})"/></svg>`; }
 function pile(p){ const T = tot(p) || 1, pr = p.echeances.find(e => !e.paye); return `<div class="stack"><i style="width:${paye(p)/T*100}%;background:var(--rev)"></i><i style="width:${(pr ? pr.montant : 0)/T*100}%;background:var(--epa)"></i></div>`; }
 function choisir(id){ S.sel = id; S.vueArchi = 'projet'; LS.set('st_sel', id); render(); window.scrollTo(0, 0); }
 
