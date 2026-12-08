@@ -411,3 +411,10 @@ rArchiBureau = function(){
   const horloge = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M5 3 2 6M19 3l3 3"/></svg>';
   Object.assign(ICO_ACT, { rappel: horloge, paiement: PIC('valide'), document: PIC('documents'), facture: PIC('documents'), message: PIC('envoyer') });
 })();
+
+/* 1.20 : la frontière de la barre d'état n'apparaît qu'en défilant */
+(function(){
+  let f = null;
+  const maj = () => { const d = window.scrollY > 4; if (d !== f){ f = d; document.documentElement.classList.toggle('defile', d); } };
+  window.addEventListener('scroll', maj, { passive: true }); maj();
+})();
