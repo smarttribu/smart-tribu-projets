@@ -1679,3 +1679,23 @@ html.clair .g3{background:radial-gradient(circle,rgba(7,54,64,.07) 0%,transparen
 html.clair .am-onglets .onglet:not(.on),html.clair .dc-cat:not(.on){background:#fff;border-color:rgba(7,54,64,.12);box-shadow:0 2px 8px -4px rgba(7,54,64,.25);color:#24434a}
 html.clair .dc-cat:not(.on) b{color:#10282e}html.clair .dc-cat:not(.on) .dc-ic{background:rgba(7,54,64,.07);color:#073640}
 html.clair .bureau .side .pj2.on{background:#fff!important;color:#073640!important;box-shadow:inset 3px 0 0 #073640,0 4px 12px -6px rgba(7,54,64,.3)}html.clair .bureau .side .pj2.on small{color:#4f6a70!important}
+/* 1.20 : dégradés vers le noir du thème sombre -> dégradés clairs ; avatars des clients ; tableau de bord du mois */
+html.clair .alerte-v{background:linear-gradient(135deg,rgba(245,176,65,.30),#fffdf6 72%)!important;border-color:rgba(217,119,6,.5)!important;box-shadow:0 10px 24px -12px rgba(217,119,6,.5)}
+html.clair .alerte-v .chip.du{background:rgba(245,176,65,.2);color:#92400e}
+html.clair .bt-apk{background:linear-gradient(135deg,rgba(61,220,132,.24),#fff 72%);border-color:rgba(22,163,74,.35)}
+html.clair .bt-apk.bt-win{background:linear-gradient(135deg,rgba(0,120,212,.2),#fff 72%);border-color:rgba(0,120,212,.35)}
+html.clair .dc-degrade{background:linear-gradient(180deg,rgba(255,255,255,.4) 0%,rgba(255,255,255,0) 22%,rgba(7,54,64,0) 40%,rgba(7,54,64,.55) 62%,#0b4552 80%,#073640 100%)}
+.ligne>.av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:13.5px;font-weight:800;letter-spacing:.02em;background:linear-gradient(135deg,#0e5363,#073640);color:#ffffc3;box-shadow:0 0 0 2px rgba(255,255,195,.14)}
+html.clair .ligne>.av{box-shadow:0 0 0 2px #fff,0 4px 10px -4px rgba(7,54,64,.45)}
+.ligne>.av.av-beta{box-shadow:0 0 0 2px rgba(196,181,253,.35)}
+.tb-mois .k{text-transform:none}
+html.clair .tb-mois .k{color:#073640;font-weight:700;font-size:13px}
+html.clair .tb-k>div{background:#fff;border-color:rgba(7,54,64,.12);box-shadow:0 4px 12px -8px rgba(7,54,64,.35)}
+html.clair .tb-k>div:first-child{background:linear-gradient(135deg,rgba(45,212,191,.16),#fff 70%);border-color:rgba(13,148,136,.35)}
+html.clair .tb-k>div:nth-child(2){background:linear-gradient(135deg,rgba(245,176,65,.18),#fff 70%);border-color:rgba(217,119,6,.35)}
+html.clair .tb-k .rouge{background:linear-gradient(135deg,rgba(244,63,94,.14),#fff 70%)!important;border-color:rgba(225,29,72,.4)!important}
+html.clair .tb-k small{color:#24434a;font-weight:600}
+html.clair .tb-b i{background:linear-gradient(180deg,#5eead4,#14b8a6)}
+html.clair .tb-b.on i{background:linear-gradient(180deg,#0e5363,#073640)}
+html.clair .tb-b small{color:#24434a;font-weight:600}html.clair .tb-b.on small{color:#073640;font-weight:800}
+.tb-ret h3{justify-content:flex-start}
