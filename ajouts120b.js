@@ -405,3 +405,9 @@ rArchiBureau = function(){
   if (M.page === 'projets' || M.page === 'projet'){ const extra = (window.carteMaj ? carteMaj() : '') + carteRappels(); if (extra) h = h.replace('<main class="main">', '<main class="main">' + extra); }
   return h;
 };
+
+/* 1.20 : icônes d'activité manquantes (le rappel s'affichait avec un simple point) */
+(function(){
+  const horloge = '<svg class="pic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M5 3 2 6M19 3l3 3"/></svg>';
+  Object.assign(ICO_ACT, { rappel: horloge, paiement: PIC('valide'), document: PIC('documents'), facture: PIC('documents'), message: PIC('envoyer') });
+})();

@@ -994,7 +994,7 @@ function jourAct(d){
   const ecart = Math.round((a - k) / 864e5);
   return ecart === 0 ? 'AUJOURD’HUI' : ecart === 1 ? 'HIER' : j.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
 }
-const ligneAct = (a, avecJour) => `<div class="ligne"><div class="icone act-${a.type}">${ICO_ACT[a.type] || '•'}</div><div class="grow"><div class="titre">${esc(a.titre)}</div><div class="dim">${esc(a.texte)}</div></div><span class="dim num" style="white-space:nowrap">${avecJour && jourAct(a.cree_le) !== 'AUJOURD’HUI' ? jourAct(a.cree_le).toLowerCase() + ', ' : ''}${heureAct(a.cree_le)}</span></div>`;
+const ligneAct = (a, avecJour) => `<div class="ligne"><div class="icone act-${a.type}">${ICO_ACT[a.type] || PIC('activite')}</div><div class="grow"><div class="titre">${esc(a.titre)}</div><div class="dim">${esc(a.texte)}</div></div><span class="dim num" style="white-space:nowrap">${avecJour && jourAct(a.cree_le) !== 'AUJOURD’HUI' ? jourAct(a.cree_le).toLowerCase() + ', ' : ''}${heureAct(a.cree_le)}</span></div>`;
 function rActivite(){
   const f = S.filtreAct || { type: '', client: '' }, toutes = S.activites || [];
   const clients = []; S.projets.forEach(p => { if (p.client.id && !clients.some(c => c.id === p.client.id)) clients.push(p.client); });
