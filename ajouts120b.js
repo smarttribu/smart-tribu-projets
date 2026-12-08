@@ -418,3 +418,14 @@ rArchiBureau = function(){
   const maj = () => { const d = window.scrollY > 4; if (d !== f){ f = d; document.documentElement.classList.toggle('defile', d); } };
   window.addEventListener('scroll', maj, { passive: true }); maj();
 })();
+
+/* 1.20 : fond de la barre d'état = copie des halos de la page, synchronisés (aucune cassure de couleur) */
+(function(){
+  const b = document.createElement('div'); b.id = 'barre-fond';
+  const origs = [...document.querySelectorAll('body > .glow')];
+  const copies = origs.map(g => { const c = g.cloneNode(); b.appendChild(c); return c; });
+  document.body.appendChild(b);
+  const sync = () => origs.forEach((g, i) => { try { const a = g.getAnimations()[0], c = copies[i].getAnimations()[0]; if (a && c) c.currentTime = a.currentTime; } catch(e){} });
+  sync(); setTimeout(sync, 0); requestAnimationFrame(sync); setInterval(sync, 3000); window._syncBarre = sync;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+})();
