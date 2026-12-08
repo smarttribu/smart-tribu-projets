@@ -139,8 +139,8 @@ ouvrirPlus = function(){ _ouvrirPlus1(); const b = document.querySelectorAll('#m
 const CAL = { m: 0 };
 function evenementsProjet(p){
   const ev = [];
-  p.echeances.forEach(e => { if (e.date && !e.paye) ev.push({ d: e.date, t: 'Échéance : ' + e.lib, s: F(e.montant), k: 'ech' }); });
-  reunionsDe(p).forEach(r => { if (r.debut && r.statut !== 'annulee') ev.push({ d: r.debut.slice(0, 10), h: r.debut, duree: r.duree_min || 45, t: 'Réunion : ' + (r.objet || 'réunion'), s: new Date(r.debut).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + (r.lien ? ' · en visio' : ''), k: 'reu' }); });
+  p.echeances.forEach(e => { if (e.date && !e.paye) ev.push({ d: e.date, t: 'Échéance : ' + e.lib, s: F(e.montant), k: 'c-ech' }); });
+  reunionsDe(p).forEach(r => { if (r.debut && r.statut !== 'annulee') ev.push({ d: r.debut.slice(0, 10), h: r.debut, duree: r.duree_min || 45, t: 'Réunion : ' + (r.objet || 'réunion'), s: new Date(r.debut).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + (r.lien ? ' · en visio' : ''), k: 'c-reu' }); });
   return ev.sort((a, b) => a.d < b.d ? -1 : 1);
 }
 function calendrierProjet(p){
@@ -152,8 +152,8 @@ function calendrierProjet(p){
   window._calEv = ev.filter(x => x.d >= a).slice(0, 4);
   return `<div class="card cal"><h3><button class="mini" onclick="CAL.m--;render()" title="Mois précédent">‹</button> Calendrier <small>${d0.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</small> <button class="mini" onclick="CAL.m++;render()" title="Mois suivant">›</button></h3>
     <div class="cal-j">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<b>${x}</b>`).join('')}${cases.join('')}</div>
-    <div class="cal-leg"><span><i class="reu"></i>Réunion</span><span><i class="ech"></i>Échéance</span></div>
-    ${_calEv.length ? _calEv.map((x, i) => { const dd = new Date(x.d + 'T12:00'); return `<div class="cal-l"><div class="cal-d ${x.k}"><small>${MOIS_C[dd.getMonth()]}</small><b>${dd.getDate()}</b></div><div class="grow"><b>${esc(x.t)}</b><span class="dim">${esc(x.s)}</span></div><button class="mini" title="Ajouter à mon agenda" onclick="agendaUn(${i})">${PIC('reunions')}</button></div>`; }).join('')
+    <div class="cal-leg"><span><i class="c-reu"></i>Réunion</span><span><i class="c-ech"></i>Échéance</span></div>
+    ${_calEv.length ? _calEv.map((x, i) => { const dd = new Date(x.d + 'T12:00'); return `<div class="cal-l"><div class="cal-d ${x.k}"><small>${MOIS_C[dd.getMonth()].replace('.', '')}</small><b>${dd.getDate()}</b></div><div class="grow"><b>${esc(x.t)}</b><span class="dim">${esc(x.s)}</span></div><button class="mini" title="Ajouter à mon agenda" onclick="agendaUn(${i})">${PIC('reunions')}</button></div>`; }).join('')
       : '<p class="dim" style="font-size:12.5px;margin:8px 0 0">Aucune réunion ni échéance à venir.</p>'}
     ${_calEv.length > 1 && !window.Android ? `<button class="bt ghost large" style="margin-top:8px" onclick="agendaTout()">${PI('reunions')} Tout ajouter à mon agenda</button>` : ''}</div>`;
 }

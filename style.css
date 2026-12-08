@@ -1440,3 +1440,16 @@ html.clair .cv-rail>.cv-af.ambre{background:linear-gradient(135deg,rgba(245,176,
 html.clair .cv-rail>.cv-af.turq{background:linear-gradient(135deg,rgba(45,212,191,.38),#f8fffd 75%);border-color:rgba(13,148,136,.55);box-shadow:0 10px 24px -10px rgba(13,148,136,.5),0 0 0 3px rgba(45,212,191,.13)}
 html.clair .cv-rail>.cv-af.rouge{background:linear-gradient(135deg,rgba(251,113,133,.36),#fffafa 75%);border-color:rgba(225,29,72,.5);box-shadow:0 10px 24px -10px rgba(225,29,72,.45),0 0 0 3px rgba(251,113,133,.13)}
 html.clair .cv-rail>.cv-af.creme{background:linear-gradient(135deg,rgba(7,54,64,.12),#fff 75%);border-color:rgba(7,54,64,.35);box-shadow:0 10px 24px -10px rgba(7,54,64,.4)}
+
+/* 1.20 : calendrier (pastilles rondes, dates en feuille de calendrier) et icônes des catégories de documents sélectionnées */
+.cal-j span i,.cal-leg i{padding:0!important;margin:0;border:0!important;min-width:0!important;box-shadow:none!important;flex:none}
+.cal-j span i{width:5px!important;height:5px!important}
+.cal-leg i{display:inline-block;width:8px!important;height:8px!important;border-radius:50%;margin-right:5px;vertical-align:0}
+.cal-j i.c-reu,.cal-leg i.c-reu{background:#3b82f6}.cal-j i.c-ech,.cal-leg i.c-ech{background:#f59e0b}
+.cal-d{flex:none;width:44px;padding:0;border:0!important;border-radius:11px;overflow:hidden;background:rgba(255,255,255,.07);text-align:center;box-shadow:0 4px 12px -6px rgba(0,0,0,.45)}
+.cal-d small{display:block;padding:3px 0 2px;font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#fff!important}
+.cal-d b{display:block;padding:3px 0 5px;font-size:17px;line-height:1.1}
+.cal-d.c-reu small{background:#3b82f6}.cal-d.c-ech small{background:#f59e0b;color:#3b2503!important}
+html.clair .cal-d{background:#fff;box-shadow:0 4px 12px -6px rgba(7,54,64,.35),0 0 0 1px rgba(7,54,64,.08)}html.clair .cal-d b{color:#10282e}
+html.clair .cal-d.c-reu small{background:#2563eb}html.clair .cal-d.c-ech small{background:#f59e0b}
+html.clair .dc-cat.on .dc-ic{background:rgba(255,255,195,.16);color:#ffffc3}
