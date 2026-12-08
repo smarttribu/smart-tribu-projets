@@ -261,6 +261,7 @@ if (QS.get('partage')){
 function appliquerAffichage(){
   const th = QS.get('theme') || LS.get('st_theme') || 'sombre', ta = +(QS.get('taille') || LS.get('st_taille') || 1);
   document.documentElement.classList.toggle('clair', th === 'clair');
+  try { if (window.Android && Android.barres) Android.barres(th === 'clair'); } catch(e){}
   document.documentElement.style.setProperty('--zoom', [1, 1.15, 1.3][ta - 1] || 1);
 }
 function blocAffichage(){
