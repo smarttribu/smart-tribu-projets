@@ -1732,3 +1732,7 @@ html.clair .cv-rail>.cv-af .dim{color:#3f565b}
 html.clair .cv-af .dim{color:#3f565b!important}
 html.clair .bt-apk small{color:#2c4a50}
 html.clair .version-app{color:#4a6166}
+html.clair .rap-c{border-color:rgba(7,54,64,.45);background:#fff}
+html.clair .rap-l.passe .rap-c{border-color:#d97706}
+html.clair input:not([type=checkbox]):not([type=radio]):not([type=range]),html.clair select,html.clair textarea{border-color:rgba(7,54,64,.3)!important}
+html.clair .cv-et i,html.clair .cv-hp,html.clair .ph .pt{border-color:rgba(7,54,64,.38)!important}
