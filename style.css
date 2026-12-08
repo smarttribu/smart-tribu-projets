@@ -1714,3 +1714,9 @@ html.clair .charge i{border:3px solid rgba(7,54,64,.14);border-top-color:#0f766e
 html.clair .lc-attente i{border-top-color:#0f766e!important}
 html.clair .am-statut.av{background:#fff;box-shadow:inset 0 0 0 2px rgba(7,54,64,.22)}
 html.clair .am-onglets .onglet .n,html.clair .am-onglets .onglet.on .n{background:#f59e0b!important;color:#fff!important;font-weight:800;box-shadow:0 0 0 2px #fff,0 3px 8px -2px rgba(217,119,6,.6)!important}
+/* 1.20i : fond sous la barre d'état et sous la barre de navigation Android (le contenu ne passe plus sous l'heure ni sous les boutons) */
+body::before,body::after{content:"";position:fixed;left:0;right:0;z-index:19;pointer-events:none}
+body::before{top:0;height:calc(var(--haut) + min(10px,var(--haut)));background:linear-gradient(180deg,var(--bg) 0,var(--bg) calc(100% - 10px),transparent)}
+body::after{bottom:0;height:calc(var(--bas) + min(10px,var(--bas)));background:linear-gradient(0deg,var(--bg) 0,var(--bg) calc(100% - 10px),transparent)}
+html.clair body::before{background:linear-gradient(180deg,#f4f1e6 0,#f4f1e6 calc(100% - 10px),rgba(244,241,230,0))}
+html.clair body::after{background:linear-gradient(0deg,#f4f1e6 0,#f4f1e6 calc(100% - 10px),rgba(244,241,230,0))}
