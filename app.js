@@ -1263,7 +1263,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.20', code: 45 };
+const VERSION_APP = { nom: '1.20', code: 46 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;

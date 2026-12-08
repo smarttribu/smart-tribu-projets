@@ -1196,6 +1196,176 @@ i.reu{background:#60a5fa}i.ech{background:#f5b041}i.eta{background:#99f6e4}
 .seg button{border:0;background:none;color:#cfe3e1;font:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:9px;min-width:44px}
 .seg button.on{background:var(--cream);color:#073640}
 .aff-ex{margin:8px 0 0;font-size:12.5px;color:#9fb2b4}
+/* 1.20 : mode clair, équivalents foncés générés automatiquement des couleurs claires du thème sombre (les réglages à la main suivent et priment) */
+html.clair .demo button{color:#4f6a70}
+html.clair .chip.ok{color:#0f766e}
+html.clair .chip.du{color:#92400e}
+html.clair .ib{color:#4f6a70}
+html.clair .bt.ghost{color:#4f6a70}
+html.clair .hero .lieu{color:#4f6a70}
+html.clair .k{color:#4f6a70}
+html.clair .prochaine{color:#92400e}
+html.clair .modal label{color:#4f6a70}
+html.clair .lbl{color:#4f6a70}
+html.clair .err{color:#be123c}
+html.clair .jauge .jt{color:#4f6a70}
+html.clair .bt.supp{color:#be123c}
+html.clair .puce{color:#4f6a70}
+html.clair .am-onglets .n{color:#92400e}
+html.clair .am-actions>*{color:#4f6a70}
+html.clair .bureau .mn{color:#4f6a70}
+html.clair .bureau .pj2{color:#4f6a70}
+html.clair .bo1{color:#4f6a70}
+html.clair .bureau .tab .n{color:#92400e}
+html.clair .am-statut.du{color:#92400e}
+html.clair .am-pai .pai-ok .pai-montant{color:#0f766e}
+html.clair .am-pai .pai-ok .titre{color:#0f766e}
+html.clair .am-pai .pai-date{color:#0f766e}
+html.clair .am-pai .pai-av .titre{color:#4f6a70}
+html.clair .am-pai .pai-av .pai-montant{color:#4f6a70}
+html.clair .am-pai .pai-du .pai-montant{color:#92400e}
+html.clair .etat-paye{color:#0f766e}
+html.clair
+.liste-maj{color:#4f6a70}
+html.clair .pill-v.ok{color:#0f766e}
+html.clair .pill-v.at{color:#92400e}
+html.clair .pill-v.mo{color:#be123c}
+html.clair .alerte-v .k{color:#92400e}
+html.clair .note-ch{color:#4f6a70}
+html.clair .tl q{color:#4f6a70}
+html.clair
+.bt.bt-wa{color:#4f6a70}
+html.clair .maj-info{color:#92400e}
+html.clair .maj-info.err{color:#be123c}
+html.clair .doc-suppr{color:#be123c}
+html.clair .lc-num{color:#4f6a70}
+html.clair .lc-zoom span{color:#4f6a70}
+html.clair .bt-apk .ico{color:#15803d}
+html.clair .ib.cloche{color:#0f766e}
+html.clair .icone.act-reunion{color:#15803d}
+html.clair .pay-montant b{color:#92400e}
+html.clair .code-momo{color:#92400e}
+html.clair .ic-reu{color:#0f766e}
+html.clair .bt-meet{color:#0f766e}
+html.clair .bt.rouge{color:#be123c}
+html.clair .puces-r button{color:#4f6a70}
+html.clair .bt-notif svg.pic{color:#0f766e}
+html.clair .bt-apk.bt-win .ico{color:#1d4ed8}
+html.clair .dc-texte p{color:#4f6a70}
+html.clair .dc-passer{color:#4f6a70}
+html.clair .choix-plus small{color:#4f6a70}
+html.clair .pe{color:#4f6a70}
+html.clair .pil-d.att{color:#92400e}
+html.clair .pil-d.etu{color:#0f766e}
+html.clair .pil-d.ok{color:#0f766e}
+html.clair .pil-d.ref{color:#be123c}
+html.clair .demande-a .ld span{color:#4f6a70}
+html.clair .demande-a .besoin{color:#4f6a70}
+html.clair .act-d .refus{color:#be123c}
+html.clair .frise-d{color:#4f6a70}
+html.clair .frise-d b.v{color:#4f6a70}
+html.clair .bt-demande small{color:#4f6a70}
+html.clair
+.bt-maintien{color:#be123c}
+html.clair .verif-ico.ok{color:#0f766e}
+html.clair .verif-ico.ann{color:#92400e}
+html.clair .verif-ico.ko{color:#be123c}
+html.clair .verif-titre.ok{color:#0f766e}
+html.clair .verif-titre.ann{color:#92400e}
+html.clair .verif-titre.ko{color:#be123c}
+html.clair .cv-horsligne{color:#92400e}
+html.clair .cv-chip.ok{color:#0f766e}
+html.clair .cv-chip.du{color:#92400e}
+html.clair .cv-chip.retard{color:#be123c}
+html.clair .cv-sous{color:#4f6a70}
+html.clair .cv-et.fini span{color:#0f766e}
+html.clair .cv-af.ambre small{color:#92400e}
+html.clair .cv-af.turq small{color:#0f766e}
+html.clair .cv-af.rouge small{color:#be123c}
+html.clair .cv-ajour>svg{color:#0f766e}
+html.clair .cv-ph small{color:#92400e}
+html.clair .cv-hl.ok .cv-hm>b{color:#0f766e}
+html.clair .cv-k{color:#92400e}
+html.clair .cv-rg q{color:#4f6a70}
+html.clair .cv-et5{color:#92400e}
+html.clair .cv-avis-ok q{color:#4f6a70}
+html.clair .cv-notes button.on{color:#92400e}
+html.clair .bt-recu.fait{color:#0f766e}
+html.clair .aide-pp{color:#4f6a70}
+html.clair .aide-pp summary{color:#92400e}
+html.clair .icone.act-validation{color:#0f766e}
+html.clair .icone.act-avis{color:#92400e}
+html.clair
+.bt-rel{color:#be123c}
+html.clair .bt-rel.fait{color:#0f766e}
+html.clair .bt-fac.fait{color:#92400e}
+html.clair .rel-ic{color:#be123c}
+html.clair .cv-alerte .rel-ic{color:#92400e}
+html.clair .icone.act-relance{color:#be123c}
+html.clair .fx-titre .ok{color:#0f766e}
+html.clair .fx-titre .ko{color:#be123c}
+html.clair .fx-l.off .fx-lt{color:#0f766e}
+html.clair .fx-som .vert{color:#0f766e}
+html.clair .fx-som .rouge{color:#be123c}
+html.clair .pc-carte.ok .pc-et{color:#0f766e}
+html.clair
+.nr-ic{color:#0f766e}
+html.clair .fx-sup{color:#be123c}
+html.clair .xp-t.plus{color:#0f766e}
+html.clair .xp-t.moins{color:#92400e}
+html.clair .cv-maj-ic{color:#0f766e}
+html.clair .cv-maj.dispo .cv-maj-ic{color:#92400e}
+html.clair .dc-cat.alerte:not(.on) .dc-ic{color:#92400e}
+html.clair .xp-ic svg.pic{color:#92400e}
+html.clair .chip.beta{color:#6d28d9}
+html.clair .t-ic svg.pic{color:#6d28d9}
+html.clair .beta-info{color:#4f6a70}
+html.clair .beta-info>svg.pic{color:#6d28d9}
+html.clair .beta-info b{color:#6d28d9}
+html.clair .fc-tel{color:#4f6a70}
+html.clair .fc-st{color:#4f6a70}
+html.clair .fc-act{color:#4f6a70}
+html.clair .fc-act.wa span{color:#15803d}
+html.clair .fc-kpis small{color:#4f6a70}
+html.clair .fc-li{color:#0f766e}
+html.clair .fc-beta>svg.pic{color:#6d28d9}
+html.clair .fc-beta span{color:#4f6a70}
+html.clair
+.cv-beta{color:#6d28d9}
+html.clair .cv-beta>svg.pic{color:#6d28d9}
+html.clair .cv-beta-t small{color:#6d28d9}
+html.clair .sug-ech small{color:#4f6a70}
+html.clair .rech-champ svg.pic{color:#4f6a70}
+html.clair .rech-g{color:#4f6a70}
+html.clair .rech-l small{color:#4f6a70}
+html.clair .tb-mois .k{color:#4f6a70}
+html.clair .tb-k small{color:#4f6a70}
+html.clair .tb-k span{color:#4f6a70}
+html.clair .tb-k .rouge b{color:#be123c}
+html.clair .tb-b small{color:#4f6a70}
+html.clair .ann-t small{color:#4f6a70}
+html.clair .ann-aide{color:#4f6a70}
+html.clair .ann-r .rep{color:#0f766e}
+html.clair .cal-j b{color:#4f6a70}
+html.clair .cal-j span{color:#4f6a70}
+html.clair .cal-leg{color:#4f6a70}
+html.clair .cal-d small{color:#4f6a70}
+html.clair .pt-voit .chip{color:#0f766e}
+html.clair .pt-q{color:#4f6a70}
+html.clair .pt-bandeau{color:#1d4ed8}
+html.clair .pt-bandeau svg.pic{color:#1d4ed8}
+html.clair .pt-ko>svg.pic{color:#be123c}
+html.clair .pt-ko p{color:#4f6a70}
+html.clair .aff-t{color:#4f6a70}
+html.clair .seg button{color:#0f766e}
+html.clair .aff-ex{color:#4f6a70}
+html.clair .aff-th>span small{color:#4f6a70}
+html.clair .it-demo small{color:#4f6a70}
+html.clair .lc-aide button{color:#92400e}
+html.clair [style*="color:#99f6e4"],html.clair [style*="color: #99f6e4"]{color:#0f766e!important}
+html.clair [style*="color:#f5b041"],html.clair [style*="color: #f5b041"]{color:#92400e!important}
+html.clair [style*="color:#fda4af"],html.clair [style*="color: #fda4af"]{color:#be123c!important}
+html.clair [style*="color:#fde68a"],html.clair [style*="color: #fde68a"]{color:#92400e!important}
 html.clair{--bg:#f4f1e6;--card:rgba(255,255,255,.92);--card2:#fff;--border:rgba(7,54,64,.12);--border2:rgba(7,54,64,.2);--text:#10282e;--muted:#4f6a70;--dim:#6d8589;--cream:#073640}
 html.clair body{background:#f4f1e6}
 html.clair .hero{background:linear-gradient(135deg,#0e5363,#073640);color:#fff}html.clair .hero .grad,html.clair .hero .pc{color:#ffffc3;-webkit-text-fill-color:#ffffc3}
@@ -1252,3 +1422,16 @@ body.lecteur-ouvert #modal{z-index:320}
 .lc-rem-n{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;border-radius:9px;background:#f5b041;color:#051419;font-size:10.5px;font-style:normal;font-weight:800;display:grid;place-items:center;padding:0 4px}
 .lc-aide{flex:none;display:flex;gap:8px;align-items:center;justify-content:center;padding:8px 12px;background:#f5b041;color:#051419;font-size:13px;font-weight:600}.lc-aide svg.pic{width:16px;height:16px}
 .lc-aide button{margin-left:6px;border:0;background:#051419;color:#f5b041;border-radius:8px;padding:4px 10px;font-weight:700}
+/* 1.20 : mode clair, corrections à la main après l'audit du contraste */
+html.clair{--dim:#5b7277;--rev:#0f766e;--epa:#b45309}
+html.clair .ver{background:rgba(7,54,64,.1);color:#073640}
+html.clair .dc-cat.on,html.clair .dc-cat.on b,html.clair .dc-cat.on small{color:#ffffc3}
+html.clair .hero .lieu,html.clair .hero .lieu *{color:#cfe3e1!important}
+html.clair .bt.ghost.rouge,html.clair .lien.doc-suppr,html.clair .rouge{color:#be123c}
+html.clair .onglet{color:#4f6a70;background:rgba(7,54,64,.05);border-color:rgba(7,54,64,.12)}html.clair .onglet.on{background:#073640;color:#ffffc3;border-color:#073640}
+html.clair .bt.rev{background:linear-gradient(135deg,#0f766e,#15803d)}
+html.clair .bt-wa,html.clair .tb-rel{background:#128c4b!important;color:#fff!important;border-color:#128c4b!important}
+html.clair .onglet.on,html.clair .onglet.on span{background:#073640!important;color:#ffffc3!important;border-color:#073640!important}html.clair .onglet.on span{background:none!important}
+html.clair .hero [style*="var(--epa)"],html.clair .side-total [style*="var(--epa)"]{color:#f5b041!important}html.clair .hero [style*="var(--rev)"],html.clair .side-total [style*="var(--rev)"]{color:#5eead4!important}
+html.clair .bt.ghost.rouge,html.clair .lien.doc-suppr{color:#be123c!important}
+html.clair .hero,html.clair .side-total{--epa:#f5b041;--rev:#5eead4}

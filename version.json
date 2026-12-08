@@ -1,9 +1,10 @@
 {
     "nom":  "1.20",
-    "code":  45,
+    "code":  46,
     "apk":  "SmartTribuProjets.apk",
     "date":  "2026-12-08",
     "nouveautes_architecte":  [
+                                  "Mode clair revu : tous les textes lisibles",
                                   "Icônes au trait à la place des émojis",
                                   "Recherche globale (loupe) et tableau de bord du mois",
                                   "Relancer tous les clients en retard en un geste",
@@ -15,6 +16,7 @@
                                   "Aperçu PDF corrigé sur Windows"
                               ],
     "nouveautes_client":  [
+                              "Mode clair revu : tous les textes lisibles",
                               "Icônes au trait à la place des émojis",
                               "Posez une remarque directement sur un plan",
                               "Calendrier du projet (réunions et échéances)",
@@ -22,6 +24,7 @@
                               "Mode clair / sombre et taille du texte dans Réglages"
                           ],
     "nouveautes":  [
+                       "Mode clair revu : tous les textes lisibles",
                        "Icônes au trait à la place des émojis",
                        "Posez une remarque directement sur un plan",
                        "Calendrier du projet (réunions et échéances)",

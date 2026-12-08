@@ -2,6 +2,31 @@
     "versions":  [
                      {
                          "nom":  "1.20",
+                         "code":  46,
+                         "date":  "2026-12-08",
+                         "architecte":  [
+                                            "Mode clair revu : tous les textes lisibles",
+                                            "Icônes au trait à la place des émojis",
+                                            "Recherche globale (loupe) et tableau de bord du mois",
+                                            "Relancer tous les clients en retard en un geste",
+                                            "Rappels personnels avec notification",
+                                            "Comptes bêta testeur de 3 jours (avec projet d’exemple)",
+                                            "Fiche client revue, suppression d’une facture publiée",
+                                            "Remarques des clients épinglées sur les plans",
+                                            "Mode clair / sombre",
+                                            "Aperçu PDF corrigé sur Windows"
+                                        ],
+                         "client":  [
+                                        "Mode clair revu : tous les textes lisibles",
+                                        "Icônes au trait à la place des émojis",
+                                        "Posez une remarque directement sur un plan",
+                                        "Calendrier du projet (réunions et échéances)",
+                                        "Partagez votre projet avec un proche, en lecture seule",
+                                        "Mode clair / sombre et taille du texte dans Réglages"
+                                    ]
+                     },
+                     {
+                         "nom":  "1.20",
                          "code":  45,
                          "date":  "2026-12-08",
                          "architecte":  [
