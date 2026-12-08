@@ -129,7 +129,7 @@ function facMaj(){
     x.querySelector('.fx-lt').innerHTML = l.offert ? `<s>${F(l.total)}</s> GRATUIT` : F(l.total); });
   document.querySelectorAll('.fx-e').forEach((x, i) => x.querySelector('.fx-em').textContent = F(c.ech[i].montant));
   const ok = Math.abs(c.pctTot - 100) < .01;
-  $('#fx-pct').innerHTML = `<span class="${ok ? 'ok' : 'ko'}">${String(Math.round(c.pctTot * 10) / 10).replace('.', ',')} %${ok ? ' ✓' : ' (doit faire 100 %)'}</span>`;
+  $('#fx-pct').innerHTML = `<span class="${ok ? 'ok' : 'ko'}">${String(Math.round(c.pctTot * 10) / 10).replace('.', ',')} %${ok ? ' ' + PI('coche') : ' (doit faire 100 %)'}</span>`;
   if ($('#fx-num') && !FAC.f) $('#fx-num').value = facNumero(d.date);
   $('#fx-som').innerHTML = `<div><span>Sous-total</span><b class="num">${F(c.sous)}</b></div>
     ${c.offert ? `<div class="vert"><span>Offert au client</span><b class="num">${F(c.offert)}</b></div>` : ''}
@@ -215,9 +215,9 @@ function voirFacture(fid, ouvrirPdf){
     <div class="fx-tete"><div><small>FACTURE N° ${esc(f.numero)}</small><h3>${esc(d.objet || p.nom)}</h3><span class="dim">${esc(d.client)} · ${D(d.date)}</span></div><button class="fx-x gros" onclick="fermer()">×</button></div>
     <div class="fx-etat ${cl}"><b>${et}</b><span>${ex}</span></div>
     <div class="fx-vt"><span>Grand total</span><b class="num">${F(f.total)}</b></div>
-    <button class="bt large" onclick="facConsulter('${f.id}')">📄 Consulter la facture</button>
-    <button class="bt ghost large" onclick="modifierFacture('${f.id}')">✏️ Modifier</button>
-    ${aPublier ? `<button class="bt large fx-pub" onclick="publierFacture('${f.id}')">📤 ${f.publiee_le ? 'Republier la version modifiée' : 'Publier et envoyer au client'}</button>` : ''}
+    <button class="bt large" onclick="facConsulter('${f.id}')">${PI('documents')} Consulter la facture</button>
+    <button class="bt ghost large" onclick="modifierFacture('${f.id}')">${PI('crayon')} Modifier</button>
+    ${aPublier ? `<button class="bt large fx-pub" onclick="publierFacture('${f.id}')">${PI('envoyer')} ${f.publiee_le ? 'Republier la version modifiée' : 'Publier et envoyer au client'}</button>` : ''}
     ${!f.publiee_le ? `<button class="bt ghost large fx-sup" onclick="supprimerFacture('${f.id}')">🗑 Supprimer le brouillon</button>` : ''}
   </div>`;
   FAC.p = p;
@@ -282,7 +282,7 @@ const ligneFacture = (f, p) => { const [cl, et] = facEtat(f);
 function blocFacturesProjet(p){
   if (!DEMO && !S.factOk) return '';
   const l = facturesDe(p).slice().reverse();
-  return `<button class="bt large fx-bt" onclick="faireFacture('${p.id}')">🧾 Faire une facture</button>
+  return `<button class="bt large fx-bt" onclick="faireFacture('${p.id}')">${PI('facture')} Faire une facture</button>
     ${l.length ? `<div class="card"><h3>Factures <small>${l.length}</small></h3>${l.map(f => ligneFacture(f)).join('')}</div>` : ''}`;
 }
 function blocFacturesArchi(){

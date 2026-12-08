@@ -280,7 +280,7 @@ function amChoisirMode(id){
     if (r.ref) $('#am-ref').value = r.ref;
     if (r.date && r.date <= aujourdhui()) $('#am-date').value = r.date;
     if (r.ref) info.push('Référence trouvée : <b>' + esc(r.ref) + '</b>');
-    if (r.montant) info.push(r.montant === e.montant ? '✓ Montant ' + F(r.montant) + ' conforme' : '<span style="color:#f5b041">⚠ Le SMS indique ' + F(r.montant) + ', l’échéance est de ' + F(e.montant) + '</span>');
+    if (r.montant) info.push(r.montant === e.montant ? PI('coche') + ' Montant ' + F(r.montant) + ' conforme' : '<span style="color:#f5b041">' + PI('alerte') + ' Le SMS indique ' + F(r.montant) + ', l’échéance est de ' + F(e.montant) + '</span>');
     if (sms.value.trim() && !r.ref) info.push('Référence non trouvée : saisissez-la à la main');
     $('#am-sms-info').innerHTML = info.join('<br>');
   };
@@ -296,12 +296,12 @@ async function ecranVerif(code){
   try {
     r = DEMO ? (RECUS_DEMO()[code] || null) : await req('/rest/v1/rpc/verifier_recu', { method:'POST', auth:false, body: { p_code: code } });
   } catch(err){ app.innerHTML = cadre(`<h2 class="verif-titre ko">Vérification impossible</h2><p class="dim">${esc(err.message || 'Connexion indisponible')}. Réessayez plus tard.</p>`); return; }
-  if (!r){ app.innerHTML = cadre('<div class="verif-ico ko">✕</div><h2 class="verif-titre ko">Reçu introuvable</h2><p class="dim">Ce code ne correspond à aucun reçu émis par Smart Tribu. Le document présenté n’est pas authentique.</p>'); return; }
+  if (!r){ app.innerHTML = cadre('<div class="verif-ico ko">' + PIC('croix') + '</div><h2 class="verif-titre ko">Reçu introuvable</h2><p class="dim">Ce code ne correspond à aucun reçu émis par Smart Tribu. Le document présenté n’est pas authentique.</p>'); return; }
   const lignes = [['Reçu n°', r.numero], ['Montant', nombre(r.montant) + ' FCFA'], ['Reçu de', r.client], ['Projet', r.projet], ['Payé le', dateLongue(r.paye_le)], ['Mode', r.mode], ['Émis le', dateLongue(String(r.emis_le).slice(0, 10))]]
     .filter(l => l[1]).map(([a, b]) => `<div class="verif-l"><span>${a}</span><b>${esc(b)}</b></div>`).join('');
   app.innerHTML = cadre(r.annule
     ? `<div class="verif-ico ann">!</div><h2 class="verif-titre ann">Reçu annulé</h2><p class="dim">Ce reçu a bien été émis par Smart Tribu, mais le paiement a été annulé ensuite. Il n’est plus valable.</p>${lignes}`
-    : `<div class="verif-ico ok">✓</div><h2 class="verif-titre ok">Reçu authentique</h2><p class="dim">Ce reçu a bien été émis par Smart Tribu.</p>${lignes}`);
+    : `<div class="verif-ico ok">${PIC('coche')}</div><h2 class="verif-titre ok">Reçu authentique</h2><p class="dim">Ce reçu a bien été émis par Smart Tribu.</p>${lignes}`);
 }
 
 /* 1.18 : l'architecte voit tous ses reçus (page Encaissements) */

@@ -12,7 +12,7 @@ const estRecu = d => /^Reçu R-\d{4}-\d+/.test(d.t || '');
 const recuDe = (p, e) => p.docs.filter(d => d.e === e.id && estRecu(d)).pop();
 const cvFin = p => p.phases.length > 0 && p.phases.every(f => f.av >= 100);
 const cvAvis = p => (S.avisP || (DEMO ? LS.get('st_demo_avis') : null) || {})[p.id] || null;
-const ETOILES = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+const ETOILES = n => Array.from({ length: 5 }, (_, i) => `<span class="et ${i < n ? 'on' : ''}">${PI('etoile')}</span>`).join('');
 
 function cvAller(o, sous){
   CV.onglet = o; if (sous) CV.plans = sous; CV.anim = true; delete CV.nouveau[o];
@@ -22,7 +22,7 @@ function cvAller(o, sous){
 /* ---------- rendu principal ---------- */
 function rClientV2(){
   const p = P();
-  const tete = nom => `<div class="hdr">${tuile(40)}<div class="t"><small>${CV_SAL()},</small><b>${esc(nom)}</b></div><button class="ib" title="Réglages" onclick="reglagesClient()">⚙️</button></div>`;
+  const tete = nom => `<div class="hdr">${tuile(40)}<div class="t"><small>${CV_SAL()},</small><b>${esc(nom)}</b></div><button class="ib" title="Réglages" onclick="reglagesClient()">${PIC('reglages')}</button></div>`;
   if (!p) return `<div class="client">${tete(S.moi ? S.moi.nom : '')}
     <div class="card vide">Votre architecte n’a pas encore créé votre projet.<br>Vous pouvez lui en demander un ci-dessous.</div>${blocDemandesClient()}${carteArchi()}</div>`;
   const aValider = derniers(p).filter(d => etatDoc(d) === 'attente' && libre(p, d));
@@ -113,7 +113,7 @@ function cvPaiements(p){
       <b class="cv-pl">${esc(proch.lib)}</b><div class="cv-pm num">${F(proch.montant)}</div>
       <div class="dim">${proch.date ? 'Avant le ' + D(proch.date) : 'Date à définir avec votre architecte'}${n ? ' · débloquera ' + n + ' document' + (n > 1 ? 's' : '') : ''}</div>
       ${moyens.length ? `<div class="cv-moys n${moyens.length}">${moyens.join('')}</div>` : ''}
-      <div class="cv-pplus">${window.derniereFacture && derniereFacture(p) ? `<button class="bt-fac" onclick="ouvrirDoc('${derniereFacture(p).id}')">🧾 Voir la facture</button>` : ''}${window.btRelancer ? btRelancer('paiement', proch.id) : ''}</div></div>`; }
+      <div class="cv-pplus">${window.derniereFacture && derniereFacture(p) ? `<button class="bt-fac" onclick="ouvrirDoc('${derniereFacture(p).id}')">${PI('facture')} Voir la facture</button>` : ''}${window.btRelancer ? btRelancer('paiement', proch.id) : ''}</div></div>`; }
   h += `<div class="cv-titre">Historique et reçus</div><div class="card cv-hist">${p.echeances.map(e => { const r = e.paye && recuDe(p, e);
     return `<div class="cv-hl ${e.paye ? 'ok' : e === proch ? 'du' : ''}"><span class="cv-hp">${e.paye ? I.ok : ''}</span><span class="grow"><b>${esc(e.lib)}</b>
       <span class="dim">${e.paye ? 'Payé le ' + D(e.paye) + (e.mode ? ' · ' + esc(e.mode) : '') : e.date ? 'Prévu le ' + D(e.date) : 'Date à définir'}</span></span>
@@ -224,12 +224,12 @@ function cvCarteAvis(p){
   const a = cvAvis(p);
   if (a) return `<div class="card cv-avis-ok"><small>VOTRE AVIS</small><div class="cv-et5">${ETOILES(a.note)}</div>${a.texte ? `<q>« ${esc(a.texte)} »</q>` : ''}
     <div class="dim">Merci ! Envoyé le ${D(String(a.cree_le).slice(0, 10))}. <button class="lien" onclick="cvFormAvis()">Modifier</button></div></div>`;
-  return `<button class="card cv-avis" onclick="cvFormAvis()"><span class="cv-et5">★★★★★</span><span class="grow"><b>Votre projet est terminé</b><span class="dim">Donnez votre avis à votre architecte : une note et quelques mots.</span></span><span class="chev">›</span></button>`;
+  return `<button class="card cv-avis" onclick="cvFormAvis()"><span class="cv-et5">${ETOILES(5)}</span><span class="grow"><b>Votre projet est terminé</b><span class="dim">Donnez votre avis à votre architecte : une note et quelques mots.</span></span><span class="chev">›</span></button>`;
 }
 function cvFormAvis(){
   const p = P(), a = cvAvis(p) || { note: 0, texte: '', publiable: true };
   fenetre('Votre avis sur le projet', `<div class="dim" style="margin:-4px 0 12px">${esc(p.nom)} · avec ${esc(ARCHI().nom || 'votre architecte')}</div>
-    <div class="cv-notes" data-n="${a.note}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${n <= a.note ? 'on' : ''}" onclick="cvNoter(${n})" aria-label="${n} sur 5">★</button>`).join('')}</div>
+    <div class="cv-notes" data-n="${a.note}">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="${n <= a.note ? 'on' : ''}" onclick="cvNoter(${n})" aria-label="${n} sur 5">${PI('etoile')}</button>`).join('')}</div>
     <textarea id="cv-avis-t" rows="4" maxlength="2000" placeholder="Ce que vous avez apprécié, ce qui pourrait être mieux…">${esc(a.texte)}</textarea>
     <label class="cv-pub"><input type="checkbox" id="cv-avis-p" ${a.publiable ? 'checked' : ''}> J’accepte que mon avis soit cité (sans mon numéro de téléphone).</label>`,
     [{ t: 'Plus tard', c: 'ghost' }, { t: 'Envoyer mon avis', garder: true, f: cvEnvoyerAvis }]);
@@ -294,15 +294,15 @@ function cvCompter(){
 // 5 : nouveauté arrivée pendant que l'appli est ouverte (document, paiement, reçu) : pastille sur l'onglet + message
 function cvNouveautes(p){
   const cles = new Map();
-  p.docs.forEach(d => { if (libre(p, d)) cles.set('d' + d.id, estRecu(d) ? ['paiements', '✓ ' + d.t.split(' · ')[0] + ' disponible'] : ['plans', '✓ Nouveau document : ' + titreDoc(d)]); });
-  p.echeances.forEach(e => { if (e.paye) cles.set('e' + e.id, ['paiements', '✓ Paiement reçu : ' + e.lib]); });
+  p.docs.forEach(d => { if (libre(p, d)) cles.set('d' + d.id, estRecu(d) ? ['paiements', d.t.split(' · ')[0] + ' disponible'] : ['plans', 'Nouveau document : ' + titreDoc(d)]); });
+  p.echeances.forEach(e => { if (e.paye) cles.set('e' + e.id, ['paiements', 'Paiement reçu : ' + e.lib]); });
   const avant = CV.vus && CV.vus.p === p.id ? CV.vus.cles : null;
   CV.vus = { p: p.id, cles: new Set(cles.keys()) };
   if (!avant) return;
   const neufs = [...cles].filter(([k]) => !avant.has(k)).map(([, v]) => v);
   if (!neufs.length) return;
   neufs.forEach(([o]) => { if (o !== CV.onglet) CV.nouveau[o] = 1; });
-  setTimeout(() => toast(neufs.length > 1 ? '✓ ' + neufs.length + ' nouveautés dans votre espace' : neufs[0][1]), 300);
+  setTimeout(() => toast(neufs.length > 1 ? '' + neufs.length + ' nouveautés dans votre espace' : neufs[0][1]), 300);
   if (typeof sonNotif === 'function') sonNotif();
   if (typeof vibrer === 'function') vibrer(false);
 }

@@ -88,14 +88,14 @@ function amProjets(){
   const nbC = S.projets.filter(p => !termine(p)).length;
   const puce = (k, t) => `<button class="puce ${f === k ? 'on' : ''}" onclick="M.filtreProjets='${k}';render()">${t}</button>`;
   return `<div class="am">
-    <div class="hdr hdr-moi"><button class="moi" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(60, true)}<span class="t"><small>Bonjour</small><b class="nom-v"><span>${esc(String(ARCHI().nom || (S.moi && S.moi.nom) || 'Architecte'))}</span>${BADGE(19)}</b></span></button><button class="ib cloche" title="Activité des clients" onclick="amAller('activite')">${PIC('activite')}${nonLues() ? `<span class="am-pas">${nonLues()}</span>` : ''}</button><button class="ib" title="Compte" onclick="amCompte()">⚙️</button></div>
+    <div class="hdr hdr-moi"><button class="moi" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(60, true)}<span class="t"><small>Bonjour</small><b class="nom-v"><span>${esc(String(ARCHI().nom || (S.moi && S.moi.nom) || 'Architecte'))}</span>${BADGE(19)}</b></span></button><button class="ib cloche" title="Activité des clients" onclick="amAller('activite')">${PIC('activite')}${nonLues() ? `<span class="am-pas">${nonLues()}</span>` : ''}</button><button class="ib" title="Compte" onclick="amCompte()">${PIC('reglages')}</button></div>
     ${blocDemandesArchi()}${window.carteMaj ? carteMaj() : ''}<div class="card hero"><div class="k">Reste à encaisser · ${S.projets.length} projet(s)</div><div class="gros num" style="margin:6px 0 2px">${F(gT - gP)}</div><div class="muted">Encaissé : ${F(gP)}</div></div>
     ${jaugeR2()}
     <div class="filtres-act">${puce('cours', `En cours (${nbC})`)}${puce('fini', 'Terminés')}${puce('tous', 'Tous')}</div>
     ${liste.map(p => { const pr = prochaine(p), a = derniereAct(p);
       return `<button class="card am-pj" onclick="amProjet('${p.id}')"><div class="am-ln"><b>${esc(p.nom)}</b>${pr ? '<span class="chip du">À payer</span>' : '<span class="chip ok">À jour</span>'}</div>
         <div class="dim">${esc(p.client.nom)}${p.lieu ? ' · ' + esc(p.lieu) : ''}</div>${barreM(p)}
-        <div class="dim am-ln" style="margin-top:6px"><span>${av(p)} % fait</span><span>${a ? (a.type === 'connexion' ? '🟢 connecté ' : '⬇️ PDF ouvert ') + ilYa(a.cree_le) : ''}</span></div></button>`; }).join('') || '<div class="card vide">Aucun projet ici.<br>Touchez ＋ pour en créer un.</div>'}
+        <div class="dim am-ln" style="margin-top:6px"><span>${av(p)} % fait</span><span>${a ? (a.type === 'connexion' ? '<i class="pt-vert"></i>connecté ' : PI('telecharge') + ' PDF ouvert ') + ilYa(a.cree_le) : ''}</span></div></button>`; }).join('') || '<div class="card vide">Aucun projet ici.<br>Touchez ＋ pour en créer un.</div>'}
   </div>${navM()}`;
 }
 
@@ -118,8 +118,8 @@ function amEnteteProjet(p){
 function amApercu(p){
   const pr = prochaine(p), T = tot(p), Pa = paye(p), n = pr ? p.docs.filter(d => d.e === pr.id).length : 0;
   return `<div class="card hero"><div class="am-ln"><div><div class="k">Reste dû</div><div class="gros num" style="color:var(--epa);margin:4px 0 0">${F(T - Pa)}</div></div><div style="text-align:right"><div class="k">Avancement</div><div class="gros num" style="color:var(--cream);margin:4px 0 0">${av(p)} %</div></div></div>${barreM(p)}</div>
-    <div class="am-actions"><button onclick="amOnglet('paiements')"><span>✅</span>Marquer payé</button>
-      <label><span>📄</span>Déposer un PDF<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
+    <div class="am-actions"><button onclick="amOnglet('paiements')"><span>${PIC('valide')}</span>Marquer payé</button>
+      <label><span>${PIC('documents')}</span>Déposer un PDF<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
       <button onclick="ouvrirLien(waLien('${p.client.tel}','Bonjour, du nouveau sur votre projet ${esc(p.nom).replace(/&#39;/g, '’')} : connectez-vous à votre espace Smart Tribu.'))">${LOGO_WA}WhatsApp au client</button></div>
     ${pr ? `<div class="card"><h3>Prochaine échéance <small>${pr.date ? D(pr.date) : ''}</small></h3><div class="ligne"><div class="grow"><div class="titre">${esc(pr.lib)}</div><div class="dim">${n ? 'débloquera ' + n + ' document(s)' : 'aucun document lié'}</div></div><span class="montant" style="font-weight:700">${F(pr.montant)}</span></div></div>` : '<div class="card"><h3>Paiements</h3><p class="dim">Toutes les échéances sont payées.</p></div>'}
     ${jaugeProjet(p)}
@@ -256,7 +256,7 @@ function amClient(p){
       <div class="ligne"><div class="grow"><div class="dim">Identifiant de connexion</div><b class="num">${esc(telAff(p.client.tel))}</b></div><span class="chip ok">Actif</span></div>
       <div class="ligne"><div class="grow"><div class="dim">Dernière activité</div><b>${a ? esc(a.titre.replace(/^.*? (s’est|se sont|s'est|a|ont) /, '$1 ')) + ' · ' + ilYa(a.cree_le) : 'pas encore connecté'}</b></div></div></div>
     <button class="bt ghost large" style="margin-bottom:8px" onclick="modifierClient('${p.client.id}')">${I.edit} Modifier le nom ou le numéro</button>
-    <button class="bt ghost large" style="margin-bottom:8px" onclick="reinitialiser()">🔑 Nouveau mot de passe provisoire</button>
+    <button class="bt ghost large" style="margin-bottom:8px" onclick="reinitialiser()">${PI('cle')} Nouveau mot de passe provisoire</button>
     <button class="bt ghost large" onclick="ouvrirLien(waLien('${p.client.tel}','Bonjour, voici le lien de votre espace projet Smart Tribu : https://smarttribu.github.io/smart-tribu-projets/'))">${LOGO_WA} Envoyer le lien par WhatsApp</button>
     <div class="card danger" style="margin-top:16px"><h3 style="color:#fda4af">Zone sensible</h3><div class="ligne"><div class="grow"><div class="titre">Supprimer ce projet</div><div class="dim">phases, échéances, PDF et messages</div></div><button class="bt petit supp" onclick="supprimerProjet()">Supprimer</button></div></div>${zoneSuppressionCompte(p.client)}`;
 }
@@ -311,17 +311,17 @@ function amFicheClient(){
     <button class="bt large" style="margin-bottom:8px" onclick="nouveauProjet({ client: '${esc(c.nom).replace(/'/g, '&#39;')}', tel: '${c.tel}' })">+ Créer un projet pour ce client</button>
     <button class="bt ghost large" style="margin-bottom:8px" onclick="modifierClient('${c.id}')">${I.edit} Modifier le nom ou le numéro</button>
     <button class="bt ghost large" style="margin-bottom:8px" onclick="noteClient('${c.id}')">${I.edit} Modifier la note</button>
-    <button class="bt ghost large" style="margin-bottom:8px" onclick="nouveauMdp('${c.id}')">🔑 Nouveau mot de passe provisoire</button>
+    <button class="bt ghost large" style="margin-bottom:8px" onclick="nouveauMdp('${c.id}')">${PI('cle')} Nouveau mot de passe provisoire</button>
     <button class="bt ghost large" onclick="ouvrirLien(waLien('${c.tel}','Bonjour ${esc(c.nom).replace(/'/g, '’')}, '))">${LOGO_WA} Écrire sur WhatsApp</button>
     ${zoneSuppressionCompte(c)}</div>${navM()}`;
 }
 function amCompte(){
   fenetre('Compte', `${rJauges().replace('class="card jauges"', 'class="jauges" style="margin-bottom:10px"')}${blocApk()}${ligneNotifsRapides()}
     <button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(ouvrirMaj, 80)">${I.dl} Mises à jour</button>
-    <button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(changerMdp, 80)">🔑 Changer mon mot de passe</button>
+    <button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(changerMdp, 80)">${PI('cle')} Changer mon mot de passe</button>
     <div style="margin-top:8px">${typeof ligneSonIntro === 'function' ? ligneSonIntro() : ''}</div>
-    <button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(() => montrerCgu(false), 80)">📄 Conditions d’utilisation</button>${ligneVersion()}`,
-    [{ t: 'Mon profil (vu par les clients)', c: 'ghost', f: () => setTimeout(profilArchitecte, 50) }, { t: '↩ Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
+    <button class="bt ghost large" style="margin-top:8px" onclick="fermer();setTimeout(() => montrerCgu(false), 80)">${PI('documents')} Conditions d’utilisation</button>${ligneVersion()}`,
+    [{ t: PI('sortie') + ' Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
 }
 
 function amReunions(){
@@ -348,7 +348,7 @@ function rArchiBureau(){
   const enCours = S.projets.filter(x => !termine(x)), finis = S.projets.filter(termine);
   const pj = x => `<button class="pj2 ${(M.page === 'projets' || M.page === 'projet') && p && x.id === p.id ? 'on' : ''}" onclick="amProjet('${x.id}', M.onglet)">${esc(x.nom)}<small>${esc(x.client.nom)}</small></button>`;
   const aside = `<aside class="side">
-    <div class="mq"><button class="ib-av" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(48, true)}</button><div style="flex:1"><span>Bonjour</span><b>${esc(String(ARCHI().nom || (S.moi && S.moi.nom) || 'Architecte').split(' ')[0])}</b></div><button class="mini" title="Compte" onclick="amCompte()">⚙️</button></div>
+    <div class="mq"><button class="ib-av" title="Mon profil (vu par les clients)" onclick="profilArchitecte()">${avatarArchi(48, true)}</button><div style="flex:1"><span>Bonjour</span><b>${esc(String(ARCHI().nom || (S.moi && S.moi.nom) || 'Architecte').split(' ')[0])}</b></div><button class="mini" title="Compte" onclick="amCompte()">${PIC('reglages')}</button></div>
     ${(() => { const gT = S.projets.reduce((a, x) => a + tot(x), 0), gP = S.projets.reduce((a, x) => a + paye(x), 0);
       return `<button class="side-total" title="Voir les encaissements" onclick="amAller('encaissements')"><span class="k">Reste à encaisser · ${S.projets.length} projet(s)</span><b class="num">${F(gT - gP)}</b><span class="muted">Encaissé : ${F(gP)}</span>${gT ? `<span class="side-barre"><i style="width:${Math.round(gP / gT * 100)}%"></i></span>` : ''}</button>`; })()}
     ${jaugeR2().replace('card am-quota am-r2', 'am-quota am-r2 side-r2')}
@@ -385,9 +385,9 @@ function bureauProjet(p){
     ${jaugeProjet(p)}
     <div class="deux-b"><div>
       <div class="card"><h3>Actions rapides</h3><div class="am-actions bureau-actions">
-        <button onclick="${pr ? `amChoisirMode('${pr.id}')` : `amOnglet('paiements')`}"><span>✅</span>Marquer payé</button>
-        <label><span>📄</span>Déposer un PDF<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
-        <button onclick="amOnglet('messages')"><span>📝</span>Publier une nouvelle</button></div></div>
+        <button onclick="${pr ? `amChoisirMode('${pr.id}')` : `amOnglet('paiements')`}"><span>${PIC('valide')}</span>Marquer payé</button>
+        <label><span>${PIC('documents')}</span>Déposer un PDF<input type="file" accept="application/pdf" multiple hidden onchange="deposer(this)"></label>
+        <button onclick="amOnglet('messages')"><span>${PIC('crayon')}</span>Publier une nouvelle</button></div></div>
       <div class="card"><h3>Prochaine échéance <small>${pr && pr.date ? 'avant le ' + D(pr.date) : ''}</small></h3>
         ${pr ? `<div class="ligne"><div class="grow"><div class="titre">${esc(pr.lib)}</div><div class="dim">${n.length ? 'débloquera ' + n.length + ' document(s) : ' + n.map(d => esc(d.t)).join(', ') : 'aucun document lié'}</div></div><span class="montant" style="font-weight:700">${F(pr.montant)}</span><button class="bt rev petit" onclick="amChoisirMode('${pr.id}')">Marquer payé</button></div>` : '<p class="dim">Toutes les échéances sont payées.</p>'}
         ${barreM(p)}</div>

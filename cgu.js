@@ -62,7 +62,7 @@ function montrerCgu(accepter){
 function blocExperience(){
   const actif = fondActif();
   return `<div class="xp ${actif ? 'on' : ''}">
-    <div class="xp-h"><span class="xp-ic">⚡</span><span class="grow"><b>Expérience améliorée</b><small>${!fondAndroid() ? 'Disponible dans l’application Android' : actif ? 'Activée : nouveautés en 2 minutes environ' : 'Désactivée : nouveautés toutes les 15 minutes environ'}</small></span><span class="chip ${actif ? 'ok' : 'du'}">${actif ? 'Activée' : 'Désactivée'}</span></div>
+    <div class="xp-h"><span class="xp-ic">${PIC('eclair')}</span><span class="grow"><b>Expérience améliorée</b><small>${!fondAndroid() ? 'Disponible dans l’application Android' : actif ? 'Activée : nouveautés en 2 minutes environ' : 'Désactivée : nouveautés toutes les 15 minutes environ'}</small></span><span class="chip ${actif ? 'ok' : 'du'}">${actif ? 'Activée' : 'Désactivée'}</span></div>
     <div class="xp-2"><div><div class="xp-t plus">Avantages</div><ul><li>Notifications en 2 minutes environ, même en veille</li><li>Plans à valider, paiements, réunions et messages sans ouvrir l’appli</li><li>Reprend tout seul après un redémarrage</li></ul></div>
       <div><div class="xp-t moins">Inconvénients</div><ul><li>L’appli travaille brièvement en arrière-plan (petite vérification toutes les 2 min)</li><li>Un peu plus de batterie et de données (quelques Ko par vérification)</li><li>Android la classe parmi les applis « non optimisées »</li></ul></div></div>
     ${fondAndroid() ? (actif ? `<button class="bt ghost large" onclick="desactiverFond()">Désactiver</button>` : `<button class="bt large" onclick="fermer();setTimeout(demanderFond, 80)">Activer</button><p class="dim xp-n">Réservé à votre compte : vos clients gardent les réglages de leur téléphone.</p>`) : ''}</div>`;
@@ -73,9 +73,9 @@ function desactiverFond(){
     [{ t: 'Ouvrir les réglages', f: () => { try { if (Android.reglagesBatterie) Android.reglagesBatterie(); else Android.autoriserFond(); } catch(e){} } }, { t: 'Annuler', c: 'ghost' }]);
 }
 // 1.19 : son de l'animation d'ouverture, coupable
-const ligneSonIntro = () => window.Android && Android.sonIntro ? `<button class="bt ghost large xp-son" style="margin-bottom:8px" onclick="LS.set('st_son_intro', LS.get('st_son_intro') === false);this.outerHTML=ligneSonIntro()">🔊 Son à l’ouverture : <b>${LS.get('st_son_intro') === false ? 'coupé' : 'activé'}</b></button>` : '';
+const ligneSonIntro = () => window.Android && Android.sonIntro ? `<button class="bt ghost large xp-son" style="margin-bottom:8px" onclick="LS.set('st_son_intro', LS.get('st_son_intro') === false);this.outerHTML=ligneSonIntro()">${PI('son')} Son à l’ouverture : <b>${LS.get('st_son_intro') === false ? 'coupé' : 'activé'}</b></button>` : '';
 function reglagesClient(){
   const le = LS.get('st_cgu_' + (session ? session.uid : ''));
-  fenetre('Réglages', `<button class="bt ghost large" style="margin-bottom:8px" onclick="fermer();setTimeout(ouvrirMaj, 80)">${I.dl} Mises à jour</button><button class="bt ghost large" style="margin-bottom:8px" onclick="fermer();setTimeout(changerMdp, 80)">🔑 Changer mon mot de passe</button>${ligneSonIntro()}<button class="bt ghost large" onclick="fermer();setTimeout(() => montrerCgu(false), 80)">📄 Conditions d’utilisation${le ? ' <small class="dim">(acceptées)</small>' : ''}</button>${typeof ligneVersion === 'function' ? ligneVersion() : ''}`,
-    [{ t: '↩ Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
+  fenetre('Réglages', `<button class="bt ghost large" style="margin-bottom:8px" onclick="fermer();setTimeout(ouvrirMaj, 80)">${I.dl} Mises à jour</button><button class="bt ghost large" style="margin-bottom:8px" onclick="fermer();setTimeout(changerMdp, 80)">${PI('cle')} Changer mon mot de passe</button>${ligneSonIntro()}<button class="bt ghost large" onclick="fermer();setTimeout(() => montrerCgu(false), 80)">${PI('documents')} Conditions d’utilisation${le ? ' <small class="dim">(acceptées)</small>' : ''}</button>${typeof ligneVersion === 'function' ? ligneVersion() : ''}`,
+    [{ t: PI('sortie') + ' Se déconnecter', c: 'ghost', f: () => deconnexion() }, { t: 'Fermer' }]);
 }

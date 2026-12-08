@@ -38,7 +38,24 @@ const codeOM = montant => (C.ussdOrangeMoney || '#150*1*1*{numero}*{montant}#')
   .replace('{numero}', chiffres(C.numeroOrangeMoney || '').replace(/^237/, '')).replace('{montant}', Math.round(montant));
 /* ---------- Pictogrammes style A (linéaires fins, validés le 02/12) ---------- */
 const PIC_D = {
-  accueil: '<path d="M3.5 10.2 12 3.5l8.5 6.7V19a2 2 0 0 1-2 2h-3.5v-5.5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1V21H5.5a2 2 0 0 1-2-2z"/>',
+  accueil: '<path d="M4.5 10.9a2 2 0 0 1 .7-1.5l5.5-4.8a2 2 0 0 1 2.6 0l5.5 4.8a2 2 0 0 1 .7 1.5v7.6a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/>',
+  cle: '<circle cx="8" cy="15.5" r="4.2"/><path d="M11 12.5 19.5 4M16.5 7l2.5 2.5M14 9.5l2 2"/>',
+  reglages: '<path d="M10.3 3.6h3.4l.6 2.4 1.7 1 2.4-.7 1.7 2.9-1.8 1.8v1.9l1.8 1.8-1.7 2.9-2.4-.7-1.7 1-.6 2.4h-3.4l-.6-2.4-1.7-1-2.4.7-1.7-2.9 1.8-1.8v-1.9L3.6 9.2l1.7-2.9 2.4.7 1.7-1z"/><circle cx="12" cy="12" r="2.8"/>',
+  crayon: '<path d="M15.5 4.5l4 4L9 19H5v-4z"/><path d="M13 7l4 4"/>',
+  poubelle: '<path d="M4.5 7h15M9.5 7V4.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7M6.5 7l.9 12.2a2 2 0 0 0 2 1.8h5.2a2 2 0 0 0 2-1.8L17.5 7M10 11v6M14 11v6"/>',
+  coche: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  alerte: '<path d="M10.3 4.2a2 2 0 0 1 3.4 0l7.2 12.6a2 2 0 0 1-1.7 3H4.8a2 2 0 0 1-1.7-3z"/><path d="M12 9.5v4M12 16.8v.2"/>',
+  croix: '<path d="M6 6l12 12M18 6 6 18"/>',
+  etoile: '<path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8L8 13.6l-4.3-4 5.8-.7z"/>',
+  loupe: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+  envoyer: '<path d="M20.5 3.5 3.5 10.6l7 2.9 2.9 7z"/><path d="M20.5 3.5l-10 10"/>',
+  sortie: '<path d="M14 4.5H7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h7"/><path d="M11 12h9.5M17 8.5l3.5 3.5-3.5 3.5"/>',
+  eclair: '<path d="M13 3 5 13.5h6L10 21l9-11h-6z"/>',
+  son: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  externe: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+  beta: '<path d="M9.5 3.5v6.2L4.6 18a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3l-4.9-8.3V3.5"/><path d="M8 3.5h8M7.2 15h9.6"/>',
+  sablier: '<path d="M7 3.5h10M7 20.5h10M8 3.5c0 4 4 5.5 4 8.5s-4 4.5-4 8.5M16 3.5c0 4-4 5.5-4 8.5s4 4.5 4 8.5"/>',
+  tel: '<path d="M6.5 3.5h3l1.5 4-2 1.3a10.5 10.5 0 0 0 6.2 6.2l1.3-2 4 1.5v3a2 2 0 0 1-2.1 2A16.5 16.5 0 0 1 4.5 5.6a2 2 0 0 1 2-2.1z"/>',
   paiements: '<rect x="2.5" y="6.5" width="19" height="13" rx="3"/><path d="M2.5 10.5h19"/><path d="M6.5 15.5h3"/>',
   documents: '<path d="M14 3H7.5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7.5z"/><path d="M14 3v4.5h4.5"/><path d="M9 12.5h6M9 16h4"/>',
   etapes: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.3 7 15.7 11M15.7 13 8.3 17"/>',
@@ -56,6 +73,7 @@ const PIC_D = {
   facture: '<path d="M6 2.8h12v18.4l-2.4-1.6-2.4 1.6-1.2-.8-1.2.8-2.4-1.6L6 21.2z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/>',
   recu: '<path d="M6 2.8h12v18.4l-2.4-1.6-2.4 1.6-1.2-.8-1.2.8-2.4-1.6L6 21.2z"/><path d="M9 11.2l2.2 2.2L15.2 9"/>' };
 const PIC = k => `<svg class="pic" viewBox="0 0 24 24" aria-hidden="true">${PIC_D[k] || ''}</svg>`;
+const PI = k => `<svg class="pic pi" viewBox="0 0 24 24" aria-hidden="true">${PIC_D[k] || ''}</svg>`;   // petite icône dans un bouton (remplace les émojis)
 const WA_PLEIN = '<svg class="wa-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2A9.7 9.7 0 0 0 3.7 16.9L2.3 21.8l5-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9zm4.4-6c-.2-.1-1.4-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.6 6.6 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3a.4.4 0 0 0 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a.9.9 0 0 0-.7.3 2.8 2.8 0 0 0-.9 2.1 4.9 4.9 0 0 0 1 2.6 11.2 11.2 0 0 0 4.3 3.8c1.6.7 2.2.7 3 .6a2.6 2.6 0 0 0 1.7-1.2 2.1 2.1 0 0 0 .1-1.2c-.1-.1-.2-.2-.4-.3z"/></svg>';
 const MEET_LOGO = '<svg viewBox="0 0 48 40" width="20" height="17" aria-hidden="true"><path fill="#00832d" d="M27 20l4.6 5.3 6.3 4V11l-6.3 4z"/><path fill="#0066da" d="M0 28.6V35a3 3 0 0 0 3 3h6.4l1.3-4.6-1.3-4.7L5 28z"/><path fill="#e94235" d="M9.4 2 0 11.4l4.7 1.3 4.7-1.3 1.4-4.4z"/><path fill="#2684fc" d="M9.4 11.4H0v17.2h9.4z"/><path fill="#00ac47" d="M37.9 6.8 31.6 12v17.2l6.3 5.1c1 .8 2.4.1 2.4-1.2V8c0-1.3-1.5-2-2.4-1.2zM27 20v8.6H9.4V38h17.2a3 3 0 0 0 3-3v-6.4z"/><path fill="#ffba00" d="M26.6 2H9.4v9.4H27V20l4.6-3.8V5a3 3 0 0 0-3-3z"/></svg>';
 
@@ -76,7 +94,7 @@ function payerMomo(id){
      { t: 'Composer le code MoMo', c: 'bt-momo', garder: true, f: () => { if (window.Android && Android.composer) Android.composer(code); else location.href = 'tel:' + code.replace(/#/g, '%23'); } }]);
 }
 function copier(txt, b){
-  const fini = () => { if (b){ const t = b.textContent; b.textContent = 'Copié ✓'; setTimeout(() => b.textContent = t, 1400); } };
+  const fini = () => { if (b){ const t = b.textContent; b.textContent = 'Copié'; setTimeout(() => b.textContent = t, 1400); } };
   if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(fini, () => repli());
   else repli();
   function repli(){ const z = document.createElement('textarea'); z.value = txt; document.body.appendChild(z); z.select(); try { document.execCommand('copy'); fini(); } catch(x){} z.remove(); }
@@ -306,7 +324,8 @@ addEventListener('online', () => setTimeout(majAuto, 800));
 async function charger(){
   if (DEMO) return;
   if (!S.moi){
-    const p = await req('/rest/v1/profils?select=id,nom,telephone,role&id=eq.' + session.uid);
+    let p; try { p = await req('/rest/v1/profils?select=id,nom,telephone,role,beta,beta_premiere,beta_jours&id=eq.' + session.uid); }   // 1.20 : bêta testeurs (v120.sql)
+    catch(e){ p = await req('/rest/v1/profils?select=id,nom,telephone,role&id=eq.' + session.uid); }
     if (!p.length) throw new Error('Profil introuvable : relancer schema.sql dans Supabase.');
     S.moi = p[0]; S.role = p[0].role;
   }
@@ -320,7 +339,9 @@ async function charger(){
     if (neuves.length){ sonNotif(); toast(neuves.length > 1 ? neuves.length + ' nouvelles activités des clients' : neuves[0].titre); }
   }
   if (S.role === 'architecte'){ try { S.jauges = await req('/rest/v1/rpc/jauges', { method:'POST', body:{} }); } catch(e){ S.jauges = null; } }
-  if (S.role === 'architecte'){ try { S.clients = await req('/rest/v1/profils?select=id,nom,telephone,note&role=eq.client&order=nom'); } catch(e){ S.clients = null; } }
+  if (S.role === 'architecte'){ try { S.clients = await req('/rest/v1/profils?select=id,nom,telephone,note,beta,beta_premiere,beta_jours&role=eq.client&order=nom'); S.betaOk = true; }
+    catch(e){ S.betaOk = false; try { S.clients = await req('/rest/v1/profils?select=id,nom,telephone,note&role=eq.client&order=nom'); } catch(x){ S.clients = null; } } }
+  if (window.charger120) await charger120();   // 1.20 : rappels, remarques, partages (ajouts120b.js)
   try { S.demandes = await req('/rest/v1/demandes?select=*&order=cree_le.desc'); } catch(e){ S.demandes = []; }   // table installée par v115.sql
   if (S.role === 'architecte' && window.chargerRecus) await chargerRecus();                                   // v1.17 : recus.sql
   if (window.chargerRelances) await chargerRelances();                                                       // 1.18.5 : v1185.sql
@@ -533,10 +554,11 @@ async function apercuDoc(id){
   try {
     const url = DEMO ? (d.blob || pdfDemo(titreDoc(d))) : await lienDoc(d);
     const lib = await chargerPdfJs();
-    const doc = await lib.getDocument({ url, disableRange: true, disableStream: true, isEvalSupported: false }).promise;
+    // 1.20 : polices du PDF désactivées pour la vignette (sur la version Windows, leur chargement bloquait le dessin) + 20 s au plus
+    const doc = await lib.getDocument({ url, disableRange: true, disableStream: true, isEvalSupported: false, disableFontFace: true }).promise;
     const page = await doc.getPage(1), v1 = page.getViewport({ scale: 1 }), sc = 160 / v1.width, v = page.getViewport({ scale: sc });
     const cv = document.createElement('canvas'); cv.width = v.width; cv.height = v.height;
-    await page.render({ canvasContext: cv.getContext('2d'), viewport: v }).promise;
+    await Promise.race([page.render({ canvasContext: cv.getContext('2d'), viewport: v }).promise, new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), 20000))]);
     if (!document.body.contains(boite)) return;
     const vign = boite.querySelector('.ap-page'); vign.innerHTML = ''; vign.appendChild(cv); vign.classList.add('ok');
     const n = boite.querySelector('.ap-n'); if (n) n.textContent = doc.numPages + (doc.numPages > 1 ? ' pages' : ' page') + (d.taille ? ' · ' + d.taille : '');
@@ -804,7 +826,7 @@ function formReunion(titre, x, projets, bouton, sur){
     <div class="puces-r"><button class="${!x || x.lieu === 'meet' ? 'on' : ''}" data-l="meet" onclick="choixPuce(this);$('#fr-meet').hidden=false">Google Meet</button><button class="${x && x.lieu === 'agence' ? 'on' : ''}" data-l="agence" onclick="choixPuce(this);$('#fr-meet').hidden=true">À l’agence</button></div>
     <div id="fr-meet" ${x && x.lieu === 'agence' ? 'hidden' : ''}><label>Lien Google Meet<input type="text" id="fr-lien" placeholder="meet.google.com/…" value="${esc(x ? x.lien : '')}"></label>
       <p class="dim" style="margin:6px 0 0">« Créer le lien » ouvre Google Meet : copiez le lien de la réunion et collez-le ici.</p>
-      <button class="bt ghost" style="margin-top:8px" onclick="ouvrirLien('https://meet.google.com/new')">${MEET_LOGO} Créer le lien ↗</button></div>
+      <button class="bt ghost" style="margin-top:8px" onclick="ouvrirLien('https://meet.google.com/new')">${MEET_LOGO} Créer le lien ${PI('externe')}</button></div>
     <div class="actions">${sur || ''}<button class="bt ghost" onclick="fermer()">Annuler</button><button class="bt" id="fr-ok">${bouton}</button></div></div>`;
   m.classList.add('on');
   return new Promise(res => { $('#fr-ok').onclick = () => {
@@ -1117,7 +1139,7 @@ function rArchi(){
   const aside = `<aside>
     <div class="marque">${tuile(40)}<div style="flex:1"><b>Smart Tribu</b><span class="muted">Espace architecte</span></div><button class="mini" title="Changer mon mot de passe" onclick="changerMdp()">${I.key}</button><button class="mini" title="Se déconnecter" onclick="deconnexion()">${I.out}</button></div>
     <div class="card hero tot"><div class="k">Reste à encaisser · ${S.projets.length} projet(s)</div><div class="v num">${F(gT - gP)}</div><div class="muted">Encaissé : ${F(gP)}</div></div>
-    <button class="pj ${S.vueArchi === 'activite' ? 'on' : ''}" style="display:flex;align-items:center;gap:10px" onclick="ouvrirActivite()"><span style="font-size:18px">🔔</span><span class="n" style="flex:1">Activité des clients</span>${nonLues() ? `<span class="pastille-act">${nonLues()}</span>` : ''}</button>
+    <button class="pj ${S.vueArchi === 'activite' ? 'on' : ''}" style="display:flex;align-items:center;gap:10px" onclick="ouvrirActivite()">${PIC('activite')}<span class="n" style="flex:1">Activité des clients</span>${nonLues() ? `<span class="pastille-act">${nonLues()}</span>` : ''}</button>
     ${rJauges()}
     ${S.projets.map(x => `<button class="pj ${p && x.id === p.id ? 'on' : ''}" onclick="choisir('${x.id}')"><div class="n">${esc(x.nom)}</div><div class="dim">${esc(x.client.nom)}${x.lieu ? ' · ' + esc(x.lieu) : ''}</div>${pile(x)}<div class="dim" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span>${av(x)} % fait</span><span class="num">${F(paye(x))} / ${F(tot(x))}</span></div></button>`).join('')}
     <button class="bt large shine" style="margin-top:10px" onclick="nouveauProjet()">+ Nouveau projet</button>
@@ -1241,7 +1263,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.19.1', code: 44 };
+const VERSION_APP = { nom: '1.20', code: 45 };
 const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -1635,10 +1657,10 @@ async function envoyerDemande(){
 }
 function blocDemandesClient(){
   const l = (S.demandes || []).filter(d => ['attente', 'etude'].includes(d.statut) || (d.statut === 'refusee' && Date.now() - new Date(d.maj_le || d.cree_le) < 30 * 864e5));
-  const etape = (n, t, on) => `<b class="${on ? '' : 'v'}">${on && n < 3 ? '✓' : n}</b>${t}`;
+  const etape = (n, t, on) => `<b class="${on ? '' : 'v'}">${on && n < 3 ? PI('coche') : n}</b>${t}`;
   return l.map(d => `<div class="card demande-c ${d.statut}">${pilDemande(d)}<h3 style="margin:8px 0 2px">${esc(d.nom)}</h3>
       <div class="dim">${d.statut === 'refusee' ? (d.message ? esc(d.message) : 'Votre architecte ne peut pas retenir ce projet pour le moment.') : 'Envoyée le ' + D(String(d.cree_le).slice(0, 10)) + (d.statut === 'etude' ? ' · votre architecte étudie votre demande' : ' · en attente de lecture')}</div>
-      ${d.statut !== 'refusee' ? `<div class="frise-d">${etape(1, 'Envoyée', true)}<s></s>${etape(2, 'En étude', d.statut === 'etude').replace('✓', '2')}<s></s>${etape(3, 'Validée', false)}</div>
+      ${d.statut !== 'refusee' ? `<div class="frise-d">${etape(1, 'Envoyée', true)}<s></s>${etape(2, 'En étude', d.statut === 'etude').replace(PI('coche'), '2')}<s></s>${etape(3, 'Validée', false)}</div>
       ${window.btRelancer ? btRelancer('demande', d.id) : ''}<button class="lien" style="margin-top:8px" onclick="annulerDemande('${d.id}')">Annuler ma demande</button>` : ''}</div>`).join('')
     + `<button class="card bt-demande" onclick="demanderProjet()"><span class="bd-ic">+</span><span><b>Demander un nouveau projet</b><small>construction, rénovation, intérieur…</small></span></button>`;
 }
