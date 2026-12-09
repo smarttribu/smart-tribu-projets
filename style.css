@@ -1746,3 +1746,11 @@ body::before,html.defile body::before,html.clair.defile body::before{display:non
 html.clair #barre-fond{background:#f4f1e6}
 #barre-fond .glow{position:absolute}
 #barre-fond{visibility:hidden}html.defile #barre-fond{visibility:visible}
+/* 1.20 : tableau de bord cliquable */
+.tb-k .tb-c{position:relative;cursor:pointer;transition:transform .15s}.tb-k .tb-c:active{transform:scale(.97)}
+.tb-k .tb-c span{display:block;line-height:1.25;margin-top:2px;padding-right:8px}
+.tb-k .tb-c em{position:absolute;right:7px;top:6px;font-style:normal;font-size:15px;line-height:1;opacity:.55}
+.tb-b{cursor:pointer}.tb-b u{text-decoration:none;font-size:9.5px;color:#9fb2b4;min-height:12px;font-variant-numeric:tabular-nums}.tb-b.on u{color:#99f6e4;font-weight:700}
+html.clair .tb-b u{color:#24434a;font-weight:600}html.clair .tb-b.on u{color:#073640;font-weight:800}
+html.clair .tb-k .tb-c span{color:#3f565b}
+.tb-k .tb-c small{padding-right:10px}

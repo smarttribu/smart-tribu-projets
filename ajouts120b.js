@@ -449,3 +449,53 @@ rArchiBureau = function(){
   document.addEventListener('visibilitychange', () => { if (!document.hidden) verifier(); });
   setInterval(verifier, 5 * 60 * 1000); setTimeout(verifier, 8000);
 })();
+
+/* 1.20 : tableau de bord des encaissements informatif et cliquable.
+   Chaque case ouvre la liste des échéances concernées ; chaque barre ouvre les encaissements du mois ;
+   quand une case vaut 0, elle dit quand même quelque chose (dernier encaissement, prochaine échéance). */
+const FC = n => n >= 1e6 ? (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : n ? String(Math.round(n)) : '';
+function tbTous(){ const t = []; S.projets.forEach(p => p.echeances.forEach(e => t.push({ p, e }))); return t; }
+function tbListe(titre, l, payeV, vide){
+  window._tbL = l;
+  const lig = (x, i) => `<div class="ligne" onclick="fermer();amProjet('${x.p.id}','paiements')"><div class="grow"><div class="titre">${esc(x.p.client.nom)} · ${esc(x.e.lib)}</div><div class="dim">${esc(x.p.nom)} · ${payeV ? 'payé le ' + D(x.e.paye) + (x.e.mode ? ' · ' + esc(x.e.mode) : '') : (x.e.date ? (x.e.date < aujourdhui() ? 'prévue le ' + D(x.e.date) + ' · retard de ' + (-cvJours(x.e.date)) + ' j' : 'avant le ' + D(x.e.date)) : 'date à définir')}</div></div><b class="num">${F(x.e.montant)}</b></div>`;
+  const total = l.reduce((s, x) => s + x.e.montant, 0);
+  fenetre(titre, (l.length ? `<div class="dim" style="margin:-4px 0 8px">${l.length} échéance(s) · total ${F(total)}</div>` + l.map(lig).join('') + '<p class="dim" style="font-size:11.5px;text-align:center;margin:8px 0 0">Touchez une ligne pour ouvrir les paiements du projet</p>' : `<p class="dim">${vide}</p>`), [{ t: 'Fermer', c: 'ghost' }]);
+}
+function tbMois(k){
+  const l = tbTous().filter(x => x.e.paye && String(x.e.paye).slice(0, 7) === k).sort((a, b) => a.e.paye < b.e.paye ? 1 : -1);
+  const m = new Date(k + '-15T12:00');
+  tbListe('Encaissé en ' + m.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }), l, true, 'Aucun encaissement ce mois-là.');
+}
+function tbBientot(){
+  const a = aujourdhui(), d30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  tbListe('À encaisser sous 30 jours', tbTous().filter(x => !x.e.paye && x.e.date && x.e.date >= a && x.e.date <= d30).sort((x, y) => x.e.date < y.e.date ? -1 : 1), false, 'Aucune échéance dans les 30 prochains jours.');
+}
+function tbRetard(){ tbListe('Échéances en retard', retards().sort((x, y) => x.e.date < y.e.date ? -1 : 1), false, 'Aucun retard : tous les clients sont à jour.'); }
+tableauMois = function(){
+  const a = aujourdhui(), mois = a.slice(0, 7), d30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10), tous = tbTous();
+  const encMois = k => tous.filter(x => x.e.paye && String(x.e.paye).slice(0, 7) === k).reduce((s, x) => s + x.e.montant, 0);
+  const d = new Date(a + 'T12:00'), kPrec = new Date(d.getFullYear(), d.getMonth() - 1, 15).toISOString().slice(0, 7);
+  const enc = encMois(mois), prec = encMois(kPrec), r = retards();
+  const bientot = tous.filter(x => !x.e.paye && x.e.date && x.e.date >= a && x.e.date <= d30);
+  const dernier = tous.filter(x => x.e.paye).sort((x, y) => x.e.paye < y.e.paye ? 1 : -1)[0];
+  const prochaine = tous.filter(x => !x.e.paye && x.e.date && x.e.date >= a).sort((x, y) => x.e.date < y.e.date ? -1 : 1)[0];
+  const sansDate = tous.filter(x => !x.e.paye && !x.e.date);
+  const nbMois = tous.filter(x => x.e.paye && String(x.e.paye).slice(0, 7) === mois).length;
+  const ecart = enc - prec;
+  const s1 = nbMois ? `${nbMois} paiement(s) · ${ecart === 0 ? 'comme' : (ecart > 0 ? '+' : '−') + FC(Math.abs(ecart)) + ' vs'} ${MOIS_C[new Date(kPrec + '-15').getMonth()]}`
+    : dernier ? `dernier : ${FC(dernier.e.montant)} le ${new Date(String(dernier.e.paye).slice(0, 10) + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : 'aucun paiement reçu';
+  const s2 = bientot.length ? `${bientot.length} échéance(s)` : prochaine ? `prochaine le ${new Date(prochaine.e.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : sansDate.length ? `${sansDate.length} sans date` : 'rien en attente';
+  const s3 = r.length ? `${r.length} échéance(s)` : 'tous à jour';
+  const barres = [];
+  for (let i = 5; i >= 0; i--){ const m = new Date(d.getFullYear(), d.getMonth() - i, 15), k = m.toISOString().slice(0, 7); barres.push({ k, l: MOIS_C[m.getMonth()], v: encMois(k), on: i === 0 }); }
+  const mx = Math.max(...barres.map(b => b.v), 1), tot6 = barres.reduce((s, b) => s + b.v, 0);
+  return `<div class="card tb-mois"><div class="am-ln"><div class="k">Tableau de bord · ${new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</div></div>
+    <div class="tb-k">
+      <div class="tb-c" role="button" onclick="tbMois('${mois}')"><small>Encaissé ce mois</small><b class="num" style="color:#99f6e4">${F(enc)}</b><span>${s1}</span><em>›</em></div>
+      <div class="tb-c" role="button" onclick="${bientot.length || !prochaine ? 'tbBientot()' : `fermer();amProjet('${prochaine.p.id}','paiements')`}"><small>À encaisser sous 30 j</small><b class="num" style="color:#fde68a">${F(bientot.reduce((s, x) => s + x.e.montant, 0))}</b><span>${s2}</span><em>›</em></div>
+      <div class="tb-c ${r.length ? 'rouge' : ''}" role="button" onclick="tbRetard()"><small>En retard</small><b class="num">${F(r.reduce((s, x) => s + x.e.montant, 0))}</b><span>${s3}</span><em>›</em></div></div>
+    <div class="tb-g">${barres.map(b => `<div class="tb-b ${b.on ? 'on' : ''}" role="button" onclick="tbMois('${b.k}')"><u>${FC(b.v)}</u><i style="height:${b.v ? Math.max(6, b.v / mx * 78) : 3}%"></i><small>${b.l}</small></div>`).join('')}</div>
+    <div class="dim" style="font-size:11px;text-align:center;margin-top:4px">${tot6 ? `${F(tot6)} encaissés sur 6 mois · touchez un mois pour le détail` : 'Aucun encaissement sur les 6 derniers mois'}</div></div>
+  ${r.length ? `<div class="card tb-ret"><h3 style="color:#fda4af">${PIC('alerte')} ${r.length} échéance(s) en retard</h3>${r.map(x => `<div class="ligne" onclick="amProjet('${x.p.id}','paiements')"><div class="grow"><div class="titre">${esc(x.p.client.nom)} · ${esc(x.e.lib)}</div><div class="dim">prévue le ${D(x.e.date)} · retard de ${-cvJours(x.e.date)} j</div></div><b class="num" style="color:#fda4af">${F(x.e.montant)}</b></div>`).join('')}
+    <button class="bt large tb-rel" onclick="relancerTous()">${WA_PLEIN} Relancer tous les clients</button><p class="dim" style="font-size:11.5px;text-align:center;margin:6px 0 0">Une notification dans leur appli, et un message WhatsApp prérempli par client</p></div>` : ''}`;
+};
