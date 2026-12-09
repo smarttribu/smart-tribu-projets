@@ -1909,3 +1909,5 @@ html.clair .cal-j span.auj{color:#fff!important}.pl .cal-l .grow,.cal .cal-l .gr
 html.clair .pl .cal-j span.pl-sel{background:#ccfbf1!important;color:#073640!important;box-shadow:inset 0 0 0 2px #0f766e!important}
 .pl .cal-j span.pl-sel.auj{background:var(--cream)!important;color:#073640!important;box-shadow:inset 0 0 0 2px #5eead4!important}
 html.clair .pl .cal-j span.pl-sel.auj{background:#073640!important;color:#fff!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #0f766e!important}
+/* 1.20 : bouton + centré sur la hauteur de Projets, Réunions, Encaissements */
+.am-nav .fab{position:relative;top:12px}
