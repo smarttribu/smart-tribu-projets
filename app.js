@@ -128,8 +128,10 @@ function payerOM(id){
 function intro(force){
   if (!force && QS.has('sansintro')) return;
   // une seule fois par visite (sauf « Rejouer » en démo et vidéo) ; rien si le téléphone demande moins d'animations
-  if (!force && (sessionStorage.getItem('st_intro') || matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
-  try { sessionStorage.setItem('st_intro', '1'); } catch(e){}
+  // 1.20 : l'animation entière une seule fois par jour (ouvertures suivantes du jour : directement l'appli)
+  const jour = new Date().toISOString().slice(0, 10);
+  if (!force && (sessionStorage.getItem('st_intro') || localStorage.getItem('st_intro_jour') === jour || matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  try { sessionStorage.setItem('st_intro', '1'); localStorage.setItem('st_intro_jour', jour); } catch(e){}
   const ancien = document.getElementById('intro'); if (ancien) ancien.remove();
   let g = 7, cq = '';                                   // positions fixes (pseudo-aléatoire à graine) : rendu identique à chaque fois
   const alea = () => (g = (g * 9301 + 49297) % 233280) / 233280;
