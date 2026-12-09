@@ -211,7 +211,7 @@ function amEtapes(p){
   return `<div class="card hero"><div class="k">Avancement global</div><div class="gros num" style="color:var(--cream);margin:4px 0 8px">${av(p)} %</div><div class="am-barre"><i style="width:${av(p)}%;background:var(--cream)"></i></div></div>
     <div class="card am-liste-tri" data-table="phases">${p.phases.map(f => `<div class="ligne am-tri" data-id="${f.id}" style="flex-wrap:wrap;cursor:default">
       <span class="am-poignee" title="Maintenir pour déplacer">⋮⋮</span>
-      <div class="grow"><div class="titre">${esc(f.n)}</div><div class="dim">${f.av >= 100 ? 'terminé' : f.av > 0 ? 'en cours' : 'à venir'}</div></div>
+      <div class="grow"><div class="titre">${esc(f.n)}</div><div class="dim">${f.av >= 100 ? 'terminé' : f.av > 0 ? 'en cours' : 'à venir'}${f.liv ? ` · <span class="${f.av < 100 && f.liv < aujourdhui() ? 'liv-ret' : 'liv-ok'}">livraison ${f.av < 100 && f.liv < aujourdhui() ? 'dépassée : ' : 'le '}${D(f.liv)}</span>` : ''}</div></div>
       <span class="montant" style="font-weight:700;color:${f.av >= 100 ? '#99f6e4' : f.av > 0 ? 'var(--cream)' : 'var(--muted)'}">${f.av} %</span>
       <button class="mini am-crayon" title="Modifier" onclick="amEditerEtape('${f.id}')">${I.edit}</button>
       <input type="range" min="0" max="100" step="10" value="${f.av}" style="width:100%" oninput="this.parentNode.querySelector('.montant').textContent=this.value+' %'" onchange="avancement('${f.id}',+this.value)"></div>`).join('') || '<p class="dim">Aucune étape.</p>'}</div>
@@ -230,14 +230,14 @@ function amDeplacer(table, id, sens){
 }
 async function amEditerEtape(id){
   const p = P(), f = id ? p.phases.find(x => x.id === id) : null;
-  const v = await formulaire(f ? 'Modifier l’étape' : 'Nouvelle étape', [{ k:'nom', l:'Nom de l’étape', v: f ? f.n : '', ph:'Ex. : Études techniques' }], f ? 'Enregistrer' : 'Ajouter',
+  const v = await formulaire(f ? 'Modifier l’étape' : 'Nouvelle étape', [{ k:'nom', l:'Nom de l’étape', v: f ? f.n : '', ph:'Ex. : Études techniques' }, { k:'liv', l:'Délai de livraison (facultatif)', type:'date', v: f ? f.liv || '' : '', ph:'' }], f ? 'Enregistrer' : 'Ajouter',
     f ? `<button class="lien" style="color:#fda4af" onclick="fermer();amSupprimerEtape('${f.id}')">Supprimer cette étape</button>` : '');
   if (!v || !v.nom) return;
-  if (f) agir(() => { f.n = v.nom; }, () => patch('phases', id, { nom: v.nom }), 'Étape renommée');
+  if (f) agir(() => { f.n = v.nom; f.liv = v.liv || ''; }, () => patch('phases', id, { nom: v.nom, livraison: v.liv || null }), 'Étape enregistrée');
   else {
     const ordre = p.phases.reduce((mx, x) => Math.max(mx, x.ordre || 0), 0) + 1;
-    agir(() => p.phases.push({ id: 'f' + Date.now(), n: v.nom, av: 0, ordre }),
-         () => req('/rest/v1/phases', { method:'POST', body: { projet_id: p.id, nom: v.nom, ordre, avancement: 0 } }), 'Étape ajoutée');
+    agir(() => p.phases.push({ id: 'f' + Date.now(), n: v.nom, av: 0, ordre, liv: v.liv || '' }),
+         () => req('/rest/v1/phases', { method:'POST', body: Object.assign({ projet_id: p.id, nom: v.nom, ordre, avancement: 0 }, v.liv ? { livraison: v.liv } : {}) }), 'Étape ajoutée');
   }
 }
 async function amSupprimerEtape(id){

@@ -140,6 +140,7 @@ const CAL = { m: 0 };
 function evenementsProjet(p){
   const ev = [];
   p.echeances.forEach(e => { if (e.date && !e.paye) ev.push({ d: e.date, t: 'Échéance : ' + e.lib, s: F(e.montant), k: 'c-ech' }); });
+  p.phases.forEach(f => { if (f.liv && f.av < 100) ev.push({ d: f.liv, t: 'Livraison : ' + f.n, s: f.liv < aujourdhui() ? 'délai dépassé' : 'délai de livraison', k: 'c-liv' }); });
   reunionsDe(p).forEach(r => { if (r.debut && r.statut !== 'annulee') ev.push({ d: r.debut.slice(0, 10), h: r.debut, duree: r.duree_min || 45, t: 'Réunion : ' + (r.objet || 'réunion'), s: new Date(r.debut).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + (r.lien ? ' · en visio' : ''), k: 'c-reu' }); });
   return ev.sort((a, b) => a.d < b.d ? -1 : 1);
 }
@@ -152,9 +153,9 @@ function calendrierProjet(p){
   window._calEv = ev.filter(x => x.d >= a).slice(0, 4);
   return `<div class="card cal"><h3><button class="mini" onclick="CAL.m--;render()" title="Mois précédent">‹</button> Calendrier <small>${d0.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</small> <button class="mini" onclick="CAL.m++;render()" title="Mois suivant">›</button></h3>
     <div class="cal-j">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<b>${x}</b>`).join('')}${cases.join('')}</div>
-    <div class="cal-leg"><span><i class="c-reu"></i>Réunion</span><span><i class="c-ech"></i>Échéance</span></div>
+    <div class="cal-leg"><span><i class="c-reu"></i>Réunion</span><span><i class="c-ech"></i>Échéance</span><span><i class="c-liv"></i>Livraison</span></div>
     ${_calEv.length ? _calEv.map((x, i) => { const dd = new Date(x.d + 'T12:00'); return `<div class="cal-l"><div class="cal-d ${x.k}"><small>${MOIS_C[dd.getMonth()].replace('.', '')}</small><b>${dd.getDate()}</b></div><div class="grow"><b>${esc(x.t)}</b><span class="dim">${esc(x.s)}</span></div><button class="mini" title="Ajouter à mon agenda" onclick="agendaUn(${i})">${PIC('reunions')}</button></div>`; }).join('')
-      : '<p class="dim" style="font-size:12.5px;margin:8px 0 0">Aucune réunion ni échéance à venir.</p>'}
+      : '<p class="dim" style="font-size:12.5px;margin:8px 0 0">Aucune réunion, livraison ni échéance à venir.</p>'}
     ${_calEv.length > 1 && !window.Android ? `<button class="bt ghost large" style="margin-top:8px" onclick="agendaTout()">${PI('reunions')} Tout ajouter à mon agenda</button>` : ''}</div>`;
 }
 const icsDate = x => x.h ? new Date(x.h).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z' : x.d.replace(/-/g, '');
@@ -708,3 +709,153 @@ tableauMois = function(){
     ${r.length ? `<div class="card tb-ret"><h3 style="color:#fda4af">${PIC('alerte')} ${r.length} échéance(s) en retard</h3>${r.map(x => `<div class="ligne" onclick="amProjet('${x.p.id}','paiements')"><div class="grow"><div class="titre">${esc(x.p.client.nom)} · ${esc(x.e.lib)}</div><div class="dim">prévue le ${D(x.e.date)} · retard de ${-cvJours(x.e.date)} j</div></div><b class="num" style="color:#fda4af">${F(x.e.montant)}</b></div>`).join('')}
     <button class="bt large tb-rel" onclick="relancerTous()">${WA_PLEIN} Relancer tous les clients</button></div>` : ''}</div>`;
 };
+
+/* 1.20 : INDISPONIBILITÉS de l'architecte (table indispos, supabase/v120b.sql).
+   Architecte : calendrier sur 3 mois (mois en cours + 2), un toucher = jour indisponible, avec un motif.
+   Client : alerte sur l'accueil quand l'architecte sera absent, calendrier de ses jours disponibles,
+   et dans « Demander une réunion », un toucher sur un jour disponible le propose. Le dimanche n'est pas ouvré. */
+const IND_MOTIFS = ['Congés', 'Sur chantier', 'En déplacement', 'Formation', 'Indisponible'];
+function indDemo(){ const l = LS.get('st_demo_indispo'); if (l) return l;
+  const d = new Date(), j = (n, m) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12); return { jour: x.toISOString().slice(0, 10), motif: m }; };
+  return [j(3, 'Sur chantier'), j(13, 'Congés'), j(14, 'Congés'), j(15, 'Congés'), j(16, 'Congés'), j(17, 'Congés'), j(29, 'En déplacement'), j(30, 'En déplacement')]; }
+function indListe(){ return DEMO ? indDemo() : (S.indispos || []); }
+const indMap = () => { const m = {}; indListe().forEach(x => m[x.jour] = x.motif || 'Indisponible'); return m; };
+const indJour = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '');
+const indCourt = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', '');
+const charger120_0 = charger120;
+charger120 = async function(){ await charger120_0();
+  if (DEMO) return;
+  try { const d = new Date(); S.indispos = await req('/rest/v1/indispos?select=jour,motif&jour=gte.' + new Date(d.getFullYear(), d.getMonth(), 1, 12).toISOString().slice(0, 10) + '&order=jour'); S.indOk = true; } catch(e){ S.indOk = false; S.indispos = []; } };
+// périodes d'absence à venir, jours consécutifs regroupés (dimanches compris dans un bloc)
+function indPeriodes(){
+  const m = indMap(), a = aujourdhui(), jours = Object.keys(m).filter(j => j >= a).sort(), r = [];
+  jours.forEach(j => { const der = r[r.length - 1];
+    if (der){ const s = new Date(der.fin + 'T12:00'); s.setDate(s.getDate() + 1); if (s.getDay() === 0 && !m[s.toISOString().slice(0, 10)]) s.setDate(s.getDate() + 1);
+      if (s.toISOString().slice(0, 10) === j && m[j] === der.motif){ der.fin = j; der.n++; return; } }
+    r.push({ deb: j, fin: j, motif: m[j], n: 1 }); });
+  return r;
+}
+function indProchainDispo(depuis){ const m = indMap(), d = new Date((depuis || aujourdhui()) + 'T12:00');
+  for (let i = 0; i < 120; i++){ const k = d.toISOString().slice(0, 10); if (d.getDay() !== 0 && !m[k]) return k; d.setDate(d.getDate() + 1); } return null; }
+const indTexte = p => p.deb === p.fin ? 'le ' + indJour(p.deb) : 'du ' + indCourt(p.deb) + ' au ' + indCourt(p.fin);
+// calendrier de 3 mois. mode : 'edit' (architecte), 'voir' (client), 'choisir' (demande de réunion)
+function indCalendrier(mode, sel){
+  const m = indMap(), a = aujourdhui(), d0 = new Date(), sem = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  let h = '';
+  for (let k = 0; k < 3; k++){
+    const p = new Date(d0.getFullYear(), d0.getMonth() + k, 1, 12), nbj = new Date(p.getFullYear(), p.getMonth() + 1, 0).getDate(), dec = (p.getDay() + 6) % 7;
+    let cases = '', nbDispo = 0;
+    for (let i = 0; i < dec; i++) cases += '<i></i>';
+    for (let j = 1; j <= nbj; j++){
+      const x = new Date(p.getFullYear(), p.getMonth(), j, 12), s = x.toISOString().slice(0, 10), dim = x.getDay() === 0, passe = s < a, ind = m[s];
+      const etat = passe ? 'passe' : dim ? 'ferme' : ind ? 'ind' : 'dispo'; if (etat === 'dispo') nbDispo++;
+      const clic = mode === 'edit' ? (!passe && !dim ? `onclick="indBasculer('${s}')"` : '') : mode === 'choisir' && etat === 'dispo' ? `onclick="indProposer('${s}')"` : '';
+      cases += `<button class="ic-j ${etat}${s === a ? ' auj' : ''}${sel && sel.includes(s) ? ' sel' : ''}" ${clic} ${clic ? '' : 'tabindex="-1"'} title="${ind ? esc(ind) : ''}">${j}</button>`;
+    }
+    h += `<div class="ic-mois"><div class="ic-t"><b>${p.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase())}</b><span>${nbDispo} jour${nbDispo > 1 ? 's' : ''} disponible${nbDispo > 1 ? 's' : ''}</span></div>
+      <div class="ic-g">${sem.map(x => `<em>${x}</em>`).join('')}${cases}</div></div>`;
+  }
+  return `<div class="ic">${h}<div class="ic-leg"><span><i class="dispo"></i>Disponible</span><span><i class="ind"></i>Indisponible</span><span><i class="ferme"></i>Dimanche</span></div></div>`;
+}
+// ---------- architecte ----------
+let indEd = null;
+function ouvrirIndispos(){
+  indEd = { m: indMap(), motif: IND_MOTIFS[0] };
+  window._indAvant = JSON.stringify(indEd.m);
+  indDessiner();
+}
+function indDessiner(){
+  const sauve = indListe; indListe = () => Object.keys(indEd.m).map(j => ({ jour: j, motif: indEd.m[j] }));
+  const cal = indCalendrier('edit'), per = indPeriodes(); indListe = sauve;
+  fenetre('Mes disponibilités', `<p class="dim" style="margin:-2px 0 10px;font-size:12.5px">Touchez un jour pour le rendre indisponible (ou de nouveau disponible). Vos clients voient une alerte et vos jours libres.</p>
+    <div class="ic-motifs">${IND_MOTIFS.map(x => `<button class="${x === indEd.motif ? 'on' : ''}" onclick="indEd.motif='${x}';indDessiner()">${x}</button>`).join('')}</div>
+    ${cal}
+    ${per.length ? `<div class="ic-per"><b>Absences à venir</b>${per.map(p => `<div><span>${indTexte(p)}</span><em>${esc(p.motif)}</em></div>`).join('')}</div>` : '<p class="dim" style="font-size:12px;text-align:center">Aucune absence prévue : vous êtes disponible tous les jours ouvrés.</p>'}`,
+    [{ t: 'Annuler', c: 'ghost' }, { t: 'Enregistrer', f: indEnregistrer }]);
+}
+function indBasculer(s){ if (indEd.m[s]) delete indEd.m[s]; else indEd.m[s] = indEd.motif; const y = ($('#modal .card') || {}).scrollTop || 0; indDessiner(); const c = $('#modal .card'); if (c) c.scrollTop = y; }
+async function indEnregistrer(){
+  const av = JSON.parse(window._indAvant || '{}'), ap = indEd.m;
+  const ajout = Object.keys(ap).filter(j => av[j] !== ap[j]).map(j => ({ jour: j, motif: ap[j] })), retrait = Object.keys(av).filter(j => !ap[j]);
+  if (!ajout.length && !retrait.length) return;
+  if (DEMO){ LS.set('st_demo_indispo', Object.keys(ap).sort().map(j => ({ jour: j, motif: ap[j] }))); render(); toast('Disponibilités enregistrées'); return; }
+  attente(true);
+  try {
+    if (retrait.length) await req('/rest/v1/indispos?jour=in.(' + retrait.join(',') + ')', { method: 'DELETE' });
+    if (ajout.length) await req('/rest/v1/indispos?on_conflict=jour', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: ajout });
+    S.indispos = Object.keys(ap).sort().map(j => ({ jour: j, motif: ap[j] }));
+    toast('Disponibilités enregistrées : vos clients sont prévenus');
+  } catch(e){ toast(S.indOk === false ? 'Exécutez d’abord supabase/v120b.sql' : 'Échec de l’enregistrement'); }
+  attente(false); render();
+}
+// carte sur l'accueil de l'architecte et bouton sur la page Réunions
+function carteIndArchi(){
+  const per = indPeriodes(), p = per[0];
+  return `<button class="card ind-carte archi" onclick="ouvrirIndispos()"><span class="ind-ic">${PIC('reunions')}</span><span class="grow"><b>Mes disponibilités</b><span class="dim">${p ? 'Absent ' + indTexte(p) + ' · ' + esc(p.motif) + (per.length > 1 ? ' · +' + (per.length - 1) + ' autre' + (per.length > 2 ? 's' : '') : '') : 'Aucune absence prévue · touchez pour en ajouter'}</span></span><span class="chev">›</span></button>`;
+}
+const _amReu0 = amReunions;
+amReunions = function(){ return _amReu0().replace('</div></div>', '</div></div>' + carteIndArchi()); };
+// ---------- client ----------
+function nomArchi(){ const a = typeof ARCHI === 'function' ? ARCHI() : {}; return a.nom ? a.nom.split(' ')[0] : 'Votre architecte'; }
+function alerteIndClient(){
+  const per = indPeriodes(), a = aujourdhui(), lim = new Date(Date.now() + 21 * 864e5).toISOString().slice(0, 10), p = per.find(x => x.deb <= lim);
+  if (!p) return '';
+  const encours = p.deb <= a, pro = indProchainDispo(p.fin);
+  return `<div class="card ind-alerte ${encours ? 'now' : ''}" onclick="voirDispos()"><span class="ind-ic">${PIC('alerte')}</span><span class="grow"><b>${encours ? `${esc(nomArchi())} est indisponible ${p.deb === p.fin ? 'aujourd’hui' : 'jusqu’au ' + indCourt(p.fin)}` : `${esc(nomArchi())} sera indisponible ${indTexte(p)}`}</b><span class="dim">${esc(p.motif)}${pro ? ' · de retour le ' + indJour(pro) : ''}</span></span><span class="ind-bt">Ses disponibilités</span></div>`;
+}
+function voirDispos(){
+  fenetre('Disponibilités de ' + esc(nomArchi()), `<p class="dim" style="margin:-2px 0 10px;font-size:12.5px">Les jours en vert sont libres pour une réunion ou un rendez-vous.</p>${indCalendrier('voir')}`,
+    [{ t: 'Fermer', c: 'ghost' }, ...(P() ? [{ t: 'Demander une réunion', f: () => setTimeout(demanderReunion, 80) }] : [])]);
+}
+const _cvAcc0 = cvAccueil;
+cvAccueil = function(p, v){ return alerteIndClient() + _cvAcc0(p, v); };
+// demande de réunion : calendrier des jours libres, un toucher ajoute le jour aux disponibilités
+const _demReu0 = demanderReunion;
+demanderReunion = function(){ _demReu0(); const t = $('#rq-cren'); if (!t) return;
+  t.closest('label').insertAdjacentHTML('beforebegin', `<div class="lbl-avis" style="margin-top:12px">JOURS DISPONIBLES DE ${esc(nomArchi()).toUpperCase()}</div><div id="rq-cal">${indCalendrier('choisir', [])}</div>`); };
+function indProposer(s){
+  const t = $('#rq-cren'), txt = new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const l = t.value.split(/\s*,\s*/).filter(Boolean), i = l.indexOf(txt);
+  if (i >= 0) l.splice(i, 1); else l.push(txt);
+  t.value = l.join(', ');
+  const sel = [...document.querySelectorAll('#rq-cal .ic-j.sel')].map(b => b.getAttribute('onclick').match(/'(.+)'/)[1]);
+  const j = sel.indexOf(s); if (j >= 0) sel.splice(j, 1); else sel.push(s);
+  $('#rq-cal').innerHTML = indCalendrier('choisir', sel);
+}
+
+/* 1.20 : PLANNING de l'architecte (page Réunions), même calendrier que celui du client (Suivi) mais pour tous les projets :
+   réunions, délais de livraison des étapes, échéances de paiement, et jours d'indisponibilité. Un toucher sur un jour = sa liste. */
+const PL = { m: 0, j: null, f: 'tout' };
+if (DEMO) setTimeout(() => { const a = new Date(); (S.projets || []).forEach((p, k) => { let n = 0;   // démo : délais de livraison des étapes non terminées
+  p.phases.forEach(f => { if (f.av < 100 && !f.liv){ const d = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 6 + k * 9 + n * 24, 12); f.liv = d.toISOString().slice(0, 10); n++; } }); }); render(); }, 0);
+function evenementsTous(){
+  const ev = [], a = aujourdhui();
+  S.projets.forEach(p => {
+    p.echeances.forEach(e => { if (e.date && !e.paye) ev.push({ d: e.date, t: e.lib, s: F(e.montant) + (e.date < a ? ' · en retard' : ''), k: 'c-ech', f: 'ech', p, o: 'paiements', ret: e.date < a }); });
+    p.phases.forEach(f => { if (f.liv && f.av < 100) ev.push({ d: f.liv, t: 'Livraison · ' + f.n, s: f.av + ' % réalisé' + (f.liv < a ? ' · délai dépassé' : ''), k: 'c-liv', f: 'liv', p, o: 'etapes', ret: f.liv < a }); });
+    reunionsDe(p).forEach(r => { if (r.debut && r.statut !== 'annulee') ev.push({ d: r.debut.slice(0, 10), h: r.debut, t: r.objet || 'Réunion', s: new Date(r.debut).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + (r.lieu === 'agence' ? ' · à l’agence' : ' · en visio'), k: 'c-reu', f: 'reu', p, o: 'reunions' }); });
+  });
+  return ev.sort((x, y) => (x.h || x.d) < (y.h || y.d) ? -1 : 1);
+}
+function plAller(n){ PL.m += n; PL.j = null; render(); }
+function plJour(k){ PL.j = PL.j === k ? null : k; render(); }
+function plFiltre(f){ PL.f = f; render(); }
+function planningArchi(){
+  const tous = evenementsTous(), ev = PL.f === 'tout' ? tous : tous.filter(x => x.f === PL.f), ind = indMap(), a = aujourdhui();
+  const t = new Date(a + 'T12:00'), d0 = new Date(t.getFullYear(), t.getMonth() + PL.m, 1, 12);
+  const ym = d0.toISOString().slice(0, 7), dec = (d0.getDay() + 6) % 7, nj = new Date(d0.getFullYear(), d0.getMonth() + 1, 0).getDate();
+  const cases = []; for (let i = 0; i < dec; i++) cases.push('<span></span>');
+  for (let j = 1; j <= nj; j++){ const k = ym + '-' + String(j).padStart(2, '0'), e = ev.filter(x => x.d === k), types = [...new Set(e.map(x => x.k))];
+    cases.push(`<span class="${k === a ? 'auj' : ''} ${e.length ? 'ev' : ''} ${ind[k] ? 'pl-ind' : ''} ${PL.j === k ? 'pl-sel' : ''}" onclick="plJour('${k}')">${j}${types.map(c => `<i class="${c}"></i>`).join('')}</span>`); }
+  const liste = PL.j ? ev.filter(x => x.d === PL.j) : ev.filter(x => x.d >= a || x.ret).slice(0, 6);
+  const nb = f => (f === 'tout' ? tous : tous.filter(x => x.f === f)).filter(x => x.d >= a || x.ret).length;
+  const titreL = PL.j ? new Date(PL.j + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase()) + (ind[PL.j] ? ` · <span class="liv-ret">${esc(ind[PL.j])}</span>` : '') : 'À venir';
+  return `<div class="card cal pl"><h3><button class="mini" onclick="plAller(-1)" title="Mois précédent">‹</button> Planning <small>${d0.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</small> <button class="mini" onclick="plAller(1)" title="Mois suivant">›</button></h3>
+    <div class="pl-f">${[['tout', 'Tout'], ['reu', 'Réunions'], ['liv', 'Livraisons'], ['ech', 'Échéances']].map(([k, l]) => `<button class="${PL.f === k ? 'on' : ''}" onclick="plFiltre('${k}')">${l}<em>${nb(k)}</em></button>`).join('')}</div>
+    <div class="cal-j">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<b>${x}</b>`).join('')}${cases.join('')}</div>
+    <div class="cal-leg"><span><i class="c-reu"></i>Réunion</span><span><i class="c-liv"></i>Livraison</span><span><i class="c-ech"></i>Échéance</span><span><i class="pl-li"></i>Indisponible</span></div>
+    <div class="pl-tl"><b>${titreL}</b>${PL.j ? '<button class="lien" onclick="plJour(PL.j)">Tout voir</button>' : ''}</div>
+    ${liste.map(x => { const dd = new Date(x.d + 'T12:00'); return `<div class="cal-l" onclick="amProjet('${x.p.id}','${x.o}')" style="cursor:pointer"><div class="cal-d ${x.k}"><small>${MOIS_C[dd.getMonth()].replace('.', '')}</small><b>${dd.getDate()}</b></div><div class="grow"><b>${esc(x.t)}</b><span class="dim">${esc(x.p.nom)} · ${x.ret ? `<span class="liv-ret">${esc(x.s)}</span>` : esc(x.s)}</span></div><span class="chev">›</span></div>`; }).join('')
+      || `<p class="dim" style="font-size:12.5px;margin:8px 0 0">${PL.j ? 'Rien ce jour-là.' : 'Rien à venir.'}</p>`}</div>`;
+}
+amReunions = function(){ return _amReu0().replace('</div></div>', '</div></div>' + planningArchi() + carteIndArchi()); };

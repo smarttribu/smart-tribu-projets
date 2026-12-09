@@ -208,7 +208,7 @@ async function cvVignettes(){
 function cvSuivi(p){
   const cours = p.phases.findIndex(f => f.av < 100);
   return `<div class="card phases" id="etapes"><h3>Étapes du projet <small>${av(p)} % au total</small></h3>
-    ${p.phases.map((f, i) => `<div class="ph ${f.av >= 100 ? 'fini' : (i === cours ? 'cours' : '')}"><div class="pt">${f.av >= 100 ? I.ok : ''}</div><div class="grow"><div class="titre" style="font-weight:${i === cours ? 700 : 500};color:${i === cours ? 'var(--cream)' : 'inherit'}">${esc(f.n)}</div><div class="dim">${f.av >= 100 ? 'Terminé' : (f.av > 0 ? f.av + ' % réalisé' : 'À venir')}</div>${i === cours && f.av > 0 ? `<div class="cv-barre"><i style="width:${f.av}%"></i></div>` : ''}</div></div>`).join('')}
+    ${p.phases.map((f, i) => `<div class="ph ${f.av >= 100 ? 'fini' : (i === cours ? 'cours' : '')}"><div class="pt">${f.av >= 100 ? I.ok : ''}</div><div class="grow"><div class="titre" style="font-weight:${i === cours ? 700 : 500};color:${i === cours ? 'var(--cream)' : 'inherit'}">${esc(f.n)}</div><div class="dim">${f.av >= 100 ? 'Terminé' : (f.av > 0 ? f.av + ' % réalisé' : 'À venir')}${f.liv && f.av < 100 ? ' · livraison prévue le ' + D(f.liv) : ''}</div>${i === cours && f.av > 0 ? `<div class="cv-barre"><i style="width:${f.av}%"></i></div>` : ''}</div></div>`).join('')}
   </div>
   ${blocReunionsClient(p)}
   ${p.actus.length ? `<div class="card"><h3>Nouvelles de l’architecte</h3>${p.actus.map(n => `<div class="actu"><div class="dim">${D(n.d)}</div>${esc(n.t).replace(/\n/g, '<br>')}</div>`).join('')}</div>` : ''}

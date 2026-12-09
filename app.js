@@ -220,7 +220,7 @@ async function rafraichir(){
 const versEmail = ident => ident.includes('@') ? ident.trim().toLowerCase() : (C.modeleEmailClient || 'client{tel}@smarttribu.app').replace('{tel}', chiffres(ident));
 
 const SELECT = 'id,nom,lieu,programme,client_id,cree_le,quota_mo,client:profils(id,nom,telephone),' +
-  'phases(id,ordre,nom,avancement),echeances(id,ordre,libelle,montant,date_prevue,paye_le,mode),' +
+  'phases(id,ordre,nom,avancement,livraison),echeances(id,ordre,libelle,montant,date_prevue,paye_le,mode),' +
   'documents(id,titre,echeance_id,chemin,taille,cree_le,serie,version,a_valider,changements,validations(decision,commentaire,cree_le)),actualites(id,texte,cree_le)';
 const ORDRE = '&order=cree_le.desc&phases.order=ordre&echeances.order=ordre&documents.order=cree_le&actualites.order=cree_le.desc';
 
@@ -232,7 +232,7 @@ function versModele(r){
   const cl = r.client || {};
   return { id: r.id, nom: r.nom, lieu: r.lieu || '', programme: r.programme || '', quota: +r.quota_mo || 100,
     client: { id: r.client_id, nom: cl.nom || '', tel: cl.telephone || '' },
-    phases: (r.phases || []).map(f => ({ id: f.id, n: f.nom, av: f.avancement, ordre: f.ordre })),
+    phases: (r.phases || []).map(f => ({ id: f.id, n: f.nom, av: f.avancement, ordre: f.ordre, liv: f.livraison || '' })),
     echeances: (r.echeances || []).map(e => ({ id: e.id, lib: e.libelle, montant: +e.montant, date: e.date_prevue || '', paye: e.paye_le, mode: e.mode || '', ordre: e.ordre })),
     docs: (r.documents || []).map(d => {
       return { id: d.id, t: d.titre, e: d.echeance_id || '', taille: taille(d.taille), octets: +d.taille || 0, chemin: d.chemin, le: d.cree_le,
@@ -334,7 +334,7 @@ async function charger(){
   S.projets = (await req('/rest/v1/projets?select=' + SELECT + ORDRE)).map(versModele);
   try { const rs = await req('/rest/v1/reunions?select=*&order=cree_le.desc'); S.projets.forEach(p => p.reunions = rs.filter(x => x.projet_id === p.id)); }
   catch(e){ S.projets.forEach(p => p.reunions = []); }       // table pas encore installée
-  if (S.role === 'architecte'){ try { S.activites = await req('/rest/v1/activites?select=id,client_id,projet_id,type,titre,texte,cree_le&order=id.desc&limit=300'); } catch(e){ S.activites = []; } }
+  if (S.role === 'architecte'){ try { S.activites = await req('/rest/v1/activites?select=id,client_id,projet_id,type,titre,texte,cree_le&type=neq.rappel&order=id.desc&limit=300'); } catch(e){ S.activites = []; } }
   if (S.role === 'architecte' && S.activites.length){   // 1.18.5 : une activité arrive pendant que l'appli est ouverte -> son + message
     const max = S.activites[0].id, neuves = S.actMax ? S.activites.filter(a => a.id > S.actMax) : [];
     S.actMax = Math.max(S.actMax || 0, max);

@@ -1850,3 +1850,62 @@ html.clair .tbp-pji{color:color-mix(in srgb,var(--c) 70%,#073640)}
 .tbp-pjb{display:flex;align-items:center;gap:10px;margin-top:6px}.tbp-pjb .tbp-jauge{flex:1;height:7px}.tbp-pjb b{font-size:11px;min-width:32px;text-align:right}
 .tbs-l{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(127,127,127,.15);font-size:13px}
 .tbp-li .grow,.tbp-pj .grow{flex:1;min-width:0}
+/* 1.20 : indisponibilités */
+.ic{display:flex;flex-direction:column;gap:14px}
+.ic-t{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font-size:13.5px}.ic-t span{font-size:11px;color:#5eead4;font-weight:600}
+html.clair .ic-t span{color:#0f766e}
+.ic-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.ic-g em{font-style:normal;font-size:10px;text-align:center;color:#9fb2b4;font-weight:700;padding-bottom:2px}html.clair .ic-g em{color:#3f565b}
+.ic-j{all:unset;box-sizing:border-box;aspect-ratio:1;display:grid;place-items:center;border-radius:10px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;cursor:default}
+.ic-j[onclick]{cursor:pointer}.ic-j[onclick]:active{transform:scale(.92)}
+.ic-j.dispo{background:rgba(45,212,191,.13);color:#99f6e4;border:1px solid rgba(45,212,191,.28)}
+.ic-j.ind{background:repeating-linear-gradient(45deg,rgba(251,113,133,.32) 0 3px,rgba(251,113,133,.14) 3px 7px);color:#fecdd3;border:1px solid rgba(251,113,133,.55)}
+.ic-j.ferme{color:rgba(159,178,180,.5)}.ic-j.passe{color:rgba(159,178,180,.35)}
+.ic-j.auj{box-shadow:inset 0 0 0 2px #f5b041}
+.ic-j.sel{background:#f5b041;color:#073640;border-color:#f5b041}
+html.clair .ic-j.dispo{background:rgba(13,148,136,.09);color:#0f766e;border-color:rgba(13,148,136,.3)}
+html.clair .ic-j.ind{background:repeating-linear-gradient(45deg,rgba(225,29,72,.2) 0 3px,rgba(225,29,72,.06) 3px 7px);color:#be123c;border-color:rgba(225,29,72,.45)}
+html.clair .ic-j.ferme{color:rgba(7,54,64,.35)}html.clair .ic-j.passe{color:rgba(7,54,64,.28)}
+html.clair .ic-j.sel{background:#073640;color:#fff;border-color:#073640}html.clair .ic-j.auj{box-shadow:inset 0 0 0 2px #d97706}
+.ic-leg{display:flex;justify-content:center;gap:14px;font-size:11px;color:#9fb2b4}.ic-leg span{display:inline-flex;align-items:center;gap:5px}
+.ic-leg i{width:11px;height:11px;border-radius:4px;display:inline-block}.ic-leg i.dispo{background:rgba(45,212,191,.35)}.ic-leg i.ind{background:rgba(251,113,133,.6)}.ic-leg i.ferme{background:rgba(159,178,180,.25)}
+html.clair .ic-leg{color:#3f565b}html.clair .ic-leg i.dispo{background:rgba(13,148,136,.35)}html.clair .ic-leg i.ind{background:rgba(225,29,72,.5)}
+.ic-motifs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.ic-motifs button{all:unset;cursor:pointer;font-size:12px;font-weight:600;padding:6px 11px;border-radius:99px;border:1px solid rgba(255,255,255,.14);color:#cfe3e1}
+.ic-motifs button.on{background:#fb7185;border-color:#fb7185;color:#fff}
+html.clair .ic-motifs button{border-color:rgba(7,54,64,.25);color:#24434a}html.clair .ic-motifs button.on{background:#be123c;border-color:#be123c;color:#fff}
+.ic-per{margin-top:14px;font-size:12.5px}.ic-per b{display:block;margin-bottom:6px}
+.ic-per>div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(127,127,127,.18)}.ic-per em{font-style:normal;color:#fda4af;font-weight:600}
+html.clair .ic-per em{color:#be123c}
+.ind-carte,.ind-alerte{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;cursor:pointer}
+.ind-carte.card,.ind-alerte.card{padding:14px 16px}
+.ind-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(251,113,133,.15);color:#fb7185}.ind-ic svg{width:20px;height:20px}
+.ind-carte .ind-ic{background:rgba(45,212,191,.14);color:#5eead4}
+html.clair .ind-ic{background:rgba(225,29,72,.1);color:#be123c}html.clair .ind-carte .ind-ic{background:rgba(13,148,136,.1);color:#0f766e}
+.ind-carte .grow,.ind-alerte .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ind-carte b,.ind-alerte b{font-size:13.5px}.ind-carte .dim,.ind-alerte .dim{font-size:11.5px}
+.ind-alerte{border-color:rgba(251,113,133,.4)!important}.ind-alerte.now{background:linear-gradient(135deg,rgba(244,63,94,.16),transparent 70%)}
+html.clair .ind-alerte{border-color:rgba(225,29,72,.35)!important}html.clair .ind-alerte.now{background:linear-gradient(135deg,rgba(244,63,94,.1),#fff 70%)}
+.ind-bt{flex:none;font-size:11px;font-weight:700;padding:6px 10px;border-radius:99px;background:rgba(251,113,133,.15);color:#fda4af}
+html.clair .ind-bt{background:rgba(225,29,72,.1);color:#be123c}
+/* 1.20 : planning de l'architecte + délais de livraison */
+.cal-j i.c-liv,.cal-leg i.c-liv{background:#a78bfa}.cal-d.c-liv small{background:#8b5cf6}html.clair .cal-d.c-liv small{background:#7c3aed}
+.cal-leg i.pl-li{border-radius:3px!important;background:repeating-linear-gradient(45deg,rgba(251,113,133,.7) 0 2px,rgba(251,113,133,.2) 2px 4px)}
+.pl .cal-j span{cursor:pointer}
+.pl .cal-j span.pl-ind{background:repeating-linear-gradient(45deg,rgba(251,113,133,.22) 0 3px,rgba(251,113,133,.06) 3px 7px)}
+html.clair .pl .cal-j span.pl-ind{background:repeating-linear-gradient(45deg,rgba(225,29,72,.16) 0 3px,rgba(225,29,72,.04) 3px 7px)}
+.pl .cal-j span.pl-sel{box-shadow:inset 0 0 0 2px #f5b041}html.clair .pl .cal-j span.pl-sel{box-shadow:inset 0 0 0 2px #073640}
+.pl-f{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;scrollbar-width:none}
+.pl-f button{all:unset;cursor:pointer;flex:none;font-size:12px;font-weight:600;padding:6px 10px;border-radius:99px;border:1px solid rgba(255,255,255,.14);color:#cfe3e1;display:inline-flex;gap:6px;align-items:center}
+.pl-f button em{font-style:normal;font-size:10.5px;opacity:.7}.pl-f button.on{background:var(--cream);color:#073640;border-color:var(--cream)}
+html.clair .pl-f button{border-color:rgba(7,54,64,.25);color:#24434a}html.clair .pl-f button.on{background:#073640;color:#fff;border-color:#073640}
+.pl-tl{display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px;font-size:13.5px}
+.liv-ret{color:#fda4af;font-weight:600}html.clair .liv-ret{color:#be123c}.liv-ok{color:#c4b5fd}html.clair .liv-ok{color:#6d28d9}
+html.clair .cal-j span.auj{color:#fff!important}.pl .cal-l .grow,.cal .cal-l .grow{flex:1;min-width:0}.pl-f button{padding:6px 9px;font-size:11.5px}
+/* 1.20 : jour sélectionné du planning bien visible (rempli en or, aussi sur un jour hachuré) */
+.pl .cal-j span.pl-sel,html.clair .pl .cal-j span.pl-sel{background:#f5b041!important;color:#073640!important;font-weight:800;box-shadow:0 4px 12px -4px rgba(217,119,6,.6)!important}
+.pl .cal-j span.pl-sel.auj{box-shadow:inset 0 0 0 2px #073640,0 4px 12px -4px rgba(217,119,6,.6)!important}
+/* 1.20 : sélection du planning en turquoise (l'or est la couleur des échéances) */
+.pl .cal-j span.pl-sel{background:rgba(94,234,212,.22)!important;color:#fff!important;box-shadow:inset 0 0 0 2px #5eead4!important}
+html.clair .pl .cal-j span.pl-sel{background:#ccfbf1!important;color:#073640!important;box-shadow:inset 0 0 0 2px #0f766e!important}
+.pl .cal-j span.pl-sel.auj{background:var(--cream)!important;color:#073640!important;box-shadow:inset 0 0 0 2px #5eead4!important}
+html.clair .pl .cal-j span.pl-sel.auj{background:#073640!important;color:#fff!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #0f766e!important}
