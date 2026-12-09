@@ -499,3 +499,212 @@ tableauMois = function(){
   ${r.length ? `<div class="card tb-ret"><h3 style="color:#fda4af">${PIC('alerte')} ${r.length} échéance(s) en retard</h3>${r.map(x => `<div class="ligne" onclick="amProjet('${x.p.id}','paiements')"><div class="grow"><div class="titre">${esc(x.p.client.nom)} · ${esc(x.e.lib)}</div><div class="dim">prévue le ${D(x.e.date)} · retard de ${-cvJours(x.e.date)} j</div></div><b class="num" style="color:#fda4af">${F(x.e.montant)}</b></div>`).join('')}
     <button class="bt large tb-rel" onclick="relancerTous()">${WA_PLEIN} Relancer tous les clients</button><p class="dim" style="font-size:11.5px;text-align:center;margin:6px 0 0">Une notification dans leur appli, et un message WhatsApp prérempli par client</p></div>` : ''}`;
 };
+
+/* 1.20 : tableau de bord PRÉVISIONNEL (remplace le tableau du mois).
+   Période réglable (3/6/12 mois), barres par mois : encaissé (réel), prévu (échéancier), retards ;
+   courbe « probable » = échéances décalées du retard moyen de chaque client ; objectif mensuel ; détail par projet. */
+if (!PIC_D.cible) PIC_D.cible = '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>';
+const tbJ = (a, b) => Math.round((new Date(String(b).slice(0, 10) + 'T12:00') - new Date(String(a).slice(0, 10) + 'T12:00')) / 864e5);
+const tbK = (d, n) => { const m = new Date(d.getFullYear(), d.getMonth() + n, 15); return m.toISOString().slice(0, 7); };
+const tbNomMois = (k, long) => new Date(k + '-15T12:00').toLocaleDateString('fr-FR', long ? { month: 'long', year: 'numeric' } : { month: 'short' });
+function tbRetardClient(){   // retard moyen (jours) de chaque client sur ses paiements passés
+  const s = {}; tbTous().forEach(x => { if (x.e.paye && x.e.date){ const k = x.p.client.id || x.p.client.nom; (s[k] = s[k] || []).push(Math.max(0, tbJ(x.e.date, x.e.paye))); } });
+  const r = {}; Object.keys(s).forEach(k => r[k] = Math.min(90, Math.round(s[k].reduce((a, b) => a + b, 0) / s[k].length))); return r;
+}
+function tbPeriode(n){ LS.set('st_tb_per', n); render(); }
+function tbObjectif(){
+  const v = LS.get('st_objectif') || '';
+  fenetre('Objectif mensuel', `<p class="dim" style="margin-top:0">Le montant que vous voulez encaisser chaque mois. Le tableau de bord suit ce qui est encaissé et ce qui est prévu par rapport à cet objectif.</p><label class="champ"><span>Montant (F CFA)</span><input id="tb-obj" type="number" inputmode="numeric" min="0" step="50000" value="${v}" placeholder="ex. 3000000"></label>`,
+    [{ t: 'Annuler', c: 'ghost' }, ...(v ? [{ t: 'Retirer', c: 'ghost', f: () => { LS.set('st_objectif', 0); render(); } }] : []), { t: 'Enregistrer', f: () => { const n = Math.max(0, Math.round(+$('#tb-obj').value || 0)); LS.set('st_objectif', n); render(); } }]);
+}
+tbMois = function(k){
+  const a = aujourdhui(), t = tbTous();
+  const l = t.filter(x => x.e.paye ? String(x.e.paye).slice(0, 7) === k : x.e.date && x.e.date.slice(0, 7) === k).sort((x, y) => (x.e.paye || x.e.date) < (y.e.paye || y.e.date) ? -1 : 1);
+  window._tbL = l;
+  const enc = l.filter(x => x.e.paye).reduce((s, x) => s + x.e.montant, 0), du = l.filter(x => !x.e.paye).reduce((s, x) => s + x.e.montant, 0);
+  const lig = x => `<div class="ligne" onclick="fermer();amProjet('${x.p.id}','paiements')"><div class="grow"><div class="titre">${esc(x.p.client.nom)} · ${esc(x.e.lib)}</div><div class="dim">${esc(x.p.nom)} · ${x.e.paye ? 'payé le ' + D(x.e.paye) + (x.e.mode ? ' · ' + esc(x.e.mode) : '') : (x.e.date < a ? 'prévue le ' + D(x.e.date) + ' · en retard' : 'prévue le ' + D(x.e.date))}</div></div><b class="num" style="${x.e.paye ? 'color:var(--tb-enc)' : x.e.date < a ? 'color:var(--tb-ret)' : 'color:var(--tb-prev)'}">${F(x.e.montant)}</b></div>`;
+  fenetre(tbNomMois(k, true).replace(/^./, c => c.toUpperCase()), l.length ? `<div class="tbm-res"><span><i style="background:var(--tb-enc)"></i>Encaissé <b class="num">${F(enc)}</b></span><span><i style="background:var(--tb-prev)"></i>Prévu <b class="num">${F(du)}</b></span></div>` + l.map(lig).join('') + '<p class="dim" style="font-size:11.5px;text-align:center;margin:8px 0 0">Touchez une ligne pour ouvrir les paiements du projet</p>' : '<p class="dim">Aucun paiement reçu ni prévu ce mois-là.</p>', [{ t: 'Fermer', c: 'ghost' }]);
+};
+tableauMois = function(){
+  const a = aujourdhui(), d = new Date(a + 'T12:00'), N = +LS.get('st_tb_per') || 6, PASSE = 3, tous = tbTous(), dc = tbRetardClient();
+  const kCour = tbK(d, 0), kPrec = tbK(d, -1), kFin = tbK(d, N - 1), mois = [];
+  for (let i = -PASSE; i < N; i++) mois.push(tbK(d, i));
+  const M0 = {}; mois.forEach(k => M0[k] = { enc: 0, prev: 0, ret: 0, prob: 0 });
+  const r = retards(), sansDate = tous.filter(x => !x.e.paye && !x.e.date);
+  tous.forEach(x => {
+    const e = x.e;
+    if (e.paye){ const k = String(e.paye).slice(0, 7); if (M0[k]) M0[k].enc += e.montant; return; }
+    if (!e.date) return;
+    if (e.date < a){ M0[kCour].ret += e.montant; }
+    else { const k = e.date.slice(0, 7); if (M0[k]) M0[k].prev += e.montant; }
+    // date probable : échéance + retard moyen du client (une échéance déjà en retard : dans les 15 jours)
+    const dl = dc[x.p.client.id || x.p.client.nom] || 0;
+    const pd = e.date < a ? new Date(d.getTime() + Math.max(15, dl) * 864e5) : new Date(new Date(e.date + 'T12:00').getTime() + dl * 864e5);
+    const kp = pd.toISOString().slice(0, 7); if (M0[kp] && kp >= kCour) M0[kp].prob += e.montant;
+  });
+  const enc = M0[kCour].enc, prec = (M0[kPrec] || {}).enc || 0, ecart = enc - prec;
+  const futurs = tous.filter(x => !x.e.paye && x.e.date && x.e.date >= a && x.e.date.slice(0, 7) <= kFin);
+  const prevTot = futurs.reduce((s, x) => s + x.e.montant, 0);
+  const probTot = mois.filter(k => k >= kCour).reduce((s, k) => s + M0[k].prob, 0);
+  const retTot = r.reduce((s, x) => s + x.e.montant, 0);
+  const obj = (DEMO && +QS.get('objectif')) || +LS.get('st_objectif') || 0;   // ?objectif= : captures de la démo
+  // ---- graphique (SVG) ----
+  const W = 340, H = 168, G = 8, Hb = 118, top = 20, n = mois.length, slot = (W - 2 * G) / n, bw = Math.min(26, slot * .6);
+  const mx = Math.max(1, obj, ...mois.map(k => Math.max(M0[k].enc + M0[k].prev + M0[k].ret, M0[k].prob)));
+  const y = v => top + Hb - v / mx * Hb, hh = v => v / mx * Hb;
+  let svg = `<defs><pattern id="tbh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" class="tbp-pf"/><line x1="0" y1="0" x2="0" y2="5" class="tbp-ph"/></pattern></defs>`;
+  for (let g = 1; g <= 3; g++) svg += `<line x1="${G}" x2="${W - G}" y1="${(top + Hb - Hb * g / 3).toFixed(1)}" y2="${(top + Hb - Hb * g / 3).toFixed(1)}" class="tbp-grille"/>`;
+  const iC = mois.indexOf(kCour), xC = G + slot * iC;
+  svg += `<rect x="${xC.toFixed(1)}" y="${top - 14}" width="${slot.toFixed(1)}" height="${Hb + 30}" rx="8" class="tbp-cour"/>`;
+  if (obj) svg += `<line x1="${G}" x2="${W - G}" y1="${y(obj).toFixed(1)}" y2="${y(obj).toFixed(1)}" class="tbp-obj"/><text x="${W - G}" y="${(y(obj) - 3).toFixed(1)}" text-anchor="end" class="tbp-objt">objectif ${FC(obj)}</text>`;
+  const pts = [];
+  mois.forEach((k, i) => {
+    const m = M0[k], cx = G + slot * i + slot / 2, x0 = cx - bw / 2; let yb = top + Hb;
+    const seg = (v, cl) => { if (!v) return ''; const h = Math.max(2, hh(v)); yb -= h; return `<rect x="${x0.toFixed(1)}" y="${yb.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3" class="${cl}"/>`; };
+    svg += seg(m.enc, 'tbp-enc') + seg(m.ret, 'tbp-ret') + seg(m.prev, 'tbp-prev');
+    const tot = m.enc + m.prev + m.ret;
+    if (!tot) svg += `<rect x="${x0.toFixed(1)}" y="${top + Hb - 2}" width="${bw.toFixed(1)}" height="2" rx="1" class="tbp-vide"/>`;
+    if (tot && (n <= 9 || k === kCour || tot === mx)) svg += `<text x="${cx.toFixed(1)}" y="${(yb - 4).toFixed(1)}" text-anchor="middle" class="tbp-val ${k === kCour ? 'on' : ''}">${FC(tot)}</text>`;
+    if (n <= 9 || i % 2 === (iC % 2)) svg += `<text x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle" class="tbp-mois ${k === kCour ? 'on' : ''}">${MOIS_C[+k.slice(5) - 1].replace('.', '')}</text>`;
+    if (k >= kCour) pts.push([cx, y(m.prob + (k === kCour ? m.enc : 0))]);
+    svg += `<rect x="${(G + slot * i).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${H}" fill="transparent" class="tbp-zone" onclick="tbMois('${k}')"/>`;
+  });
+  if (pts.length > 1) svg += `<polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" class="tbp-prob"/>` + pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.6" class="tbp-probp"/>`).join('');
+  // ---- objectif du mois ----
+  const prevMois = M0[kCour].prev + M0[kCour].ret;
+  const objBloc = obj ? `<div class="tbp-objb" role="button" onclick="tbObjectif()"><div class="tbp-objl"><span>Objectif de ${tbNomMois(kCour, false).replace('.', '')} · <b class="num">${F(obj)}</b></span><span class="num">${Math.round(enc / obj * 100)} % atteint</span></div>
+      <div class="tbp-jauge"><i class="tbp-enc" style="width:${Math.min(100, enc / obj * 100).toFixed(1)}%"></i><i class="tbp-prevj" style="width:${Math.min(100 - Math.min(100, enc / obj * 100), prevMois / obj * 100).toFixed(1)}%"></i></div>
+      <div class="dim" style="font-size:11px;margin-top:4px">${enc + prevMois >= obj ? 'Objectif atteignable si les échéances du mois sont payées' : `Il manque ${F(obj - enc - prevMois)} même si tout est payé`}</div></div>`
+    : `<button class="tbp-objvide" onclick="tbObjectif()">${PIC('cible') || ''}Fixer un objectif mensuel<em>›</em></button>`;
+  // ---- par projet ----
+  const proj = S.projets.map(p => { const t = tot(p), pa = paye(p), re = p.echeances.filter(e => !e.paye && e.date && e.date < a).reduce((s, e) => s + e.montant, 0);
+    const pro = p.echeances.filter(e => !e.paye && e.date && e.date >= a).sort((x, y2) => x.date < y2.date ? -1 : 1)[0]; return { p, t, pa, re, pro }; }).filter(o => o.t > 0).sort((x, y2) => (y2.t - y2.pa) - (x.t - x.pa));
+  const parProjet = proj.map(o => `<div class="tbp-pr" role="button" onclick="amProjet('${o.p.id}','paiements')"><div class="tbp-prl"><b>${esc(o.p.nom)}</b><span class="num">${F(o.t - o.pa)} <small>à encaisser</small></span></div>
+      <div class="tbp-jauge"><i class="tbp-enc" style="width:${(o.pa / o.t * 100).toFixed(1)}%"></i><i class="tbp-ret" style="width:${(o.re / o.t * 100).toFixed(1)}%"></i></div>
+      <div class="dim tbp-prd"><span>${esc(o.p.client.nom)} · ${Math.round(o.pa / o.t * 100)} % encaissé</span><span>${o.re ? `<b style="color:var(--tb-ret)">${F(o.re)} en retard</b>` : o.pro ? `prochaine : ${FC(o.pro.montant)} le ${new Date(o.pro.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : 'aucune échéance datée'}</span></div></div>`).join('');
+  const finTxt = tbNomMois(kFin, true);
+  return `<div class="card tb-mois tbp"><div class="tbp-tete"><div class="k">Prévisionnel</div><div class="tbp-per">${[3, 6, 12].map(v => `<button class="${v === N ? 'on' : ''}" onclick="tbPeriode(${v})">${v} mois</button>`).join('')}</div></div>
+    <div class="tb-k">
+      <div class="tb-c" role="button" onclick="tbMois('${kCour}')"><small>Encaissé ce mois</small><b class="num" style="color:var(--tb-enc)">${F(enc)}</b><span>${ecart === 0 ? 'comme ' : (ecart > 0 ? '+' : '−') + FC(Math.abs(ecart)) + ' vs '}${tbNomMois(kPrec, false).replace('.', '')}</span><em>›</em></div>
+      <div class="tb-c" role="button" onclick="tbBientot()"><small>Prévu sur ${N} mois</small><b class="num" style="color:var(--tb-prev)">${F(prevTot)}</b><span>${futurs.length} échéance(s)</span><em>›</em></div>
+      <div class="tb-c ${r.length ? 'rouge' : ''}" role="button" onclick="tbRetard()"><small>En retard</small><b class="num">${F(retTot)}</b><span>${r.length ? r.length + ' échéance(s)' : 'tous à jour'}</span><em>›</em></div></div>
+    <svg class="tbp-g" viewBox="0 0 ${W} ${H}" role="img" aria-label="Encaissements réels et prévus par mois">${svg}</svg>
+    <div class="tbp-leg"><span><i class="tbp-enc"></i>Encaissé</span><span><i class="tbp-prev"></i>Prévu</span>${retTot ? '<span><i class="tbp-ret"></i>En retard</span>' : ''}<span><i class="tbp-l"></i>Probable</span></div>
+    <div class="tbp-phrase">D’ici fin ${finTxt} : <b class="num" style="color:var(--tb-prev)">${F(prevTot + retTot)}</b> attendus à l’échéancier${retTot ? ' (retards compris)' : ''}. ${probTot >= prevTot + retTot ? 'Vos clients paient en moyenne à temps : tout devrait rentrer dans la période.' : `Au rythme habituel de vos clients, <b class="num">${F(probTot)}</b> devraient rentrer dans la période.`}${sansDate.length ? ` <span class="dim">Encore ${F(sansDate.reduce((s, x) => s + x.e.montant, 0))} sur ${sansDate.length} échéance${sansDate.length > 1 ? 's' : ''} sans date.</span>` : ''}</div>
+    ${objBloc}
+    ${proj.length ? `<div class="tbp-st">Par projet</div>${parProjet}` : ''}
+    <div class="dim" style="font-size:11px;text-align:center;margin-top:8px">Touchez un mois du graphique pour son détail</div></div>
+  ${r.length ? `<div class="card tb-ret"><h3 style="color:#fda4af">${PIC('alerte')} ${r.length} échéance(s) en retard</h3>${r.map(x => `<div class="ligne" onclick="amProjet('${x.p.id}','paiements')"><div class="grow"><div class="titre">${esc(x.p.client.nom)} · ${esc(x.e.lib)}</div><div class="dim">prévue le ${D(x.e.date)} · retard de ${-cvJours(x.e.date)} j</div></div><b class="num" style="color:#fda4af">${F(x.e.montant)}</b></div>`).join('')}
+    <button class="bt large tb-rel" onclick="relancerTous()">${WA_PLEIN} Relancer tous les clients</button><p class="dim" style="font-size:11.5px;text-align:center;margin:6px 0 0">Une notification dans leur appli, et un message WhatsApp prérempli par client</p></div>` : ''}`;
+};
+
+/* 1.20 : tableau de bord prévisionnel DYNAMIQUE (d'après la planche de référence d'Hermann) :
+   carte héros qui suit le mois touché, note de santé /100, onglets de période, barres sélectionnables avec bulle,
+   détail du mois sous le graphique, anneau de répartition par projet, objectif, projets en jauges. Tout se met à jour sans fenêtre. */
+const TBP_COUL = ['#2dd4bf', '#f5b041', '#a78bfa', '#fb7185', '#38bdf8', '#a3e635'];
+let tbSel = null, tbAnim = true;
+function tbMaj(){ const z = document.getElementById('tbp-zone'); if (!z) return render(); const y = scrollY; z.outerHTML = tableauMois(); scrollTo(0, y); }
+if (!PIC_D.horloge) PIC_D.horloge = '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>';
+function tbChoisir(k){ tbSel = k; tbAnim = false; tbMaj(); tbAnim = true; }
+tbPeriode = function(n){ LS.set('st_tb_per', n); tbSel = null; tbAnim = true; tbMaj(); };
+function tbDonnees(){
+  const a = aujourdhui(), d = new Date(a + 'T12:00'), N = +LS.get('st_tb_per') || 6, tous = tbTous(), dc = tbRetardClient();
+  const kCour = tbK(d, 0), mois = []; for (let i = -3; i < N; i++) mois.push(tbK(d, i));
+  const M0 = {}; mois.forEach(k => M0[k] = { enc: 0, prev: 0, ret: 0, prob: 0, l: [] });
+  tous.forEach(x => { const e = x.e;
+    if (e.paye){ const k = String(e.paye).slice(0, 7); if (M0[k]){ M0[k].enc += e.montant; M0[k].l.push(x); } return; }
+    if (!e.date) return;
+    if (e.date < a){ M0[kCour].ret += e.montant; M0[kCour].l.push(x); } else { const k = e.date.slice(0, 7); if (M0[k]){ M0[k].prev += e.montant; M0[k].l.push(x); } }
+    const dl = dc[x.p.client.id || x.p.client.nom] || 0;
+    const pd = e.date < a ? new Date(d.getTime() + Math.max(15, dl) * 864e5) : new Date(new Date(e.date + 'T12:00').getTime() + dl * 864e5);
+    const kp = pd.toISOString().slice(0, 7); if (M0[kp] && kp >= kCour) M0[kp].prob += e.montant; });
+  return { a, d, N, tous, dc, kCour, mois, M0 };
+}
+function tbScore(o){   // santé des encaissements, sur 100
+  const { tous, dc, M0, kCour, a } = o, r = retards(), retTot = r.reduce((s, x) => s + x.e.montant, 0);
+  const du = tous.filter(x => !x.e.paye), duTot = du.reduce((s, x) => s + x.e.montant, 0) || 1;
+  const delais = Object.values(dc), dMoy = delais.length ? delais.reduce((s, v) => s + v, 0) / delais.length : 0;
+  const ponct = Math.max(0, 1 - dMoy / 30), sansRet = 1 - retTot / duTot, date = du.filter(x => x.e.date).reduce((s, x) => s + x.e.montant, 0) / duTot;
+  const obj = (DEMO && +QS.get('objectif')) || +LS.get('st_objectif') || 0;
+  const cible = obj ? Math.min(1, (M0[kCour].enc + M0[kCour].prev + M0[kCour].ret) / obj) : date;
+  const n = Math.round(35 * ponct + 30 * sansRet + 15 * date + 20 * cible);
+  return { n, lib: n >= 80 ? 'Excellente' : n >= 60 ? 'Bonne' : n >= 40 ? 'À surveiller' : 'Fragile', dMoy: Math.round(dMoy), retTot, date: Math.round(date * 100) };
+}
+function tbAnneau(n){ const r = 25, c = 2 * Math.PI * r;
+  return `<svg class="tbp-score" viewBox="0 0 64 64" width="64" height="64"><circle cx="32" cy="32" r="${r}" class="fond"/><circle cx="32" cy="32" r="${r}" class="arc ${tbAnim ? 'anim' : ''}" style="--c:${c.toFixed(1)};stroke-dasharray:${(c * n / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="33" text-anchor="middle" class="v">${n}</text><text x="32" y="45" text-anchor="middle" class="s">sur 100</text></svg>`; }
+function tbScoreDetail(){
+  const s = tbScore(tbDonnees());
+  fenetre('Santé des encaissements · ' + s.n + ' sur 100', `<p class="dim" style="margin-top:0">Une note calculée sur vos échéances, mise à jour à chaque paiement.</p>
+    <div class="tbs-l"><span>Ponctualité des clients</span><b>${s.dMoy ? 'retard moyen ' + s.dMoy + ' j' : 'à l’heure'}</b></div>
+    <div class="tbs-l"><span>Montant en retard</span><b class="num">${F(s.retTot)}</b></div>
+    <div class="tbs-l"><span>Échéances datées</span><b>${s.date} %</b></div>
+    <div class="tbs-l"><span>Objectif du mois</span><b>${+LS.get('st_objectif') ? 'pris en compte' : 'non fixé'}</b></div>
+    <p class="dim" style="font-size:12px">Pour l’améliorer : relancer les retards, dater toutes les échéances, fixer un objectif mensuel réaliste.</p>`, [{ t: 'Fermer', c: 'ghost' }]);
+}
+tableauMois = function(){
+  const o = tbDonnees(), { a, N, tous, kCour, mois, M0 } = o, r = retards(), sc = tbScore(o);
+  if (!tbSel || !M0[tbSel]) tbSel = kCour;
+  const sel = M0[tbSel], selFutur = tbSel > kCour, selPasse = tbSel < kCour, nomSel = tbNomMois(tbSel, true);
+  const kFin = mois[mois.length - 1], kPrec = mois[2];
+  const prevTot = mois.filter(k => k >= kCour).reduce((s, k) => s + M0[k].prev, 0) + M0[kCour].ret;
+  const probTot = mois.filter(k => k >= kCour).reduce((s, k) => s + M0[k].prob, 0);
+  // héros : suit le mois choisi
+  const hVal = selPasse ? sel.enc : tbSel === kCour ? sel.enc + sel.prev + sel.ret : sel.prev;
+  const hLib = selPasse ? 'Encaissé en ' + nomSel : tbSel === kCour ? 'Attendu en ' + nomSel : 'Prévu en ' + nomSel;
+  const iSel = mois.indexOf(tbSel), avant = iSel > 0 ? M0[mois[iSel - 1]] : null, vAv = avant ? (mois[iSel - 1] < kCour ? avant.enc : avant.enc + avant.prev + avant.ret) : 0;
+  const ev = vAv ? Math.round((hVal - vAv) / vAv * 100) : null;
+  const hSous = tbSel === kCour ? `${F(sel.enc)} déjà encaissés · ${F(sel.prev + sel.ret)} à venir` : selPasse ? `${sel.l.length} paiement${sel.l.length > 1 ? 's' : ''} reçu${sel.l.length > 1 ? 's' : ''}` : `${sel.l.length} échéance${sel.l.length > 1 ? 's' : ''} · probable : ${F(sel.prob)}`;
+  // graphique
+  const W = 340, H = 176, G = 6, Hb = 120, top = 30, n = mois.length, slot = (W - 2 * G) / n, bw = Math.min(24, slot * .56);
+  const obj = (DEMO && +QS.get('objectif')) || +LS.get('st_objectif') || 0;
+  const mx = Math.max(1, obj, ...mois.map(k => Math.max(M0[k].enc + M0[k].prev + M0[k].ret, M0[k].prob)));
+  const y = v => top + Hb - v / mx * Hb;
+  let svg = `<defs><pattern id="tbh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" class="tbp-pf"/><line x1="0" y1="0" x2="0" y2="5" class="tbp-ph"/></pattern></defs>`;
+  for (let g = 0; g <= 3; g++){ const yy = top + Hb - Hb * g / 3; svg += `<line x1="${G}" x2="${W - G}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" class="tbp-grille"/>`; }
+  if (obj) svg += `<line x1="${G}" x2="${W - G}" y1="${y(obj).toFixed(1)}" y2="${y(obj).toFixed(1)}" class="tbp-obj"/><text x="${G + 2}" y="${(y(obj) - 4).toFixed(1)}" class="tbp-objt">objectif ${FC(obj)}</text>`;
+  const pts = []; let bulle = '';
+  mois.forEach((k, i) => { const m = M0[k], cx = G + slot * i + slot / 2, x0 = cx - bw / 2, on = k === tbSel; let yb = top + Hb;
+    const seg = (v, cl) => { if (!v) return ''; const h = Math.max(2, v / mx * Hb); yb -= h; return `<rect x="${x0.toFixed(1)}" y="${yb.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" class="${cl}"/>`; };
+    const barres = seg(m.enc, 'tbp-enc') + seg(m.ret, 'tbp-ret') + seg(m.prev, 'tbp-prev');
+    svg += `<g class="tbp-bar ${on ? 'on' : ''} ${tbAnim ? 'anim' : ''}" style="--d:${i * 45}ms">${barres || `<rect x="${x0.toFixed(1)}" y="${top + Hb - 3}" width="${bw.toFixed(1)}" height="3" rx="1.5" class="tbp-vide"/>`}</g>`;
+    const tot = m.enc + m.prev + m.ret;
+    if (on){ const t = FC(tot) || '0', bwB = Math.max(34, t.length * 7 + 14), bx = Math.min(W - G - bwB, Math.max(G, cx - bwB / 2)), by = Math.max(2, yb - 27);
+      bulle = `<g class="tbp-bulle"><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bwB}" height="20" rx="10"/><path d="M${(cx - 4).toFixed(1)} ${(by + 20).toFixed(1)}l4 4.5 4-4.5z"/><text x="${(bx + bwB / 2).toFixed(1)}" y="${(by + 14).toFixed(1)}" text-anchor="middle">${t}</text></g>`; }
+    svg += `<text x="${cx.toFixed(1)}" y="${H - 4}" text-anchor="middle" class="tbp-mois ${on ? 'on' : ''} ${k === kCour ? 'cour' : ''}">${n <= 9 || i % 2 === iSel % 2 || on ? MOIS_C[+k.slice(5) - 1].replace('.', '') : ''}</text>`;
+    if (k >= kCour) pts.push([cx, y(m.prob + (k === kCour ? m.enc : 0))]);
+    svg += `<rect x="${(G + slot * i).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${H}" fill="transparent" class="tbp-zone" onclick="tbChoisir('${k}')"/>`; });
+  svg += bulle;
+  // détail du mois choisi
+  const lig = x => `<div class="tbp-li" onclick="amProjet('${x.p.id}','paiements')"><i class="tbp-pt ${x.e.paye ? 'enc' : x.e.date < a ? 'ret' : 'prev'}">${PIC(x.e.paye ? 'coche' : x.e.date < a ? 'alerte' : 'horloge')}</i><div class="grow"><b>${esc(x.e.lib)}</b><span>${esc(x.p.nom)} · ${x.e.paye ? 'payé le ' + new Date(String(x.e.paye).slice(0, 10) + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : (x.e.date < a ? 'en retard depuis le ' : 'prévue le ') + new Date(x.e.date + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</span></div><b class="num tbp-m ${x.e.paye ? 'enc' : x.e.date < a ? 'ret' : 'prev'}">${x.e.paye ? '+ ' : ''}${F(x.e.montant)}</b></div>`;
+  const detail = sel.l.sort((p, q) => (p.e.paye || p.e.date) < (q.e.paye || q.e.date) ? -1 : 1).map(lig).join('') || `<p class="dim" style="font-size:12.5px;margin:6px 0 2px">Aucun paiement ${selPasse ? 'reçu' : 'prévu'} en ${nomSel}.</p>`;
+  // répartition du reste à encaisser par projet (anneau)
+  const rep = S.projets.map(p => ({ p, v: p.echeances.filter(e => !e.paye).reduce((s, e) => s + e.montant, 0) })).filter(x => x.v > 0).sort((p, q) => q.v - p.v);
+  const repTot = rep.reduce((s, x) => s + x.v, 0); let acc = 0; const R = 46, C = 2 * Math.PI * R;
+  const arcs = rep.map((x, i) => { const l = x.v / repTot * C, s = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${TBP_COUL[i % 6]}" stroke-width="15" stroke-dasharray="${Math.max(0, l - 2).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-acc).toFixed(1)}" transform="rotate(-90 60 60)"/>`; acc += l; return s; }).join('');
+  const repart = rep.length ? `<div class="card tbp-rep"><h3>Reste à encaisser par projet</h3><div class="tbp-rep-in"><svg viewBox="0 0 120 120" width="126" height="126">${arcs}<text x="60" y="58" text-anchor="middle" class="v">${FC(repTot)}</text><text x="60" y="73" text-anchor="middle" class="s">à encaisser</text></svg>
+      <div class="tbp-rep-l">${rep.map((x, i) => `<div onclick="amProjet('${x.p.id}','paiements')"><i style="background:${TBP_COUL[i % 6]}"></i><span>${esc(x.p.nom)}</span><b>${Math.round(x.v / repTot * 100)} %</b></div>`).join('')}</div></div></div>` : '';
+  // objectif (façon « budget mensuel »)
+  const encM = M0[kCour].enc, venirM = M0[kCour].prev + M0[kCour].ret;
+  const objBloc = obj ? `<div class="card hero tbp-objh" onclick="tbObjectif()"><div class="tbp-objt1"><span>Objectif de ${tbNomMois(kCour, true)}</span><em>Modifier</em></div><b class="num">${F(obj)}</b>
+      <div class="tbp-jauge2"><i class="e" style="width:${Math.min(100, encM / obj * 100).toFixed(1)}%"></i><i class="p" style="width:${Math.min(100 - Math.min(100, encM / obj * 100), venirM / obj * 100).toFixed(1)}%"></i></div>
+      <div class="tbp-objt2"><span>${F(encM)} encaissés</span><span>${encM >= obj ? 'objectif atteint' : F(obj - encM) + ' restants'}</span></div></div>`
+    : `<button class="tbp-objvide" onclick="tbObjectif()">${PIC('cible')}Fixer un objectif mensuel<em>›</em></button>`;
+  // projets (façon « objectifs »)
+  const proj = S.projets.map(p => ({ p, t: tot(p), pa: paye(p), re: p.echeances.filter(e => !e.paye && e.date && e.date < a).reduce((s, e) => s + e.montant, 0) })).filter(x => x.t > 0);
+  const projets = proj.map((x, i) => `<div class="tbp-pj" onclick="amProjet('${x.p.id}','paiements')"><i class="tbp-pji" style="--c:${TBP_COUL[rep.findIndex(y2 => y2.p === x.p) % 6] || TBP_COUL[0]}">${PIC('accueil')}</i><div class="grow"><div class="tbp-pjl"><b>${esc(x.p.nom)}</b><em>›</em></div><span class="dim">${F(x.pa)} / ${F(x.t)}${x.re ? ` · <b style="color:var(--tb-ret)">${FC(x.re)} en retard</b>` : ''}</span>
+      <div class="tbp-pjb"><div class="tbp-jauge"><i class="tbp-enc" style="width:${(x.pa / x.t * 100).toFixed(1)}%"></i><i class="tbp-ret" style="width:${(x.re / x.t * 100).toFixed(1)}%"></i></div><b>${Math.round(x.pa / x.t * 100)} %</b></div></div></div>`).join('');
+  return `<div id="tbp-zone">
+    <div class="card hero tbp-hero"><div class="tbp-h1"><div><div class="k">${hLib}</div><div class="gros num tbp-hv">${F(hVal)}</div>
+      <div class="tbp-ev">${ev === null ? '' : `<span class="${ev >= 0 ? 'up' : 'down'}">${ev >= 0 ? '↑' : '↓'} ${ev > 200 ? '× ' + (hVal / vAv).toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : Math.abs(ev) + ' %'}</span> vs ${tbNomMois(mois[iSel - 1], false).replace('.', '')}`}</div></div>
+      <button class="tbp-sc" onclick="tbScoreDetail()" title="Santé des encaissements">${tbAnneau(sc.n)}<small>${sc.lib}</small></button></div>
+      <div class="tbp-h2">${hSous}</div></div>
+    <div class="card tb-mois tbp"><div class="tbp-per">${[3, 6, 12].map(v => `<button class="${v === N ? 'on' : ''}" onclick="tbPeriode(${v})">${v} mois</button>`).join('')}</div>
+      <div class="tbp-kp"><div><small>Prévu sur ${N} mois</small><b class="num" style="color:var(--tb-prev)">${F(prevTot)}</b></div><div><small>Probable</small><b class="num">${F(probTot)}</b></div><div class="${r.length ? 'r' : ''}" onclick="tbRetard()"><small>En retard</small><b class="num">${F(r.reduce((s, x) => s + x.e.montant, 0))}</b></div></div>
+      <svg class="tbp-g" viewBox="0 0 ${W} ${H}" role="img" aria-label="Encaissements par mois">${svg}</svg>
+      <div class="tbp-leg"><span><i class="tbp-enc"></i>Encaissé</span><span><i class="tbp-prev"></i>Prévu</span>${r.length ? '<span><i class="tbp-ret"></i>Retard</span>' : ''}</div>
+      <div class="tbp-dt"><div class="tbp-dtt"><b>${nomSel.replace(/^./, c => c.toUpperCase())}</b><span class="dim">${sel.l.length} ligne${sel.l.length > 1 ? 's' : ''}</span></div>${detail}</div></div>
+    ${objBloc}${repart}
+    ${proj.length ? `<div class="card tbp-pjs"><h3>Projets</h3>${projets}</div>` : ''}
+    ${r.length ? `<div class="card tb-ret"><h3 style="color:#fda4af">${PIC('alerte')} ${r.length} échéance(s) en retard</h3>${r.map(x => `<div class="ligne" onclick="amProjet('${x.p.id}','paiements')"><div class="grow"><div class="titre">${esc(x.p.client.nom)} · ${esc(x.e.lib)}</div><div class="dim">prévue le ${D(x.e.date)} · retard de ${-cvJours(x.e.date)} j</div></div><b class="num" style="color:#fda4af">${F(x.e.montant)}</b></div>`).join('')}
+    <button class="bt large tb-rel" onclick="relancerTous()">${WA_PLEIN} Relancer tous les clients</button></div>` : ''}</div>`;
+};
