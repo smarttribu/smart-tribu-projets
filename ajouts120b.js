@@ -429,3 +429,23 @@ rArchiBureau = function(){
   sync(); setTimeout(sync, 0); requestAnimationFrame(sync); setInterval(sync, 3000); window._syncBarre = sync;
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 })();
+
+/* 1.20 : le site se met à jour tout seul. À chaque retour dans l'appli (et toutes les 5 min),
+   on relit index.html sans cache ; si la version des fichiers a changé, on recharge la page (hors fenêtre ou saisie en cours). */
+(function(){
+  const s = document.querySelector('script[src*="ajouts120b.js"]'); const m = s && s.src.match(/[?&]v=([^&]+)/); if (!m) return;
+  const actuelle = m[1]; let enCours = false;
+  async function verifier(){
+    if (enCours || document.hidden || navigator.onLine === false) return; enCours = true;
+    try {
+      const r = await fetch('index.html?maj=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+      const t = await r.text(); const v = (t.match(/ajouts120b\.js\?v=([^"'&]+)/) || [])[1];
+      if (!v || v === actuelle) return;
+      const occupe = document.querySelector('#modal.on, #lecteur.on, #charge') || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+      if (occupe) return;
+      location.reload();
+    } catch(e){} finally { enCours = false; }
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) verifier(); });
+  setInterval(verifier, 5 * 60 * 1000); setTimeout(verifier, 8000);
+})();
