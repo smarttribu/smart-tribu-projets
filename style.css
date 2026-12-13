@@ -1911,3 +1911,4 @@ html.clair .pl .cal-j span.pl-sel{background:#ccfbf1!important;color:#073640!imp
 html.clair .pl .cal-j span.pl-sel.auj{background:#073640!important;color:#fff!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #0f766e!important}
 /* 1.20 : bouton + centré sur la hauteur de Projets, Réunions, Encaissements */
 .am-nav .fab{position:relative;top:12px}
+.fx-l.fx-sec{background:transparent;border-style:dashed;padding:6px 12px}.fx-sec .fx-de{text-transform:uppercase;letter-spacing:.04em;color:#fda4af}

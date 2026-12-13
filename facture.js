@@ -34,7 +34,7 @@ const copieJ = o => JSON.parse(JSON.stringify(o));
 
 /* ---------- calculs ---------- */
 function facCalcul(d){
-  const lignes = d.lignes.map(l => Object.assign({}, l, { total: facNum(l.prix) * (+String(l.quantite).replace(',', '.') || 0) }));
+  const lignes = d.lignes.map(l => Object.assign({}, l, { total: l.section ? 0 : facNum(l.prix) * (+String(l.quantite).replace(',', '.') || 0) }));
   const sous = lignes.filter(l => !l.offert).reduce((a, l) => a + l.total, 0);
   const offert = lignes.filter(l => l.offert).reduce((a, l) => a + l.total, 0);
   const red = Math.min(sous, d.redMode === 'pct' ? Math.round(sous * (+d.redVal || 0) / 100) : facNum(d.redVal));
@@ -65,7 +65,8 @@ function facLire(){
   d.date = v('#fx-date') || aujourdhui(); d.objet = v('#fx-objet'); d.client = v('#fx-cli'); d.tel = v('#fx-tel');
   d.redMode = v('#fx-redm'); d.redVal = v('#fx-red'); d.conditions = v('#fx-cond');
   d.creerEch = !!($('#fx-cree') && $('#fx-cree').checked);
-  d.lignes = [...document.querySelectorAll('.fx-l')].map(x => ({ designation: x.querySelector('.fx-de').value, description: x.querySelector('.fx-ds').value,
+  d.virement = !($('#fx-vir') && !$('#fx-vir').checked);
+  d.lignes = [...document.querySelectorAll('.fx-l')].map(x => x.classList.contains('fx-sec') ? { section: true, designation: x.querySelector('.fx-de').value } : ({ designation: x.querySelector('.fx-de').value, description: x.querySelector('.fx-ds').value,
     prix: x.querySelector('.fx-pr').value, quantite: x.querySelector('.fx-qt').value, unite: x.querySelector('.fx-un').value, offert: x.querySelector('.fx-of').checked }));
   d.echelons = [...document.querySelectorAll('.fx-e')].map(x => ({ pct: x.querySelector('.fx-ep').value, libelle: x.querySelector('.fx-el').value }));
   if (!FAC.f) LS.set('st_fac_b_' + FAC.p.id, d);     // brouillon du formulaire (nouvelle facture seulement)
@@ -87,8 +88,8 @@ function modifierFacture(fid){
 }
 function facDessiner(){
   const d = FAC.d, p = FAC.p, f = FAC.f, m = $('#modal');
-  const ligne = (l, i) => `<div class="fx-l${l.offert ? ' off' : ''}">
-      <div class="fx-lh"><b>${String(i + 1).padStart(2, '0')}</b><input class="fx-de" placeholder="Désignation (ex. Conception Architecturale)" value="${esc(l.designation)}" oninput="facMaj()"><button class="fx-x" title="Retirer la ligne" onclick="facRetirer(${i})">×</button></div>
+  const ligne = (l, i) => l.section ? `<div class="fx-l fx-sec"><div class="fx-lh"><b>§</b><input class="fx-de" placeholder="Titre de section (ex. LOGISTIQUE)" value="${esc(l.designation)}" oninput="facMaj()"><button class="fx-x" title="Retirer le titre" onclick="facRetirer(${i})">×</button></div></div>` : `<div class="fx-l${l.offert ? ' off' : ''}">
+      <div class="fx-lh"><b>${String(facNo(d.lignes, i)).padStart(2, '0')}</b><input class="fx-de" placeholder="Désignation (ex. Conception Architecturale)" value="${esc(l.designation)}" oninput="facMaj()"><button class="fx-x" title="Retirer la ligne" onclick="facRetirer(${i})">×</button></div>
       <input class="fx-ds" placeholder="Description (ex. Club house R+1 : bâti sur 2 niveaux)" value="${esc(l.description)}" oninput="facMaj()">
       <div class="fx-g"><label>Prix unitaire<input class="fx-pr num" inputmode="numeric" value="${esc(l.prix)}" oninput="facMaj()"></label>
         <label>Quantité<input class="fx-qt num" inputmode="decimal" value="${esc(l.quantite)}" oninput="facMaj()"></label>
@@ -103,13 +104,14 @@ function facDessiner(){
     <div class="fx-2"><label>Client (nom sur la facture)<input id="fx-cli" value="${esc(d.client)}" oninput="facMaj()"></label><label>Téléphone du client<input id="fx-tel" type="tel" value="${esc(d.tel)}" placeholder="+237 6…" oninput="facMaj()"></label></div>
     <div class="fx-titre">Désignations</div>
     <div id="fx-lignes">${d.lignes.map(ligne).join('')}</div>
-    <div class="fx-modeles">${FAC_MODELES.map((x, i) => `<button onclick="facAjouter(${i})">＋ ${esc(x.n)}</button>`).join('')}</div>
+    <div class="fx-modeles">${FAC_MODELES.map((x, i) => `<button onclick="facAjouter(${i})">＋ ${esc(x.n)}</button>`).join('')}<button onclick="facAjouterSection()">＋ Titre de section</button></div>
     <div class="fx-titre">Réduction</div>
     <div class="fx-red"><input id="fx-red" class="num" inputmode="decimal" placeholder="0" value="${esc(d.redVal)}" oninput="facMaj()"><select id="fx-redm" onchange="facMaj()"><option value="xaf" ${d.redMode !== 'pct' ? 'selected' : ''}>XAF</option><option value="pct" ${d.redMode === 'pct' ? 'selected' : ''}>%</option></select></div>
     <div class="fx-titre">Échelonnage <span id="fx-pct"></span></div>
     <div id="fx-ech">${d.echelons.map(ech).join('')}</div>
     <div class="fx-modeles"><button onclick="facAjouterEch()">＋ Échelon</button><button onclick="facEchModele(0)">30 / 40 / 30</button><button onclick="facEchModele(1)">100 % avant la mission</button></div>
     ${!p.echeances.length && !(f && f.publiee_le) ? `<label class="fx-ofl" style="margin-top:8px"><input type="checkbox" id="fx-cree" ${d.creerEch ? 'checked' : ''}> Créer l’échéancier du projet avec cet échelonnage (à la publication)</label>` : ''}
+    <label class="fx-ofl" style="margin-top:10px"><input type="checkbox" id="fx-vir" ${d.virement === false ? '' : 'checked'} onchange="facMaj()"> Afficher le virement bancaire dans « Méthode de paiement »</label>
     <div class="fx-titre">Conditions</div>
     <textarea id="fx-cond" rows="2" oninput="facMaj()">${esc(d.conditions)}</textarea>
     <div class="fx-bas"><div class="fx-som" id="fx-som"></div>
@@ -125,7 +127,7 @@ function facNumero(date, sauf){
 }
 function facMaj(){
   const d = facLire(), c = facCalcul(d);
-  document.querySelectorAll('.fx-l').forEach((x, i) => { const l = c.lignes[i]; x.classList.toggle('off', l.offert);
+  document.querySelectorAll('.fx-l').forEach((x, i) => { const l = c.lignes[i]; if (l.section) return; x.classList.toggle('off', l.offert);
     x.querySelector('.fx-lt').innerHTML = l.offert ? `<s>${F(l.total)}</s> GRATUIT` : F(l.total); });
   document.querySelectorAll('.fx-e').forEach((x, i) => x.querySelector('.fx-em').textContent = F(c.ech[i].montant));
   const ok = Math.abs(c.pctTot - 100) < .01;
@@ -138,6 +140,9 @@ function facMaj(){
     ${c.m2 ? `<div class="dim fx-sim">Simulation : ${String(c.m2).replace('.', ',')} m² facturés · ${F(Math.round(c.total / c.m2))} le m² en moyenne</div>` : ''}`;
 }
 function facAjouter(i){ facLire(); FAC.d.lignes.push(Object.assign({ offert: false }, FAC_MODELES[i].l)); facDessiner(); const l = document.querySelectorAll('.fx-l'); const q = l[l.length - 1].querySelector(FAC_MODELES[i].l.quantite === '' ? '.fx-qt' : '.fx-de'); q.focus(); q.scrollIntoView({ block: 'center' }); }
+// n° d'une ligne : repart à 01 après chaque titre de section
+function facNo(lignes, i){ let n = 0; for (let k = 0; k <= i; k++) n = lignes[k].section ? 0 : n + 1; return n; }
+function facAjouterSection(){ facLire(); FAC.d.lignes.push({ section: true, designation: '' }); facDessiner(); const l = document.querySelectorAll('.fx-l'); l[l.length - 1].querySelector('.fx-de').focus(); }
 function facRetirer(i){ facLire(); FAC.d.lignes.splice(i, 1); facDessiner(); }
 function facAjouterEch(){ facLire(); FAC.d.echelons.push({ pct: '', libelle: '' }); facDessiner(); }
 function facRetirerEch(i){ facLire(); FAC.d.echelons.splice(i, 1); facDessiner(); }
@@ -153,7 +158,7 @@ function facType(k){
 function facImprime(numero, d){
   const c = facCalcul(d);
   return { numero, date: d.date, objet: d.objet, client: d.client || '', tel: d.tel || '', lignes: c.lignes.filter(l => l.designation || l.total),
-           sous: c.sous, red: c.red, total: c.total, ech: c.ech.filter(e => +String(e.pct).replace(',', '.')), conditions: d.conditions };
+           sous: c.sous, red: c.red, total: c.total, ech: c.ech.filter(e => +String(e.pct).replace(',', '.')), conditions: d.conditions, virement: d.virement !== false };
 }
 function facValide(){
   const d = facLire(), c = facCalcul(d);
@@ -168,7 +173,7 @@ async function facVoirPdf(numero, d, titre){
   catch(e){ attente(false); toast('Aperçu impossible : ' + (e.message || e)); }
 }
 function facApercu(){ if (facValide()) facVoirPdf(FAC.f ? FAC.f.numero : facNumero(FAC.d.date), FAC.d, 'Aperçu de la facture'); }
-const facLignesBD = c => c.lignes.filter(l => l.designation || l.total).map(l => ({ designation: l.designation, description: l.description, prix: facNum(l.prix),
+const facLignesBD = c => c.lignes.filter(l => l.designation || l.total).map(l => l.section ? { section: true, designation: l.designation } : ({ designation: l.designation, description: l.description, prix: facNum(l.prix),
   quantite: +String(l.quantite).replace(',', '.') || 0, unite: l.unite, offert: !!l.offert }));
 
 /* « Générer la facture » (nouvelle) ou « Enregistrer les modifications » : rien n'est envoyé au client */
@@ -341,10 +346,20 @@ async function pdfFacture(x){
   tx('TOTAL', R, 324, fB, 6.2, NOIR, { d: true });
   trait(L, 333.5, R, .9);
   let y = 333.5;
+  const coupe = (t, f, s, w) => { const m = net(t).split(/\s+/); let a = ''; const r = [];
+    for (const k of m){ const e = a ? a + ' ' + k : k; if (a && larg(e, f, s) > w){ r.push(a); a = k; } else a = e; } if (a) r.push(a); return r; };
+  let num = 0;
   x.lignes.forEach((l, i) => {
     const mil = y + pas / 2;
-    tx(String(i + 1).padStart(2, '0'), 109.4, mil + 2, fR, 6);
-    tx(l.designation, 134.6, mil - (l.description ? .7 : -2), fB, 6, NOIR, { max: 148 });
+    if (l.section){                                         // titre de section (ex. LOGISTIQUE) : centré, rouge, la numérotation repart à 01
+      tx(String(l.designation).toUpperCase(), (L + R) / 2, mil + 2, fB, 6.2, ROUGE, { c: true, max: R - L - 20 });
+      num = 0; y += pas; trait(L, y, R, .6, NOIR); return;
+    }
+    num++;
+    tx(String(num).padStart(2, '0'), 109.4, mil + 2, fR, 6);
+    const lgs = l.description ? [l.designation] : coupe(l.designation, fB, 6, 148);
+    if (lgs.length > 1){ tx(lgs[0], 134.6, mil - 1, fB, 6); tx(lgs.slice(1).join(' '), 134.6, mil + 5.5, fB, 6, NOIR, { max: 148 }); }
+    else tx(l.designation, 134.6, mil - (l.description ? .7 : -2), fB, 6, NOIR, { max: 148 });
     if (l.description) tx(l.description, 134.6, mil + 5.1, fR, 4.5, NOIR, { max: 148 });
     tx('XAF', 287.7, mil + 2, fR, 6); tx(nb(facNum(l.prix)), 333.5, mil + 2, fR, 6, NOIR, { d: true });
     tx(String(l.quantite).replace('.', ','), 377, mil + 2, fR, 6, NOIR, { c: true });
@@ -359,11 +374,13 @@ async function pdfFacture(x){
   tx('Méthode de paiement', L, yB + 5.6, fB, 6);
   let xo = L + tx('Orange Money:  ', L, yB + 19.4, fB, 6); tx(telRecu(C.numeroOrangeMoney || '+237699635969'), xo, yB + 19.4, fR, 6);
   if (C.numeroMomo){ xo = L + tx('Mobile Money:  ', L, yB + 29.7, fB, 6); tx(telRecu(C.numeroMomo), xo, yB + 29.7, fR, 6); }
+  if (x.virement !== false){
   tx('Virement bancaire :', L, yB + 39.7, fB, 6);
   const K = C.rib || {}, B = { titulaire: K.titulaire || '', banque: [K.banque, K.agence].filter(Boolean).join(' - '),
     rib: [K.codeBanque, K.guichet, K.compte, K.cle].filter(Boolean).join('  '), iban: String(K.iban || '').replace(/ /g, '  ') };
   [['Titulaire :  ', B.titulaire], ['Banque :  ', B.banque], ['RIB :', B.rib, 126], ['IBAN :', B.iban, 126]].forEach(([k, v, x2], i) => {
     const w = tx(k, 98, yB + 46.6 + i * 6.9, fB, 6); tx(v, x2 || 98 + w, yB + 46.6 + i * 6.9, fR, 6); });
+  }
   let yt = yB + 83.1;
   if (x.ech.length){
     tx('Terme & Conditions:', L, yt, fB, 6); yt += 6.9;
