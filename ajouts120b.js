@@ -859,3 +859,9 @@ function planningArchi(){
       || `<p class="dim" style="font-size:12.5px;margin:8px 0 0">${PL.j ? 'Rien ce jour-là.' : 'Rien à venir.'}</p>`}</div>`;
 }
 amReunions = function(){ return _amReu0().replace('</div></div>', '</div></div>' + planningArchi() + carteIndArchi()); };
+// version ordinateur (Windows / navigateur) : la page Réunions n'avait ni le planning ni « Mes disponibilités »
+const _rArchiBureauInd = rArchiBureau;
+rArchiBureau = function(){
+  const h = _rArchiBureauInd();
+  return M.page === 'reunions' ? h.replace('<div class="col-reu large">', '<div class="col-reu large">' + planningArchi() + carteIndArchi()) : h;
+};
