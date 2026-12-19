@@ -1039,7 +1039,7 @@ function vitrineConnexion(){
   return `<aside class="av" aria-hidden="true" style="--n:${n}">
     ${VITRINE_CONNEXION.map((v, i) => `<div class="av-img" style="background-image:url(${v.img});background-position:${v.pos};animation-delay:${i * 6}s"></div>`).join('')}
     <div class="av-degrade"></div>
-    <div class="av-leg">${VITRINE_CONNEXION.map((v, i) => `<div class="av-txt" style="animation-delay:${i * 6}s"><small>Réalisation Smart Tribu</small><b>${v.nom}</b><span>${v.lieu}</span></div>`).join('')}</div>
+    <div class="av-leg">${VITRINE_CONNEXION.map((v, i) => `<div class="av-txt" style="animation-delay:${i * 6}s"><small>Projet Smart Tribu</small><b>${v.nom}</b><span>${v.lieu}</span></div>`).join('')}</div>
   </aside>`;
 }
 function rConnexion(){
