@@ -1,6 +1,17 @@
 {
     "versions":  [
                      {
+                         "nom":  "1.20.1",
+                         "code":  46,
+                         "date":  "2026-12-19",
+                         "architecte":  [
+                                            "Nouvelle adresse : projets.smarttribu.com (liens envoyés aux clients, reçus et QR codes)"
+                                        ],
+                         "client":  [
+                                        "Nouvelle adresse de votre espace : projets.smarttribu.com"
+                                    ]
+                     },
+                     {
                          "nom":  "1.20",
                          "code":  45,
                          "date":  "2026-12-13",

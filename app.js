@@ -1265,8 +1265,8 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.20', code: 45 };
-const URL_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
+const VERSION_APP = { nom: '1.20.1', code: 46 };
+const URL_SITE = 'https://projets.smarttribu.com/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
   let v; try { v = await (await fetch(URL_SITE + 'version.json?t=' + Date.now(), { cache: 'no-store' })).json(); } catch(e){ return; }
@@ -1279,7 +1279,7 @@ async function verifierMiseAJour(){
     for (let i = 0; i < 40 && !DEMO && !S.role; i++) await new Promise(r => setTimeout(r, 3000));
     const ouvrir = () => fenetreMaj(v, plusTard);
     if ($('#modal').classList.contains('on')) setTimeout(ouvrir, 6000); else ouvrir();
-  } else if (/github\.io$/.test(location.hostname)){                 // web : recharger une fois la page à jour (cache du navigateur)
+  } else if (/github\.io$|^projets\.smarttribu\.com$/.test(location.hostname)){                 // web : recharger une fois la page à jour (cache du navigateur)
     if (sessionStorage.getItem('st_maj_web') === String(v.code)) return;
     sessionStorage.setItem('st_maj_web', String(v.code));
     location.replace(location.pathname + '?maj=' + v.code);

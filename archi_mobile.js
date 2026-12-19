@@ -257,7 +257,7 @@ function amClient(p){
       <div class="ligne"><div class="grow"><div class="dim">Dernière activité</div><b>${a ? esc(a.titre.replace(/^.*? (s’est|se sont|s'est|a|ont) /, '$1 ')) + ' · ' + ilYa(a.cree_le) : 'pas encore connecté'}</b></div></div></div>
     <button class="bt ghost large" style="margin-bottom:8px" onclick="modifierClient('${p.client.id}')">${I.edit} Modifier le nom ou le numéro</button>
     <button class="bt ghost large" style="margin-bottom:8px" onclick="reinitialiser()">${PI('cle')} Nouveau mot de passe provisoire</button>
-    <button class="bt ghost large" onclick="ouvrirLien(waLien('${p.client.tel}','Bonjour, voici le lien de votre espace projet Smart Tribu : https://smarttribu.github.io/smart-tribu-projets/'))">${LOGO_WA} Envoyer le lien par WhatsApp</button>
+    <button class="bt ghost large" onclick="ouvrirLien(waLien('${p.client.tel}','Bonjour, voici le lien de votre espace projet Smart Tribu : https://projets.smarttribu.com/'))">${LOGO_WA} Envoyer le lien par WhatsApp</button>
     <div class="card danger" style="margin-top:16px"><h3 style="color:#fda4af">Zone sensible</h3><div class="ligne"><div class="grow"><div class="titre">Supprimer ce projet</div><div class="dim">phases, échéances, PDF et messages</div></div><button class="bt petit supp" onclick="supprimerProjet()">Supprimer</button></div></div>${zoneSuppressionCompte(p.client)}`;
 }
 function amPageProjet(){

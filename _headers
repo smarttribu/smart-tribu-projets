@@ -1,0 +1,6 @@
+/version.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-store
+/versions.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-store

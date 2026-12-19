@@ -10,7 +10,7 @@
    Polices : Montserrat (licence OFL) Regular / Medium / SemiBold, à la racine (l'APK ne lit pas les sous-dossiers).
    ===================================================================== */
 
-const RECU_SITE = 'https://smarttribu.github.io/smart-tribu-projets/';
+const RECU_SITE = 'https://projets.smarttribu.com/';
 // 1.18.2 : l'APK ne contient plus les bibliothèques, polices et cachet des reçus (APK allégé, moins suspect pour Play Protect) :
 // dans l'APK on les lit sur le site, ailleurs (site, PC) à côté de l'appli
 const RECU_RES = '';   // 1.18.3 : ressources remises dans l'APK (à la demande d'Hermann)
