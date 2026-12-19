@@ -1,6 +1,17 @@
 {
     "versions":  [
                      {
+                         "nom":  "1.20.2",
+                         "code":  47,
+                         "date":  "2026-12-19",
+                         "architecte":  [
+                                            "Accueil et connexion avec les réalisations Smart Tribu (Keuko, Hauts Plateaux, Cave Bonapriso, Studio Yassa)"
+                                        ],
+                         "client":  [
+                                        "Nouvel écran de bienvenue avec les réalisations Smart Tribu"
+                                    ]
+                     },
+                     {
                          "nom":  "1.20.1",
                          "code":  46,
                          "date":  "2026-12-19",

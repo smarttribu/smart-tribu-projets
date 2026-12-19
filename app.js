@@ -1028,8 +1028,22 @@ function voirMdp(b){
   b.title = b.ariaLabel = voir ? 'Masquer le mot de passe' : 'Afficher le mot de passe';
   b.classList.toggle('on', voir);
 }
+/* 1.20.2 : sur grand écran, la connexion est accompagnée des réalisations Smart Tribu (mêmes rendus que smarttribu.com), en fondu */
+const VITRINE_CONNEXION = [
+  { img: 'projet_keuko.jpg', pos: 'center 38%', nom: 'Immeuble Keuko', lieu: 'Yaoundé' },
+  { img: 'projet_hauts_plateaux_nuit.jpg', pos: 'center 42%', nom: 'Domaine des Hauts Plateaux', lieu: 'Ouest Cameroun' },
+  { img: 'projet_yassa.jpg', pos: 'center 62%', nom: 'Studio Yassa', lieu: 'Yassa, Douala' },
+  { img: 'projet_cave.jpg', pos: 'center 45%', nom: 'Cave Bonapriso', lieu: 'Bonapriso, Douala' }];
+function vitrineConnexion(){
+  const n = VITRINE_CONNEXION.length;
+  return `<aside class="av" aria-hidden="true" style="--n:${n}">
+    ${VITRINE_CONNEXION.map((v, i) => `<div class="av-img" style="background-image:url(${v.img});background-position:${v.pos};animation-delay:${i * 6}s"></div>`).join('')}
+    <div class="av-degrade"></div>
+    <div class="av-leg">${VITRINE_CONNEXION.map((v, i) => `<div class="av-txt" style="animation-delay:${i * 6}s"><small>Réalisation Smart Tribu</small><b>${v.nom}</b><span>${v.lieu}</span></div>`).join('')}</div>
+  </aside>`;
+}
 function rConnexion(){
-  return `<div class="auth">
+  return `<div class="auth-page">${vitrineConnexion()}<div class="auth">
     ${tuile(76)}
     <span class="badge" style="align-self:flex-start"><i></i>ESPACE PROJET</span>
     <h1>Votre projet,<br><span class="grad">en toute clarté.</span></h1>
@@ -1043,7 +1057,7 @@ function rConnexion(){
     <p class="dim" style="margin-top:18px;text-align:center">Mot de passe oublié ? Demandez-en un nouveau à votre architecte.<br>
     <button class="lien" onclick="ouvrirLien(waLien(C.whatsappArchitecte||'','Bonjour, j’ai besoin d’aide pour me connecter à mon espace projet.'))">Écrire sur WhatsApp</button></p>
     ${blocApk()}${ligneVersion()}
-  </div>`;
+  </div></div>`;
 }
 /* Notifications Android : l'APK vérifie toutes les ~15 min les événements du client (jeton secret, sans mot de passe) */
 /* ---------- Notifications sur ordinateur (Windows, macOS…) : version web, tant qu'un onglet du site est ouvert ---------- */
@@ -1265,7 +1279,7 @@ function render(){
 }
 
 /* ---------- Mises à jour : version de CETTE copie de l'appli (lue aussi par construire_apk.ps1 et publier_web.ps1) ---------- */
-const VERSION_APP = { nom: '1.20.1', code: 46 };
+const VERSION_APP = { nom: '1.20.2', code: 47 };
 const URL_SITE = 'https://projets.smarttribu.com/';
 async function verifierMiseAJour(){
   if (DEMO && !QS.has('testmaj')) return;
@@ -1520,14 +1534,14 @@ function apresRendu(){
 { const rendreAvant = render; render = function(){ rendreAvant(); try { apresRendu(); } catch(e){} }; }
 
 /* ---------- 1.15 : écrans de découverte (après l'animation, si personne n'est connecté) : 3 rendus, dégradé Smart Tribu, GO → connexion ---------- */
-const DECOUVERTE = [
-  { img: 'accueil_1.jpg', h: 'Vos projets,<br><b>en toute clarté.</b>', t: 'Suivez l’avancement de votre projet d’architecture, de l’esquisse au chantier.' },
-  { img: 'accueil_2.jpg', h: 'Vos plans,<br><b>validés d’un geste.</b>', t: 'Consultez chaque version de vos plans, donnez votre avis et validez depuis votre téléphone.', cadre: 'top:-26%;bottom:30%' },
-  { img: 'accueil_3.jpg', h: 'Vos paiements,<br><b>sans surprise.</b>', t: 'Échéances, reçus et rendez-vous avec votre architecte, réunis au même endroit.' }];
+const DECOUVERTE = [   // 1.20.2 : les réalisations Smart Tribu (mêmes rendus que smarttribu.com)
+  { img: 'projet_keuko.jpg', pos: 'center 30%', leg: 'Immeuble Keuko · Yaoundé', h: 'Vos projets,<br><b>en toute clarté.</b>', t: 'Suivez l’avancement de votre projet d’architecture, de l’esquisse au chantier.' },
+  { img: 'projet_hauts_plateaux.jpg', pos: 'center 38%', leg: 'Domaine des Hauts Plateaux', h: 'Vos plans,<br><b>validés d’un geste.</b>', t: 'Consultez chaque version de vos plans, donnez votre avis et validez depuis votre téléphone.' },
+  { img: 'projet_cave.jpg', pos: '38% center', leg: 'Cave Bonapriso · Douala', h: 'Vos paiements,<br><b>sans surprise.</b>', t: 'Échéances, reçus et rendez-vous avec votre architecte, réunis au même endroit.' }];
 function decouverte(){
   if (document.getElementById('decouverte')) return;
   document.body.insertAdjacentHTML('beforeend', `<div id="decouverte"><div class="dc-piste">${DECOUVERTE.map(d => `<section class="dc-ecran">
-      <div class="dc-photo" style="background-image:url(${d.img});${d.cadre || ''}"></div><div class="dc-degrade"></div>
+      <div class="dc-photo" style="background-image:url(${d.img});background-position:${d.pos || 'center'}"></div><div class="dc-degrade"></div><div class="dc-leg">${d.leg || ''}</div>
       <div class="dc-texte"><h1>${d.h}</h1><p>${d.t}</p></div></section>`).join('')}</div>
     <button class="dc-passer" type="button">Passer</button>
     <div class="dc-pied"><div class="dc-tirets">${DECOUVERTE.map((d, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div><button class="dc-go" type="button" aria-label="Aller à la connexion">GO</button></div></div>`);
@@ -1539,7 +1553,7 @@ function decouverte(){
   el.querySelector('.dc-go').onclick = fin; el.querySelector('.dc-passer').onclick = fin;
 }
 // affichée sous l'animation d'ouverture : elle apparaît quand l'animation s'efface
-setTimeout(() => { if ((!session && !DEMO) || QS.has('decouverte')) decouverte(); }, 0);
+setTimeout(() => { if ((!session && !DEMO && innerWidth < 900) || QS.has('decouverte')) decouverte(); }, 0);   // grand écran : la vitrine de la connexion remplace la découverte
 
 /* ---------- 1.15 : le bouton + (nouveau projet ou client potentiel) ---------- */
 function ouvrirPlus(){

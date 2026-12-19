@@ -1912,3 +1912,32 @@ html.clair .pl .cal-j span.pl-sel.auj{background:#073640!important;color:#fff!im
 /* 1.20 : bouton + centré sur la hauteur de Projets, Réunions, Encaissements */
 .am-nav .fab{position:relative;top:12px}
 .fx-l.fx-sec{background:transparent;border-style:dashed;padding:6px 12px}.fx-sec .fx-de{text-transform:uppercase;letter-spacing:.04em;color:#fda4af}
+
+/* ---------- 1.20.2 : accueil avec les réalisations Smart Tribu ---------- */
+/* découverte (téléphone) : nom du projet en haut à gauche, photo sans zoom flou */
+.dc-leg{position:absolute;top:calc(18px + var(--haut,0px));left:20px;right:96px;font-size:12px;font-weight:600;letter-spacing:.01em;color:#eef4f2;text-shadow:0 1px 8px rgba(0,0,0,.55)}
+.dc-leg:empty{display:none}
+.dc-photo{animation-duration:12s}
+/* connexion : la vitrine n'existe que sur grand écran */
+.av{display:none}
+@media (min-width:900px){
+  .auth-page{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(460px,1fr);min-height:100vh;position:relative;z-index:1}
+  .auth-page .auth{width:100%;padding:40px 48px}
+  .av{display:block;position:sticky;top:0;height:100vh;overflow:hidden;background:#04161b;isolation:isolate}
+  .av-img{position:absolute;inset:0;background-size:cover;opacity:0;animation:avFondu calc(var(--n) * 6s) linear infinite both;will-change:opacity,transform}
+  .av-img:first-child{opacity:1}
+  .av-degrade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,22,27,.35) 0%,rgba(4,22,27,0) 22%,rgba(4,22,27,0) 55%,rgba(4,22,27,.85) 100%),linear-gradient(90deg,rgba(4,22,27,0) 70%,rgba(4,22,27,.6) 100%)}
+  .av-leg{position:absolute;left:48px;right:48px;bottom:44px;height:92px}
+  .av-txt{position:absolute;left:0;bottom:0;opacity:0;animation:avLegende calc(var(--n) * 6s) linear infinite both}
+  .av-txt small{display:block;font-size:12.5px;font-weight:600;color:#ffffc3;margin-bottom:6px}
+  .av-txt b{display:block;font-size:30px;line-height:1.15;font-weight:700;color:#fff;letter-spacing:-.01em}
+  .av-txt span{display:block;font-size:14px;color:#c9d6d6;margin-top:4px}
+}
+@keyframes avFondu{0%{opacity:0;transform:scale(1.06)}5%{opacity:1}25%{opacity:1}30%{opacity:0;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+@keyframes avLegende{0%{opacity:0;transform:translateY(10px)}6%{opacity:1;transform:none}24%{opacity:1;transform:none}28%{opacity:0;transform:translateY(-6px)}100%{opacity:0}}
+@media (min-width:900px) and (prefers-reduced-motion:reduce){.av-img,.av-txt{animation:none}.av-img:not(:first-child),.av-txt:not(:first-child){display:none}.av-txt:first-child{opacity:1}}
+/* la légende reste claire sur la photo, quel que soit le thème */
+html .av-txt b,html.clair .av-txt b{color:#fff}
+html .av-txt small,html.clair .av-txt small{color:#ffffc3}
+html .av-txt span,html.clair .av-txt span{color:#c9d6d6}
+html.clair .dc-leg{color:#fff}
