@@ -1941,3 +1941,10 @@ html .av-txt b,html.clair .av-txt b{color:#fff}
 html .av-txt small,html.clair .av-txt small{color:#ffffc3}
 html .av-txt span,html.clair .av-txt span{color:#c9d6d6}
 html.clair .dc-leg{color:#fff}
+/* 1.20.2b : la photo se fond dans le fond de la page côté formulaire (plus de coupure nette) */
+@media (min-width:900px){
+  .av::after{content:"";position:absolute;top:0;bottom:0;right:-1px;width:42%;pointer-events:none;background:linear-gradient(90deg,rgba(5,20,25,0) 0%,rgba(5,20,25,.45) 45%,rgba(5,20,25,.85) 78%,#051419 100%)}
+  html.clair .av::after{background:linear-gradient(90deg,rgba(244,241,230,0) 0%,rgba(244,241,230,.4) 45%,rgba(244,241,230,.85) 78%,#f4f1e6 100%)}
+  .av-degrade{background:linear-gradient(180deg,rgba(4,22,27,.35) 0%,rgba(4,22,27,0) 22%,rgba(4,22,27,0) 55%,rgba(4,22,27,.85) 100%)}
+  .av-leg{right:44%}
+}
