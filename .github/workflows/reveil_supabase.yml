@@ -1,0 +1,21 @@
+# Smart Tribu Projets : garde le projet Supabase gratuit éveillé (pause après 7 jours sans activité).
+# Tourne sur les serveurs de GitHub, même quand le PC d'Hermann est éteint : une petite lecture de la base chaque jour.
+# Utilise seulement la clé PUBLIQUE déjà présente dans config.js (aucun secret).
+name: Reveil Supabase
+on:
+  schedule:
+    - cron: '17 6 * * *'     # tous les jours vers 7 h 17, heure de Douala
+  workflow_dispatch:         # bouton « Run workflow » pour le lancer à la main
+jobs:
+  reveil:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lecture de la base
+        run: |
+          URL=$(grep -oP "url:\s*'\K[^']+" config.js | head -1)
+          CLE=$(grep -oP "\bcle:\s*'\K[^']+" config.js | head -1)
+          # verifier_recu : fonction publique en lecture seule (vérification d'un reçu) ; un code bidon ne lit rien de confidentiel
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$URL/rest/v1/rpc/verifier_recu" -H "apikey: $CLE" -H "Content-Type: application/json" -d '{"p_code":"reveil"}')
+          echo "Supabase a répondu : $code"
+          test "$code" = "200"
